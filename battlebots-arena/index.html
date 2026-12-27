@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.8 — Sodokan Bawah Mengangkat + AI Halus Berstrategi</title>
+<title>BattleBots Arena 3D v11.9 — Anti Force Close Mendalam</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,7 +132,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.8</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.9</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -145,6 +145,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.9</b> — FIX force close analisis mendalam: resolusi TIDAK lagi naik/realokasi framebuffer di tengah battle (hanya boleh turun, naik lagi di menu), battle mulai di resolusi aman, SFX yang di-decode di awal dipangkas dari 30 (±33MB PCM) jadi 16 (sisanya lazy), semua gambar layar lain + foto full galeri dilepas dari memori selama battle, 64 sprite asap tak aktif tidak lagi draw call tiap frame, dan satu error JS tidak lagi membekukan game (loop pulih sendiri + kualitas turun).<br><br>
 <b>v11.8</b> — Sodokan bawah (wedge/garpu) kini benar-benar menyelip &amp; MENGANGKAT badan lawan, apalagi lawan tertekan di pojok/dinding: roda lawan terangkat, grip &amp; beloknya melemah selama terangkat. Animasi pinggir ring dimatikan (papan LED tidak berjalan, sekrup dinding tidak berputar/mendorong). Belokan AI diperhalus (target bergerak mulus, setir berakselerasi, tidak lagi terpotong-potong) + strategi baru: AI menyodok lawan yang terpojok, mengelak sodokan lawan, dan keluar dari pojok sendiri.<br><br>
 <b>v11.7</b> — Log update pindah ke layar sendiri: halaman utama kini ringkas, tombol menu tidak lagi terdorong ke bawah tiap ada versi baru.<br><br>
 <b>v11.6</b> — FIX body langsung hitam 1x kena musuh tanpa api: bercak penyok diperkecil (radius maks 63, alpha 0,34; dulu radius s/d 180 alpha 0,72 di tekstur bersama semua panel), goresan maks 6 per hantaman lebih pendek &amp; tipis, gosong api ditipiskan.<br><br>
@@ -397,10 +398,14 @@ function startAudio(){if(muted)return;
   playLoop(loops.music);
   /* v10 PRELOAD semua sfx kecil saat idle, bertahap: hantaman palu pertama
      tidak lagi men-decode MP3 di tengah battle (penyebab stutter). */
-  const pre=["clank1","clank2","clank3","clank4","clank5","clank6","clank7","clank8",
-   "clank9","clank10","clank11","clank12","clang1","clang2","clang3","clang4",
-   "bigclang1","bigclang2","scrape1","scrape2","thud1","thud2","flip","horn",
-   "hammer","pulverizer","crusher","spear","buzzer","explosion","fanfare"];
+  /* v11.9 ANTI FORCE-CLOSE: dulu 30 SFX di-decode semua di awal = ±86 dtk
+     audio = ±33MB PCM ditahan terus di RAM (clank saja 12x4,1dtk), ikut
+     menekan memori bareng WebGL sampai renderer dibunuh Android.
+     Sekarang preload 16 inti saja (±12MB), varian lain lazy saat pertama
+     dibutuhkan dan sfx() memilih varian yang sudah ter-decode. */
+  const pre=["clank1","clank2","clank3","clank4","clang1","clang2",
+   "bigclang1","scrape1","thud1","flip","horn","hammer","buzzer",
+   "explosion","fanfare","crusher"];
   pre.forEach((n,i)=>setTimeout(()=>{if(actx)loadBuf(n)},200+i*240)); /* v11.5: decode renggang, tidak berebut CPU dgn battle awal */}catch(e){}}
 function ensureBattleLoops(){if(!audioStarted)startAudio();
  try{if(!loops.engine){loops.engine=mkAudio("engine",true,0);
@@ -421,9 +426,11 @@ function sfx(name,vol){if(muted||!audioStarted||!actx)return;
  if(_sfxActive>=6&&!["horn","flip","explosion","fanfare"].includes(name))return;
  _sfxLastBy[name]=now;
  let key=name;const vars=SFX_VAR[name];
- if(vars){let i=Math.floor(Math.random()*vars.length);
-  if(vars.length>1&&vars[i]===lastVar[name])i=(i+1)%vars.length;
-  key=vars[i];lastVar[name]=key}
+ if(vars){const ready=vars.filter(v=>bufCache[v]); /* v11.9: pakai yang sudah ter-decode */
+  const pool=ready.length?ready:vars;
+  let i=Math.floor(Math.random()*pool.length);
+  if(pool.length>1&&pool[i]===lastVar[name])i=(i+1)%pool.length;
+  key=pool[i];lastVar[name]=key}
  if(!bufCache[key]){loadBuf(key);return} /* decode sekali, bunyi berikutnya */
  try{const src=actx.createBufferSource();src.buffer=bufCache[key];
   src.playbackRate.value=.92+Math.random()*.17; /* tiap hantaman beda nada */
@@ -515,12 +522,18 @@ function adaptQuality(dt,costMs){
  if(costMs!=null)quality.costEma=quality.costEma*.9+Math.min(80,costMs)*.1;
  quality.fps=1000/Math.max(1,quality.frameEma);
  quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=1.4;
- const maxPr=Math.min(window.devicePixelRatio||1,1); /* v11.5: cap 1.0 (dulu 1.1+antialias = beban puncak pas hantaman pertama) */
+ /* v11.9 ANTI FORCE-CLOSE (temuan analisis mendalam): dulu kualitas boleh
+    NAIK di tengah battle tiap 1,4 dtk — tiap naik renderer.setSize()
+    me-realokasi framebuffer MSAA persis saat kontak/hantaman, lonjakan
+    GPU+memori sesaat yang membunuh renderer HP. Sekarang: di battle
+    kualitas HANYA boleh turun; naik lagi hanya di menu/garasi (beban
+    ringan, bukan saat hantaman), cap .85. */
+ const maxPr=Math.min(window.devicePixelRatio||1,.85);
  if((quality.frameEma>42||quality.costEma>26)&&quality.pixelRatio>.55){
   quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
   quality.particleScale=Math.max(.35,quality.particleScale-.2);
   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}
- else if(quality.costEma<10&&quality.frameEma<36&&quality.pixelRatio<maxPr){
+ else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&quality.pixelRatio<maxPr){
   quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
   quality.particleScale=Math.min(1,quality.particleScale+.15);
   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}}const CAMNAMES=["Arena","Chase","Atas","Sinematik"];
@@ -674,7 +687,7 @@ function initParticles(){
  flashLight=new THREE.PointLight(0xffc94d,0,16,1.8);scene.add(flashLight);
  const smokeTex=radialTex("rgba(200,205,215,.55)","rgba(120,125,140,0)");
  for(let i=0;i<64;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,opacity:0,depthWrite:false}));
-  sp.userData={life:0};sp.scale.setScalar(.1);sp.position.y=-50;scene.add(sp);smokePool.push(sp);}
+  sp.userData={life:0};sp.scale.setScalar(.1);sp.position.y=-50;sp.visible=false;scene.add(sp);smokePool.push(sp);} /* v11.9: asap tak aktif visible=false, dulu 64 sprite opacity 0 tetap draw call tiap frame */
  const M=320;confettiData={pos:new Float32Array(M*3),vel:new Float32Array(M*3),life:0};
  const cg=new THREE.BufferGeometry();cg.setAttribute("position",new THREE.BufferAttribute(confettiData.pos,3));
  confettiPts=new THREE.Points(cg,new THREE.PointsMaterial({size:.22,color:0xffd23f,transparent:true,opacity:0,depthWrite:false}));
@@ -699,6 +712,7 @@ function puffSmoke(x,y,z,big,dark){let sp=null;
  for(let i=0;i<smokePool.length;i++){const c=smokePool[(_smokeIdx+i)%smokePool.length];
   if(c.userData.life<=0){sp=c;_smokeIdx=(_smokeIdx+i+1)%smokePool.length;break}}
  if(!sp)return;
+ sp.visible=true;
  sp.position.set(x+(Math.random()-.5)*.6,y,z+(Math.random()-.5)*.6);
  sp.scale.setScalar(big?2.4:1.3);sp.material.opacity=dark?.55:.38;sp.material.color.setHex(dark?0x3a3f4a:0xc8cdd8);
  sp.userData.life=1.6;}
@@ -746,7 +760,7 @@ function updateParticles(dt){updateDebris(dt);
  if(_anySpark)sparkPts.geometry.attributes.position.needsUpdate=true;
  smokePool.forEach(sp=>{if(sp.userData.life<=0)return;sp.userData.life-=dt;
   sp.position.y+=dt*1.7;sp.scale.multiplyScalar(1+dt*.75);sp.material.opacity=Math.max(0,sp.material.opacity-dt*.3);
-  if(sp.userData.life<=0)sp.material.opacity=0;});
+  if(sp.userData.life<=0){sp.material.opacity=0;sp.visible=false}}); /* v11.9 */
  if(confettiData.life>0){confettiData.life-=dt;
   for(let i=0;i<320;i++)for(let j=0;j<3;j++)confettiData.pos[i*3+j]+=confettiData.vel[i*3+j]*dt;
   confettiPts.geometry.attributes.position.needsUpdate=true;
@@ -1487,6 +1501,14 @@ function startBattle(oppIdx,opts){
   reward:base.reward,dmgMul:diff.dmg,style:base.style||"agresif"};
  const duration=opts.duration==null?180:opts.duration;
  _prevSig="";ensureBattleLoops();
+ unloadScreenImages(); /* v11.9: bebaskan gambar DOM sebelum battle */
+ /* v11.9: battle SELALU mulai di resolusi aman (menu boleh .85, battle
+    maks .72 / hemat .55) — setSize sekali di sini, bukan di tengah kontak. */
+ const _capPr=_hematFc?.55:.72;
+ if(quality.pixelRatio>_capPr){quality.pixelRatio=_capPr;
+  if(renderer){renderer.setPixelRatio(quality.pixelRatio);
+   renderer.setSize(innerWidth,innerHeight)}}
+ quality.frameEma=33.3;quality.costEma=8;quality.checkT=1.4;
  P=makeBot({name:save.name||"ROBOT NABILLA",color:save.color,weapon:save.weapon,flame:save.flameMod,custom:save.custom},true);
  E=makeBot({name:opp.name,color:opp.color,weapon:opp.weapon,flame:opp.flame,dur:opp.dur,speed:opp.speed,skill:opp.skill,dmgMul:opp.dmgMul,style:opp.style,custom:oppCustom(oppIdx,weapon)},false);
  B={oppIdx,opp,t:0,duration,timeLeft:duration,over:false,paused:false,count:3.6,koT:0,koBot:null,koCount:0,koShown:-1,resumeGrace:0,
@@ -2705,10 +2727,25 @@ function thumbSrc(key){return ASSETS["thumb|"+key]||ASSETS[key]}
 function openViewer(key,cap){$("viewerImg").src=ASSETS[key];
  $("viewerCap").textContent=cap||"";$("viewer").classList.add("on")}
 function closeViewer(){$("viewer").classList.remove("on");$("viewerImg").removeAttribute("src")}
+/* v11.9 ANTI FORCE-CLOSE: semua layar (garasi/galeri/lawan/free/shop)
+   dibangun sekali dan gambarnya tetap ter-decode di DOM selama battle —
+   puluhan thumbnail + foto full 2560px galeri/viewer (±15MB per foto)
+   menahan RAM bareng WebGL+audio. Saat battle mulai semuanya dilepas
+   (src disimpan di dataset), dipulihkan saat layarnya dibuka lagi. */
+function unloadScreenImages(){
+ document.querySelectorAll(".screen img, #viewerImg").forEach(im=>{
+  const src=im.getAttribute("src");
+  if(src){im.dataset.heldSrc=src;im.removeAttribute("src")}});
+ const v=$("cineVid");if(v&&v.src){v.pause();v.removeAttribute("src");v.load()}}
+function restoreScreenImages(el){
+ if(!el)return;
+ el.querySelectorAll("img[data-held-src]").forEach(im=>{
+  if(!im.getAttribute("src"))im.src=im.dataset.heldSrc;
+  delete im.dataset.heldSrc});}
 function show(name){
  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
  $("hud").classList.remove("on");screen=name;
- const el=$("scr-"+name);if(el)el.classList.add("on");
+ const el=$("scr-"+name);if(el){el.classList.add("on");restoreScreenImages(el)}
  if(name!=="battle")pauseBattleLoops();
  if(el)el.querySelectorAll("img[data-asset]").forEach(im=>{
   if(!im.src){im.decoding="async";im.src=thumbSrc(im.dataset.asset)}
@@ -3036,9 +3073,24 @@ function updateCamera(dt){ /* v9: vektor pakai ulang, nol alokasi/frame */
  const k=Math.min(1,dt*3.2);camPos.lerp(_tp,k);camLook.lerp(_tl,k);
  camera.position.copy(camPos);camera.lookAt(camLook);
 }
-let lastTs=0,rafGen=0,_frame=0,_menuAcc=0,_battleAcc=0;
+let lastTs=0,rafGen=0,_frame=0,_menuAcc=0,_battleAcc=0,_loopErr=0;
 function loop(ts,gen){
  if(gen!==rafGen)return; /* cegah loop dobel */
+ try{loopBody(ts,gen)}catch(err){
+  /* v11.9 ANTI FORCE-CLOSE/BEKU: dulu satu exception JS di update/render
+     membuat requestAnimationFrame di akhir loop tidak pernah terpanggil
+     = layar beku permanen, terlihat seperti force close. Sekarang error
+     ditangkap, kualitas diturunkan, loop dijadwalkan ulang dan game
+     lanjut; toast hanya sekali supaya tidak spam. */
+  _loopErr++;
+  if(_loopErr===1){try{toast("⚠️ Gangguan sesaat dipulihkan otomatis — game lanjut")}catch(e){}}
+  if(_loopErr%5===0&&quality.pixelRatio>.55){quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
+   quality.particleScale=Math.max(.35,quality.particleScale-.2);
+   try{renderer.setPixelRatio(quality.pixelRatio);
+    renderer.setSize(innerWidth,innerHeight)}catch(e){}}
+  lastTs=0;_physAcc=0;
+  requestAnimationFrame(t=>loop(t,gen));}}
+function loopBody(ts,gen){
  const rawDt=lastTs?clamp((ts-lastTs)/1000,0,.1):.033;lastTs=ts;
  const frozen=screen==="battle"&&B&&B.paused;
  if(screen!=="battle"&&screen!=="menu"&&screen!=="garage"){
