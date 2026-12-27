@@ -1,13 +1,13 @@
-// Kh PWA: offline untuk situs utama. BattleBots punya SW sendiri di /battlebots-arena/.
-const CACHE="kh-pwa-v1";
-const CORE=["./","./index.html","./manifest.webmanifest","./icon-192.png","./icon-512.png","./assets/css/style.css","./assets/js/main.js"];
+// salsa34 PWA: beranda BattleBots. BattleBots punya SW sendiri di /battlebots-arena/.
+const CACHE="salsa34-pwa-v2";
+const CORE=["./","./index.html","./manifest.webmanifest","./battlebots-arena/icon-192.png"];
 self.addEventListener("install",e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.allSettled(CORE.map(u=>c.add(u)));await self.skipWaiting();})())});
-self.addEventListener("activate",e=>{e.waitUntil((async()=>{for(const k of await caches.keys()){if(k!==CACHE&&k.startsWith("kh-pwa-"))await caches.delete(k);}await self.clients.claim();})())});
+self.addEventListener("activate",e=>{e.waitUntil((async()=>{for(const k of await caches.keys()){if(k!==CACHE&&(k.startsWith("salsa34-pwa-")||k.startsWith("kh-pwa-")))await caches.delete(k);}await self.clients.claim();})())});
 self.addEventListener("fetch",e=>{
   if(e.request.method!=="GET")return;
   const url=new URL(e.request.url);
   if(url.origin!==self.location.origin)return;
-  if(url.pathname.startsWith("/battlebots-arena/"))return; // ditangani SW BattleBots
+  if(url.pathname.startsWith("/battlebots-arena/"))return;
   e.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     try{

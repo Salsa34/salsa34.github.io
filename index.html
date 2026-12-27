@@ -1,110 +1,32 @@
----
-layout: default
-title: Beranda
----
-{% assign games = site.games | where_exp: "g", "g.title != ''" | sort: "date" | reverse %}
-<section class="hero">
-  <div class="wrap hero-inner">
-    <div class="hero-copy">
-      <span class="eyebrow">Java • J2ME • Terjemahan Indonesia</span>
-      <h1>Game Java J2ME, sudah <span>diterjemahkan</span> ke Bahasa Indonesia</h1>
-      <p class="lead">Kumpulan game Java yang aku terjemahkan sendiri, lengkap dengan screenshot dan deskripsi tiap game — biar makin nyaman dimainkan tanpa perlu translate manual lagi.</p>
-
-      <div class="hero-search">
-        <input type="search" id="game-search" placeholder="Cari game, misalnya: racing, ninja, RPG..." aria-label="Cari game">
-      </div>
-
-      <div class="hero-stats">
-        <div class="stat"><strong>{{ games | size }}+</strong><span>Game tersedia</span></div>
-        <div class="stat"><strong>100%</strong><span>Bahasa Indonesia</span></div>
-        {% assign all_cats_str = "" %}
-        {% for g in games %}{% if g.category %}{% assign all_cats_str = all_cats_str | append: "," | append: g.category %}{% endif %}{% endfor %}
-        {% assign all_cats = all_cats_str | replace: ", ", "," | split: "," | uniq | sort %}
-        <div class="stat"><strong>{{ all_cats | size }}</strong><span>Kategori game</span></div>
-      </div>
-    </div>
-
-    <div class="hero-visual">
-      <div class="stack-wrap" id="stack-wrap">
-        <div class="stack-phone phone-a"></div>
-        <div class="stack-phone phone-b"></div>
-        <div class="stack-phone phone-c"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<script type="application/json" id="hero-games-data">
-[
-{% for game in games %}
-{% capture shot_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
-{
-  "title": {{ game.title | jsonify }},
-  "url": {{ game.url | relative_url | jsonify }},
-  "screenshot": {{ shot_src | strip | jsonify }}
-}{% unless forloop.last %},{% endunless %}
-{% endfor %}
-]
-</script>
-
-<div class="wrap" style="margin:18px auto">
-  <a href="{{ '/battlebots-arena/' | relative_url }}" style="display:block;background:#0b0e14;color:#fff;border:3px solid #160A12;box-shadow:6px 6px 0 #160A12;padding:18px;text-decoration:none">
-    <strong style="font-size:1.25rem">🤖 BattleBots Arena 3D v10</strong><br>
-    <span>Main langsung di browser, bisa di-install &amp; offline (PWA) → buka arena</span>
-  </a>
-</div>
-
-<div class="wrap">
-  <div class="section-head" id="kategori">
-    <h2>Kategori</h2>
-  </div>
-  <div class="chip-filter" id="chip-filter">
-    <button type="button" class="chip-btn active" data-filter="all">Semua</button>
-    {% for c in all_cats %}
-      {% assign cat_name = c | strip %}
-      {% if cat_name != "" %}<button type="button" class="chip-btn" data-filter="{{ cat_name | escape }}">{{ cat_name }}</button>{% endif %}
-    {% endfor %}
-  </div>
-
-  <div class="section-head">
-    <h2>Koleksi Game</h2>
-    <span class="section-sub" id="result-count">{{ games | size }} game ditemukan</span>
-  </div>
-
-  <div class="game-grid" id="game-grid">
-    {% for game in games %}
-    {% assign game_cats_str = game.category | default: "" | replace: ", ", "," %}
-    <a class="game-card" href="{{ game.url | relative_url }}"
-       data-search="{{ game.title | append: ' ' | append: game.category | downcase | escape }}"
-       data-category="{{ game_cats_str | escape }}">
-      {% capture card_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
-      <div class="phone-frame">
-        <div class="screen">
-          <img src="{{ card_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy">
-          <span class="watermark">Nabilla Kh</span>
-          <span class="protect-layer"></span>
-        </div>
-        {% if game.screenshots and game.screenshots.size > 1 %}
-        <span class="multi-badge">{{ game.screenshots.size }} Foto</span>
-        {% endif %}
-      </div>
-      <div class="body">
-        <h3>{{ game.title }}</h3>
-        <div class="meta">
-          {% if game.resolution %}<span>{{ game.resolution }}</span>{% endif %}
-          {% assign game_cats = game_cats_str | split: "," %}
-          {% for gc in game_cats %}{% assign gc_name = gc | strip %}{% if gc_name != "" %}<span>{{ gc_name }}</span>{% endif %}{% endfor %}
-        </div>
-        <p class="desc">{{ game.description | strip_newlines | truncate: 220 | escape }}</p>
-        <span class="open-link">Lihat detail →</span>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
-
-  <div id="empty-state" class="empty-state" style="display:none;">
-    Game tidak ditemukan. Coba kata kunci atau kategori lain.
-  </div>
-
-  <div class="pagination" id="pagination"></div>
-</div>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BattleBots Arena 3D — Kh</title>
+<meta name="description" content="BattleBots Arena 3D v10 — main langsung di browser, bisa di-install dan offline (PWA).">
+<meta name="theme-color" content="#0b0e14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="battlebots-arena/icon-192.png">
+<link rel="icon" href="battlebots-arena/icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b0e14;color:#f5f7fa;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{max-width:560px;width:100%;text-align:center;border:3px solid #FF6EC7;box-shadow:8px 8px 0 #FF6EC7;padding:36px 24px;background:#111827}
+.card img{width:128px;height:128px;border-radius:24px}
+h1{margin:18px 0 8px;font-size:2rem;line-height:1.15}h1 span{color:#FF6EC7}
+p{color:#cbd5e1;line-height:1.6}
+a.play{display:block;margin-top:24px;background:#FF6EC7;color:#160A12;font-weight:800;font-size:1.15rem;text-decoration:none;padding:16px;border:3px solid #160A12;box-shadow:5px 5px 0 #160A12}
+a.play:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #160A12}
+.small{font-size:.9rem;color:#94a3b8;margin-top:18px}
+</style>
+</head>
+<body>
+<main class="card">
+<img src="battlebots-arena/icon-192.png" alt="Ikon BattleBots Arena">
+<h1>BattleBots <span>Arena 3D</span> v10</h1>
+<p>Rakit robot tempurmu, masuk arena, dan hancurkan lawan. Main langsung di browser — bisa di-install sebagai aplikasi dan dimainkan offline (PWA).</p>
+<a class="play" href="battlebots-arena/">Main Sekarang →</a>
+</main>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>
