@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v10 — Anti-Tembus, Ctakk Bergema & Killsaw Naik-Turun</title>
+<title>BattleBots Arena 3D v11 — Rantai Cambuk, RAJA CAMBUK & Musuh Berstrategi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,8 +132,8 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v10</h1>
- <p class="sub">Anti-tembus sungguhan • suara ctakk body baja bergema + percikan api • palu pojok anti-stutter • gerinda lantai naik-turun • joystick diam realistis • sinematik + galeri ultra<br><span id="menuStats"></span></p>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11</h1>
+ <p class="sub">BARU v11: ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!<br><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
  <button class="btn blue" onclick="show('garage')">🛠️ GARASI &amp; CUSTOM ROBOT</button>
@@ -172,7 +172,7 @@ h2{margin:18px 0 8px}
  <div class="panel"><div class="chips" id="sizeRow"></div>
  <label class="fl">⚔️ Ukuran senjata: <span id="wsizeVal"></span></label>
  <input type="range" id="pickWsize" min="75" max="140" step="5"></div>
- <h2 id="sec-weapon">⚔️ Senjata utama (10 pilihan)</h2><div class="optgrid" id="weaponGrid"></div>
+ <h2 id="sec-weapon">⚔️ Senjata utama (11 pilihan)</h2><div class="optgrid" id="weaponGrid"></div>
  <button class="btn" onclick="saveGarage();show('menu')">💾 SIMPAN &amp; KEMBALI</button>
 </section>
 
@@ -203,7 +203,9 @@ h2{margin:18px 0 8px}
 <section class="screen" id="scr-help"><img class="hero" data-asset="kerusakan" data-full="kerusakan"><h1>❓ CARA MAIN</h1>
 <div class="panel" style="line-height:1.75">
 <b>Gerak:</b> analog kiri bisa disentuh di area kiri bawah (base mengikuti jempol) / WASD / panah. Arah analog <b>sinkron dengan kamera</b>: dorong atas = menjauhi kamera, kanan = ke kanan layar, di semua mode kamera.<br>
-<b>SENJATA:</b> tahan untuk spinner/gerinda/api utama; ketuk untuk flipper, palu, crusher, tombak. Spinner butuh waktu spin-up — jangan tabrak sebelum RPM penuh!<br>
+<b>SENJATA:</b> tahan untuk spinner/gerinda/rantai cambuk/api utama; ketuk untuk flipper, palu, crusher, tombak.<br>
+<b>⛓️ Rantai Cambuk Baja (BARU v11):</b> tahan SENJATA, bola berduri berputar mengelilingi robot menyapu depan-samping-belakang. Hantamannya melempar lawan menyamping mengikuti arah putaran bola. Lemah bila belum berputar kencang — spin-up dulu sebelum menempel!<br>
+<b>🧠 Musuh berstrategi (v11):</b> lawan tidak lagi cuma mengejar lurus. Mereka memotong arah gerakanmu, menyerang dari sisi roda yang lebih rusak, mengumpan spinner-mu dari luar jangkauan, mendorongmu ke gerinda lantai/dinding/palu pojok, menjaga jarak sesuai senjatanya, mundur spin-up, dan bertahan bila rusak berat. Mode taktiknya tampil di panel lawan (🧠 …). Kesulitan lebih tinggi = reaksi & taktik lebih pintar. Spinner butuh waktu spin-up — jangan tabrak sebelum RPM penuh!<br>
 <b>🛸 Gerinda Rata:</b> cakram berbaring rata sejajar lantai (seperti undercutter), bukan tegak seperti kipas — menyapu kaki &amp; roda lawan menyamping.<br>
 <b>⚡ Harpoon Listrik:</b> ketuk SENJATA untuk menembakkan harpoon berkabel. Kalau tertancap, listrik mengalir terus: elektronik &amp; baterai lawan rusak, geraknya tersengat melambat, dan kabel menahan lawan. Ketuk SENJATA sekali lagi untuk <b>melepas &amp; menarik kembali</b> harpoonnya. Lepas otomatis setelah ±5 detik atau kabel terlalu tegang.<br>
 <b>🔥 API:</b> tahan untuk menyembur. Api membakar lawan (damage lanjut + asap), tapi tangki habis &amp; nozzle bisa overheat — lepas sebentar untuk mendingin.<br>
@@ -258,7 +260,7 @@ h2{margin:18px 0 8px}
 </script>
 <script>
 "use strict";
-const ASSETS={"bigclang":"assets/bigclang.mp3","bigclang1":"assets/bigclang1.mp3","bigclang2":"assets/bigclang2.mp3","blueprint":"assets/blueprint.jpg","thumb|blueprint":"assets/thumb-blueprint.jpg","body-box":"assets/body-box.jpg","thumb|body-box":"assets/thumb-body-box.jpg","body-low":"assets/body-low.jpg","thumb|body-low":"assets/thumb-body-low.jpg","body-tank":"assets/body-tank.jpg","thumb|body-tank":"assets/thumb-body-tank.jpg","body-wedge":"assets/body-wedge.jpg","thumb|body-wedge":"assets/thumb-body-wedge.jpg","buzzer":"assets/buzzer.mp3","cat-body":"assets/cat-body.jpg","thumb|cat-body":"assets/thumb-cat-body.jpg","cat-front":"assets/cat-front.jpg","thumb|cat-front":"assets/thumb-cat-front.jpg","cat-pattern":"assets/cat-pattern.jpg","thumb|cat-pattern":"assets/thumb-cat-pattern.jpg","cat-preset":"assets/cat-preset.jpg","thumb|cat-preset":"assets/thumb-cat-preset.jpg","cat-weapon":"assets/cat-weapon.jpg","thumb|cat-weapon":"assets/thumb-cat-weapon.jpg","cat-wheels":"assets/cat-wheels.jpg","thumb|cat-wheels":"assets/thumb-cat-wheels.jpg","cinematic":"assets/cinematic.mp4","clang":"assets/clang.mp3","clang1":"assets/clang1.mp3","clang2":"assets/clang2.mp3","clang3":"assets/clang3.mp3","clang4":"assets/clang4.mp3","clank1":"assets/clank1.mp3","clank10":"assets/clank10.mp3","clank11":"assets/clank11.mp3","clank12":"assets/clank12.mp3","clank2":"assets/clank2.mp3","clank3":"assets/clank3.mp3","clank4":"assets/clank4.mp3","clank5":"assets/clank5.mp3","clank6":"assets/clank6.mp3","clank7":"assets/clank7.mp3","clank8":"assets/clank8.mp3","clank9":"assets/clank9.mp3","crowdImg":"assets/crowdImg.jpg","thumb|crowdImg":"assets/thumb-crowdImg.jpg","crowdSnd":"assets/crowdSnd.mp3","crusher":"assets/crusher.mp3","defeat":"assets/defeat.jpg","thumb|defeat":"assets/thumb-defeat.jpg","engine":"assets/engine.mp3","explosion":"assets/explosion.mp3","fanfare":"assets/fanfare.mp3","flame":"assets/flame.mp3","flip":"assets/flip.mp3","floor":"assets/floor.jpg","thumb|floor":"assets/thumb-floor.jpg","front-flat":"assets/front-flat.jpg","thumb|front-flat":"assets/thumb-front-flat.jpg","front-forks":"assets/front-forks.jpg","thumb|front-forks":"assets/thumb-front-forks.jpg","front-plow":"assets/front-plow.jpg","thumb|front-plow":"assets/thumb-front-plow.jpg","front-wedge":"assets/front-wedge.jpg","thumb|front-wedge":"assets/thumb-front-wedge.jpg","gallery0":"assets/gallery0.jpg","thumb|gallery0":"assets/thumb-gallery0.jpg","gallery1":"assets/gallery1.jpg","thumb|gallery1":"assets/thumb-gallery1.jpg","gallery2":"assets/gallery2.jpg","thumb|gallery2":"assets/thumb-gallery2.jpg","gallery3":"assets/gallery3.jpg","thumb|gallery3":"assets/thumb-gallery3.jpg","gallery4":"assets/gallery4.jpg","thumb|gallery4":"assets/thumb-gallery4.jpg","gallery5":"assets/gallery5.jpg","thumb|gallery5":"assets/thumb-gallery5.jpg","gallery6":"assets/gallery6.jpg","thumb|gallery6":"assets/thumb-gallery6.jpg","gallery7":"assets/gallery7.jpg","thumb|gallery7":"assets/thumb-gallery7.jpg","garage":"assets/garage.jpg","thumb|garage":"assets/thumb-garage.jpg","hammer":"assets/hammer.mp3","hazard":"assets/hazard.jpg","thumb|hazard":"assets/thumb-hazard.jpg","horn":"assets/horn.mp3","kerusakan":"assets/kerusakan.jpg","thumb|kerusakan":"assets/thumb-kerusakan.jpg","killsaw":"assets/killsaw.mp3","led":"assets/led.jpg","thumb|led":"assets/thumb-led.jpg","menu":"assets/menu.jpg","thumb|menu":"assets/thumb-menu.jpg","metal":"assets/metal.jpg","thumb|metal":"assets/thumb-metal.jpg","music":"assets/music.mp3","pat-api":"assets/pat-api.jpg","thumb|pat-api":"assets/thumb-pat-api.jpg","pat-bintang":"assets/pat-bintang.jpg","thumb|pat-bintang":"assets/thumb-pat-bintang.jpg","pat-garis":"assets/pat-garis.jpg","thumb|pat-garis":"assets/thumb-pat-garis.jpg","pat-kamu":"assets/pat-kamu.jpg","thumb|pat-kamu":"assets/thumb-pat-kamu.jpg","pat-loreng":"assets/pat-loreng.jpg","thumb|pat-loreng":"assets/thumb-pat-loreng.jpg","pat-petir":"assets/pat-petir.jpg","thumb|pat-petir":"assets/thumb-pat-petir.jpg","pit":"assets/pit.jpg","thumb|pit":"assets/thumb-pit.jpg","poster0":"assets/poster0.jpg","thumb|poster0":"assets/thumb-poster0.jpg","poster1":"assets/poster1.jpg","thumb|poster1":"assets/thumb-poster1.jpg","poster2":"assets/poster2.jpg","thumb|poster2":"assets/thumb-poster2.jpg","poster3":"assets/poster3.jpg","thumb|poster3":"assets/thumb-poster3.jpg","poster4":"assets/poster4.jpg","thumb|poster4":"assets/thumb-poster4.jpg","poster5":"assets/poster5.jpg","thumb|poster5":"assets/thumb-poster5.jpg","poster6":"assets/poster6.jpg","thumb|poster6":"assets/thumb-poster6.jpg","poster7":"assets/poster7.jpg","thumb|poster7":"assets/thumb-poster7.jpg","preset-balap":"assets/preset-balap.jpg","thumb|preset-balap":"assets/thumb-preset-balap.jpg","preset-naga":"assets/preset-naga.jpg","thumb|preset-naga":"assets/thumb-preset-naga.jpg","preset-ninja":"assets/preset-ninja.jpg","thumb|preset-ninja":"assets/thumb-preset-ninja.jpg","preset-tank":"assets/preset-tank.jpg","thumb|preset-tank":"assets/thumb-preset-tank.jpg","pulverizer":"assets/pulverizer.mp3","rusak0":"assets/rusak0.jpg","thumb|rusak0":"assets/thumb-rusak0.jpg","rusak1":"assets/rusak1.jpg","thumb|rusak1":"assets/thumb-rusak1.jpg","rusak2":"assets/rusak2.jpg","thumb|rusak2":"assets/thumb-rusak2.jpg","rusak3":"assets/rusak3.jpg","thumb|rusak3":"assets/thumb-rusak3.jpg","saw":"assets/saw.mp3","scrape1":"assets/scrape1.mp3","scrape2":"assets/scrape2.mp3","shop":"assets/shop.jpg","thumb|shop":"assets/thumb-shop.jpg","spear":"assets/spear.mp3","spinner":"assets/spinner.mp3","stadium":"assets/stadium.jpg","thumb|stadium":"assets/thumb-stadium.jpg","thud1":"assets/thud1.mp3","thud2":"assets/thud2.mp3","ultra0":"assets/ultra0.jpg","thumb|ultra0":"assets/thumb-ultra0.jpg","ultra1":"assets/ultra1.jpg","thumb|ultra1":"assets/thumb-ultra1.jpg","ultra10":"assets/ultra10.jpg","thumb|ultra10":"assets/thumb-ultra10.jpg","ultra11":"assets/ultra11.jpg","thumb|ultra11":"assets/thumb-ultra11.jpg","ultra12":"assets/ultra12.jpg","thumb|ultra12":"assets/thumb-ultra12.jpg","ultra13":"assets/ultra13.jpg","thumb|ultra13":"assets/thumb-ultra13.jpg","ultra14":"assets/ultra14.jpg","thumb|ultra14":"assets/thumb-ultra14.jpg","ultra15":"assets/ultra15.jpg","thumb|ultra15":"assets/thumb-ultra15.jpg","ultra16":"assets/ultra16.jpg","thumb|ultra16":"assets/thumb-ultra16.jpg","ultra17":"assets/ultra17.jpg","thumb|ultra17":"assets/thumb-ultra17.jpg","ultra18":"assets/ultra18.jpg","thumb|ultra18":"assets/thumb-ultra18.jpg","ultra19":"assets/ultra19.jpg","thumb|ultra19":"assets/thumb-ultra19.jpg","ultra2":"assets/ultra2.jpg","thumb|ultra2":"assets/thumb-ultra2.jpg","ultra20":"assets/ultra20.jpg","thumb|ultra20":"assets/thumb-ultra20.jpg","ultra21":"assets/ultra21.jpg","thumb|ultra21":"assets/thumb-ultra21.jpg","ultra22":"assets/ultra22.jpg","thumb|ultra22":"assets/thumb-ultra22.jpg","ultra23":"assets/ultra23.jpg","thumb|ultra23":"assets/thumb-ultra23.jpg","ultra3":"assets/ultra3.jpg","thumb|ultra3":"assets/thumb-ultra3.jpg","ultra4":"assets/ultra4.jpg","thumb|ultra4":"assets/thumb-ultra4.jpg","ultra5":"assets/ultra5.jpg","thumb|ultra5":"assets/thumb-ultra5.jpg","ultra6":"assets/ultra6.jpg","thumb|ultra6":"assets/thumb-ultra6.jpg","ultra7":"assets/ultra7.jpg","thumb|ultra7":"assets/thumb-ultra7.jpg","ultra8":"assets/ultra8.jpg","thumb|ultra8":"assets/thumb-ultra8.jpg","ultra9":"assets/ultra9.jpg","thumb|ultra9":"assets/thumb-ultra9.jpg","victory":"assets/victory.jpg","thumb|victory":"assets/thumb-victory.jpg","wheel-2":"assets/wheel-2.jpg","thumb|wheel-2":"assets/thumb-wheel-2.jpg","wheel-4":"assets/wheel-4.jpg","thumb|wheel-4":"assets/thumb-wheel-4.jpg","wheel-6":"assets/wheel-6.jpg","thumb|wheel-6":"assets/thumb-wheel-6.jpg","wpn-bar":"assets/wpn-bar.jpg","thumb|wpn-bar":"assets/thumb-wpn-bar.jpg","wpn-crusher":"assets/wpn-crusher.jpg","thumb|wpn-crusher":"assets/thumb-wpn-crusher.jpg","wpn-disc":"assets/wpn-disc.jpg","thumb|wpn-disc":"assets/thumb-wpn-disc.jpg","wpn-drum":"assets/wpn-drum.jpg","thumb|wpn-drum":"assets/thumb-wpn-drum.jpg","wpn-electric":"assets/wpn-electric.jpg","thumb|wpn-electric":"assets/thumb-wpn-electric.jpg","wpn-flatgrinder":"assets/wpn-flatgrinder.jpg","thumb|wpn-flatgrinder":"assets/thumb-wpn-flatgrinder.jpg","wpn-flipper":"assets/wpn-flipper.jpg","thumb|wpn-flipper":"assets/thumb-wpn-flipper.jpg","wpn-hammer":"assets/wpn-hammer.jpg","thumb|wpn-hammer":"assets/thumb-wpn-hammer.jpg","wpn-saw":"assets/wpn-saw.jpg","thumb|wpn-saw":"assets/thumb-wpn-saw.jpg","wpn-spear":"assets/wpn-spear.jpg","thumb|wpn-spear":"assets/thumb-wpn-spear.jpg"};
+const ASSETS={"bigclang":"assets/bigclang.mp3","bigclang1":"assets/bigclang1.mp3","bigclang2":"assets/bigclang2.mp3","blueprint":"assets/blueprint.jpg","thumb|blueprint":"assets/thumb-blueprint.jpg","body-box":"assets/body-box.jpg","thumb|body-box":"assets/thumb-body-box.jpg","body-low":"assets/body-low.jpg","thumb|body-low":"assets/thumb-body-low.jpg","body-tank":"assets/body-tank.jpg","thumb|body-tank":"assets/thumb-body-tank.jpg","body-wedge":"assets/body-wedge.jpg","thumb|body-wedge":"assets/thumb-body-wedge.jpg","buzzer":"assets/buzzer.mp3","cat-body":"assets/cat-body.jpg","thumb|cat-body":"assets/thumb-cat-body.jpg","cat-front":"assets/cat-front.jpg","thumb|cat-front":"assets/thumb-cat-front.jpg","cat-pattern":"assets/cat-pattern.jpg","thumb|cat-pattern":"assets/thumb-cat-pattern.jpg","cat-preset":"assets/cat-preset.jpg","thumb|cat-preset":"assets/thumb-cat-preset.jpg","cat-weapon":"assets/cat-weapon.jpg","thumb|cat-weapon":"assets/thumb-cat-weapon.jpg","cat-wheels":"assets/cat-wheels.jpg","thumb|cat-wheels":"assets/thumb-cat-wheels.jpg","cinematic":"assets/cinematic.mp4","clang":"assets/clang.mp3","clang1":"assets/clang1.mp3","clang2":"assets/clang2.mp3","clang3":"assets/clang3.mp3","clang4":"assets/clang4.mp3","clank1":"assets/clank1.mp3","clank10":"assets/clank10.mp3","clank11":"assets/clank11.mp3","clank12":"assets/clank12.mp3","clank2":"assets/clank2.mp3","clank3":"assets/clank3.mp3","clank4":"assets/clank4.mp3","clank5":"assets/clank5.mp3","clank6":"assets/clank6.mp3","clank7":"assets/clank7.mp3","clank8":"assets/clank8.mp3","clank9":"assets/clank9.mp3","crowdImg":"assets/crowdImg.jpg","thumb|crowdImg":"assets/thumb-crowdImg.jpg","crowdSnd":"assets/crowdSnd.mp3","crusher":"assets/crusher.mp3","defeat":"assets/defeat.jpg","thumb|defeat":"assets/thumb-defeat.jpg","engine":"assets/engine.mp3","explosion":"assets/explosion.mp3","fanfare":"assets/fanfare.mp3","flame":"assets/flame.mp3","flip":"assets/flip.mp3","floor":"assets/floor.jpg","thumb|floor":"assets/thumb-floor.jpg","front-flat":"assets/front-flat.jpg","thumb|front-flat":"assets/thumb-front-flat.jpg","front-forks":"assets/front-forks.jpg","thumb|front-forks":"assets/thumb-front-forks.jpg","front-plow":"assets/front-plow.jpg","thumb|front-plow":"assets/thumb-front-plow.jpg","front-wedge":"assets/front-wedge.jpg","thumb|front-wedge":"assets/thumb-front-wedge.jpg","gallery0":"assets/gallery0.jpg","thumb|gallery0":"assets/thumb-gallery0.jpg","gallery1":"assets/gallery1.jpg","thumb|gallery1":"assets/thumb-gallery1.jpg","gallery2":"assets/gallery2.jpg","thumb|gallery2":"assets/thumb-gallery2.jpg","gallery3":"assets/gallery3.jpg","thumb|gallery3":"assets/thumb-gallery3.jpg","gallery4":"assets/gallery4.jpg","thumb|gallery4":"assets/thumb-gallery4.jpg","gallery5":"assets/gallery5.jpg","thumb|gallery5":"assets/thumb-gallery5.jpg","gallery6":"assets/gallery6.jpg","thumb|gallery6":"assets/thumb-gallery6.jpg","gallery7":"assets/gallery7.jpg","thumb|gallery7":"assets/thumb-gallery7.jpg","garage":"assets/garage.jpg","thumb|garage":"assets/thumb-garage.jpg","hammer":"assets/hammer.mp3","hazard":"assets/hazard.jpg","thumb|hazard":"assets/thumb-hazard.jpg","horn":"assets/horn.mp3","kerusakan":"assets/kerusakan.jpg","thumb|kerusakan":"assets/thumb-kerusakan.jpg","killsaw":"assets/killsaw.mp3","led":"assets/led.jpg","thumb|led":"assets/thumb-led.jpg","menu":"assets/menu.jpg","thumb|menu":"assets/thumb-menu.jpg","metal":"assets/metal.jpg","thumb|metal":"assets/thumb-metal.jpg","music":"assets/music.mp3","pat-api":"assets/pat-api.jpg","thumb|pat-api":"assets/thumb-pat-api.jpg","pat-bintang":"assets/pat-bintang.jpg","thumb|pat-bintang":"assets/thumb-pat-bintang.jpg","pat-garis":"assets/pat-garis.jpg","thumb|pat-garis":"assets/thumb-pat-garis.jpg","pat-kamu":"assets/pat-kamu.jpg","thumb|pat-kamu":"assets/thumb-pat-kamu.jpg","pat-loreng":"assets/pat-loreng.jpg","thumb|pat-loreng":"assets/thumb-pat-loreng.jpg","pat-petir":"assets/pat-petir.jpg","thumb|pat-petir":"assets/thumb-pat-petir.jpg","pit":"assets/pit.jpg","thumb|pit":"assets/thumb-pit.jpg","poster0":"assets/poster0.jpg","thumb|poster0":"assets/thumb-poster0.jpg","poster1":"assets/poster1.jpg","thumb|poster1":"assets/thumb-poster1.jpg","poster2":"assets/poster2.jpg","thumb|poster2":"assets/thumb-poster2.jpg","poster3":"assets/poster3.jpg","thumb|poster3":"assets/thumb-poster3.jpg","poster4":"assets/poster4.jpg","thumb|poster4":"assets/thumb-poster4.jpg","poster5":"assets/poster5.jpg","thumb|poster5":"assets/thumb-poster5.jpg","poster6":"assets/poster6.jpg","thumb|poster6":"assets/thumb-poster6.jpg","poster7":"assets/poster7.jpg","thumb|poster7":"assets/thumb-poster7.jpg","poster8":"assets/poster8.jpg","thumb|poster8":"assets/thumb-poster8.jpg","preset-balap":"assets/preset-balap.jpg","thumb|preset-balap":"assets/thumb-preset-balap.jpg","preset-naga":"assets/preset-naga.jpg","thumb|preset-naga":"assets/thumb-preset-naga.jpg","preset-ninja":"assets/preset-ninja.jpg","thumb|preset-ninja":"assets/thumb-preset-ninja.jpg","preset-tank":"assets/preset-tank.jpg","thumb|preset-tank":"assets/thumb-preset-tank.jpg","pulverizer":"assets/pulverizer.mp3","rusak0":"assets/rusak0.jpg","thumb|rusak0":"assets/thumb-rusak0.jpg","rusak1":"assets/rusak1.jpg","thumb|rusak1":"assets/thumb-rusak1.jpg","rusak2":"assets/rusak2.jpg","thumb|rusak2":"assets/thumb-rusak2.jpg","rusak3":"assets/rusak3.jpg","thumb|rusak3":"assets/thumb-rusak3.jpg","saw":"assets/saw.mp3","scrape1":"assets/scrape1.mp3","scrape2":"assets/scrape2.mp3","shop":"assets/shop.jpg","thumb|shop":"assets/thumb-shop.jpg","spear":"assets/spear.mp3","spinner":"assets/spinner.mp3","stadium":"assets/stadium.jpg","thumb|stadium":"assets/thumb-stadium.jpg","thud1":"assets/thud1.mp3","thud2":"assets/thud2.mp3","ultra0":"assets/ultra0.jpg","thumb|ultra0":"assets/thumb-ultra0.jpg","ultra1":"assets/ultra1.jpg","thumb|ultra1":"assets/thumb-ultra1.jpg","ultra10":"assets/ultra10.jpg","thumb|ultra10":"assets/thumb-ultra10.jpg","ultra11":"assets/ultra11.jpg","thumb|ultra11":"assets/thumb-ultra11.jpg","ultra12":"assets/ultra12.jpg","thumb|ultra12":"assets/thumb-ultra12.jpg","ultra13":"assets/ultra13.jpg","thumb|ultra13":"assets/thumb-ultra13.jpg","ultra14":"assets/ultra14.jpg","thumb|ultra14":"assets/thumb-ultra14.jpg","ultra15":"assets/ultra15.jpg","thumb|ultra15":"assets/thumb-ultra15.jpg","ultra16":"assets/ultra16.jpg","thumb|ultra16":"assets/thumb-ultra16.jpg","ultra17":"assets/ultra17.jpg","thumb|ultra17":"assets/thumb-ultra17.jpg","ultra18":"assets/ultra18.jpg","thumb|ultra18":"assets/thumb-ultra18.jpg","ultra19":"assets/ultra19.jpg","thumb|ultra19":"assets/thumb-ultra19.jpg","ultra2":"assets/ultra2.jpg","thumb|ultra2":"assets/thumb-ultra2.jpg","ultra20":"assets/ultra20.jpg","thumb|ultra20":"assets/thumb-ultra20.jpg","ultra21":"assets/ultra21.jpg","thumb|ultra21":"assets/thumb-ultra21.jpg","ultra22":"assets/ultra22.jpg","thumb|ultra22":"assets/thumb-ultra22.jpg","ultra23":"assets/ultra23.jpg","thumb|ultra23":"assets/thumb-ultra23.jpg","ultra3":"assets/ultra3.jpg","thumb|ultra3":"assets/thumb-ultra3.jpg","ultra4":"assets/ultra4.jpg","thumb|ultra4":"assets/thumb-ultra4.jpg","ultra5":"assets/ultra5.jpg","thumb|ultra5":"assets/thumb-ultra5.jpg","ultra6":"assets/ultra6.jpg","thumb|ultra6":"assets/thumb-ultra6.jpg","ultra7":"assets/ultra7.jpg","thumb|ultra7":"assets/thumb-ultra7.jpg","ultra8":"assets/ultra8.jpg","thumb|ultra8":"assets/thumb-ultra8.jpg","ultra9":"assets/ultra9.jpg","thumb|ultra9":"assets/thumb-ultra9.jpg","victory":"assets/victory.jpg","thumb|victory":"assets/thumb-victory.jpg","wheel-2":"assets/wheel-2.jpg","thumb|wheel-2":"assets/thumb-wheel-2.jpg","wheel-4":"assets/wheel-4.jpg","thumb|wheel-4":"assets/thumb-wheel-4.jpg","wheel-6":"assets/wheel-6.jpg","thumb|wheel-6":"assets/thumb-wheel-6.jpg","wpn-bar":"assets/wpn-bar.jpg","thumb|wpn-bar":"assets/thumb-wpn-bar.jpg","wpn-crusher":"assets/wpn-crusher.jpg","thumb|wpn-crusher":"assets/thumb-wpn-crusher.jpg","wpn-disc":"assets/wpn-disc.jpg","thumb|wpn-disc":"assets/thumb-wpn-disc.jpg","wpn-drum":"assets/wpn-drum.jpg","thumb|wpn-drum":"assets/thumb-wpn-drum.jpg","wpn-electric":"assets/wpn-electric.jpg","thumb|wpn-electric":"assets/thumb-wpn-electric.jpg","wpn-flail":"assets/wpn-flail.jpg","thumb|wpn-flail":"assets/thumb-wpn-flail.jpg","wpn-flatgrinder":"assets/wpn-flatgrinder.jpg","thumb|wpn-flatgrinder":"assets/thumb-wpn-flatgrinder.jpg","wpn-flipper":"assets/wpn-flipper.jpg","thumb|wpn-flipper":"assets/thumb-wpn-flipper.jpg","wpn-hammer":"assets/wpn-hammer.jpg","thumb|wpn-hammer":"assets/thumb-wpn-hammer.jpg","wpn-saw":"assets/wpn-saw.jpg","thumb|wpn-saw":"assets/thumb-wpn-saw.jpg","wpn-spear":"assets/wpn-spear.jpg","thumb|wpn-spear":"assets/thumb-wpn-spear.jpg"};
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
@@ -273,8 +275,9 @@ const WEAPONS={
  spear:{name:"Tombak Pneumatik",icon:"🔱",kind:"spear",dmg:16,range:3.45,desc:"Tombak menusuk jarak jauh, tembus armor sebagian."},
  flatgrinder:{name:"Gerinda Rata",icon:"🛸",kind:"spin",dmg:15,range:2.85,desc:"Cakram berbaring rata sejajar lantai: menyapu roda & kaki lawan menyamping, bukan tegak seperti kipas."},
  electric:{name:"Harpoon Listrik",icon:"⚡",kind:"electric",dmg:8,range:8.6,desc:"Tembakkan harpoon berkabel: tertancap lalu mengalirkan listrik terus. Ketuk SENJATA lagi untuk melepas & menariknya kembali."},
+ flail:{name:"Rantai Cambuk Baja",icon:"⛓️",kind:"flail",dmg:14,range:3.6,desc:"BARU: tahan SENJATA — bola berduri berantai berputar mengelilingi robot, menyapu depan/samping/belakang & melempar lawan menyamping. Spin-up dulu!"},
  flame:{name:"Penyembur Api",icon:"🔥",kind:"flame",dmg:11,range:6.5,desc:"Semburan api: bakar lawan, damage lanjut, asap tebal."}};
-const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Flipper",hammer:"Palu",crusher:"Crusher",spear:"Tombak",flatgrinder:"Gerinda Rata",electric:"Harpoon Listrik",flame:"Api"};
+const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Flipper",hammer:"Palu",crusher:"Crusher",spear:"Tombak",flatgrinder:"Gerinda Rata",electric:"Harpoon Listrik",flail:"Rantai Cambuk",flame:"Api"};
 /* fisika tiap senjata: launch = kecepatan lempar ke atas (m/s) pada kekuatan penuh,
    knock = dorongan menyamping. Flipper terkuat ke atas, bar menyamping, palu ke bawah. */
 /* v7: launch diturunkan — dulu flipper 15,2 (robot kecil massa .82 -> vy 18,5 -> ±8 m,
@@ -283,18 +286,21 @@ const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Fl
 const WPHYS={disc:{launch:6.8,knock:4.6},bar:{launch:2.0,knock:9.0},drum:{launch:6.0,knock:4.2},
  saw:{launch:.5,knock:1.3},flipper:{launch:11.2,knock:3.6},hammer:{launch:-3.2,knock:2.6},
  crusher:{launch:0,knock:.5},spear:{launch:1.1,knock:3.4},flatgrinder:{launch:.7,knock:7.6},
- electric:{launch:0,knock:0},flame:{launch:0,knock:0}};
+ electric:{launch:0,knock:0},flail:{launch:1.3,knock:8.6},flame:{launch:0,knock:0}};
 Object.keys(WPHYS).forEach(k=>Object.assign(WEAPONS[k],WPHYS[k]));
 const DIFFS=[{name:"😊 Mudah",dur:.72,skill:-.28,speed:.88,dmg:.65,reward:.6},{name:"😐 Normal",dur:1,skill:0,speed:1,dmg:1,reward:1},{name:"😤 Sulit",dur:1.28,skill:.16,speed:1.07,dmg:1.3,reward:1.6},{name:"👑 Legenda",dur:1.6,skill:.3,speed:1.14,dmg:1.55,reward:2.4}];
 const OPPONENTS=[
- {name:"KARAT BESI",weapon:"saw",color:0x9a5a32,dur:92,speed:5.2,skill:.45,flame:false,reward:180},
- {name:"PALU PETIR",weapon:"hammer",color:0x466ee6,dur:105,speed:5.0,skill:.55,flame:false,reward:240},
- {name:"NAGA API",weapon:"flame",color:0xe14614,dur:100,speed:5.6,skill:.62,flame:true,reward:340},
- {name:"CANGKUL LANGIT",weapon:"flipper",color:0x28bea0,dur:112,speed:5.8,skill:.66,flame:false,reward:420},
- {name:"GERGAJI MALAM",weapon:"disc",color:0x7846dc,dur:118,speed:5.7,skill:.72,flame:true,reward:540},
- {name:"BARON BAR",weapon:"bar",color:0xe6b41e,dur:126,speed:5.3,skill:.78,flame:false,reward:680},
- {name:"RAHANG BAJA",weapon:"crusher",color:0x5a6478,dur:140,speed:5.1,skill:.84,flame:true,reward:850},
- {name:"TOMBAK SURYA",weapon:"spear",color:0xf0781e,dur:150,speed:6.1,skill:.9,flame:true,reward:1100}];
+ {name:"KARAT BESI",weapon:"saw",color:0x9a5a32,dur:92,speed:5.2,skill:.45,flame:false,reward:180,style:"agresif"},
+ {name:"PALU PETIR",weapon:"hammer",color:0x466ee6,dur:105,speed:5.0,skill:.55,flame:false,reward:240,style:"pemburu"},
+ {name:"NAGA API",weapon:"flame",color:0xe14614,dur:100,speed:5.6,skill:.62,flame:true,reward:340,style:"jaga-jarak"},
+ {name:"CANGKUL LANGIT",weapon:"flipper",color:0x28bea0,dur:112,speed:5.8,skill:.66,flame:false,reward:420,style:"pendorong"},
+ {name:"GERGAJI MALAM",weapon:"disc",color:0x7846dc,dur:118,speed:5.7,skill:.72,flame:true,reward:540,style:"flank"},
+ {name:"BARON BAR",weapon:"bar",color:0xe6b41e,dur:126,speed:5.3,skill:.78,flame:false,reward:680,style:"orbit"},
+ {name:"RAHANG BAJA",weapon:"crusher",color:0x5a6478,dur:140,speed:5.1,skill:.84,flame:true,reward:850,style:"pendorong"},
+ {name:"TOMBAK SURYA",weapon:"spear",color:0xf0781e,dur:150,speed:6.1,skill:.9,flame:true,reward:1100,style:"jaga-jarak"},
+ {name:"RAJA CAMBUK",weapon:"flail",color:0x8b1e3f,dur:164,speed:5.9,skill:.94,flame:true,reward:1500,style:"master"}];
+const STYLE_LABEL={agresif:"🔥 agresif",pemburu:"🎯 pemburu",flank:"🌀 penyerang samping",
+ orbit:"🪐 pengorbit",pendorong:"🧱 pendorong ke bahaya","jaga-jarak":"📏 jaga jarak",master:"👑 master strategi"};
 const COLORS=[0xe63b2e,0x2e7fe6,0x2ecc71,0xf1c40f,0x9b59b6,0xff7ab6,0x16a3a3,0xf5f6fa,0x22262e,0xff7a1a];
 let save; try{save=JSON.parse(localStorage.getItem("bb3d_v3")||"null")}catch(e){save=null}
 if(!save||typeof save!=="object")save={money:500,wins:0,unlocked:0,name:"ROBOT NABILLA",color:0xe63b2e,weapon:"disc",flameMod:true,up:{motor:0,battery:0,armor:0,tank:0,weapon:0,antenna:0}};
@@ -323,10 +329,11 @@ const SIZE_F={kecil:{scale:.95,mass:.82,speed:1.09,armor:.92,label:"Kecil — li
  besar:{scale:1.32,mass:1.3,speed:.92,armor:1.14,label:"Besar — berat, armor tebal"}};
 function oppCustom(i,weapon){const P=[["tank","loreng",6,"offroad","plow"],["box","petir",4,"slick","flat"],
  ["wedge","api",4,"spike","wedge"],["low","garis",2,"slick","forks"],["wedge","bintang",4,"offroad","wedge"],
- ["box","loreng",6,"spike","plow"],["tank","kamu",6,"offroad","plow"],["low","petir",2,"slick","forks"]][i%8];
+ ["box","loreng",6,"spike","plow"],["tank","kamu",6,"offroad","plow"],["low","petir",2,"slick","forks"],
+  ["tank","bintang",6,"spike","plow"]][i%9];
  return normCustom({body:P[0],pattern:P[1],wheels:P[2],wheelType:P[3],front:P[4],
-  accent:[0xffd23f,0xffffff,0xff7a1a,0x22262e][i%4],weaponColor:0xe8eef7,
-  eyeColor:[0xff3344,0x33ff88,0xffcc00,0x33ccff][i%4],weaponSize:1.05,size:i>=6?"besar":"standar",
+  accent:[0xffd23f,0xffffff,0xff7a1a,0x22262e,0xffd700][i%5],weaponColor:i===8?0xffd700:0xe8eef7,
+  eyeColor:[0xff3344,0x33ff88,0xffcc00,0x33ccff,0xff00aa][i%5],weaponSize:i===8?1.18:1.05,size:i>=6?"besar":"standar",
   spoiler:i%3===0,antenna:true,number:i+1})}
 const escHtml=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function persist(){try{localStorage.setItem("bb3d_v3",JSON.stringify(save))}catch(e){}}
@@ -1119,7 +1126,29 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
    barb.position.set(.42,sd*.1,0);barb.rotation.z=sd>0?2.5:-2.5;loaded.add(barb);});
   loaded.position.set(1.55,0,0);weaponMesh.add(loaded);
   weaponPivot.add(weaponMesh);
- }
+ }else if(weaponKey==="flail"){
+   /* v11 RANTAI CAMBUK: tiang putar di atas body + rantai mata baja +
+      bola berduri di ujung; berputar horizontal mengelilingi robot. */
+   weaponPivot.position.set(0,1.38,0);weaponMesh=new THREE.Group();
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.8,12),dark);
+   post.position.y=-.42;weaponMesh.add(post);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.22,16),accMat);
+   weaponMesh.add(hub);
+   for(let i=0;i<7;i++){const link=new THREE.Mesh(
+     new THREE.TorusGeometry(.13,.045,6,10),bladeMat);
+    link.position.set(.38+i*.22,0,0);
+    link.rotation.y=i%2?Math.PI/2:0;link.rotation.x=i%2?0:Math.PI/2;
+    weaponMesh.add(link);}
+   const ball=new THREE.Group();ball.position.set(1.95,0,0);
+   ball.add(new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),bladeMat));
+   for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+    const spike=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,7),accMat);
+    spike.position.set(Math.cos(a)*.46,Math.sin(a)*.18,Math.sin(a)*.4);
+    spike.rotation.z=a-Math.PI/2;ball.add(spike);}
+   const spikeTop=new THREE.Mesh(new THREE.ConeGeometry(.1,.36,7),accMat);
+   spikeTop.position.y=.5;ball.add(spikeTop);
+   weaponMesh.add(ball);weaponPivot.add(weaponMesh);
+  }
  if(weaponMesh)weaponMesh.scale.setScalar(cu.weaponSize);
  let flameNozzle=null;
  if(hasFlame||weaponKey==="flame"){
@@ -1137,7 +1166,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  /* bounding untuk anti-tenggelam: pusat massa + setengah ukuran badan */
  const topY=CY+H/2+.55;
  const reach={disc:2.85,bar:.6,drum:2.55,saw:2.6,flipper:2.9,hammer:2.7,
-  crusher:2.3,spear:3.9,flatgrinder:3.15,electric:2.7,flame:1.6}[weaponKey]||1.8;
+  crusher:2.3,spear:3.9,flatgrinder:3.15,electric:2.7,flail:2.45,flame:1.6}[weaponKey]||1.8;
  const hx=Math.min(2.0,Math.max(frontReach,reach*cu.weaponSize*.82)-.15);
  const hz=Math.min(1.9,Math.max(W/2+.28,weaponKey==="bar"?1.72*cu.weaponSize:0));
  return{group:g,body,wheels,weaponMesh,weaponPivot,flameNozzle,eye,bodyTex,interiorParts,fanBlades,ledStrip,
@@ -1293,6 +1322,8 @@ function weaponShape(bot){
   case "crusher":return seg(.8,0,1.95*ws,0,.22,.75);
   case "spear":return seg(1.7,0,3.95*ws+.85,0,.13,.72);
   case "electric":return seg(1.5,0,2.75*ws,0,.22,.95);
+  case "flail":{const a=bot.weaponAngle||0;
+   return seg(0,0,Math.cos(a)*1.95*ws,-Math.sin(a)*1.95*ws,.34*ws,1.38)}
   case "flame":return seg(1.6,0,6.2,0,.75,.95);
   default:return cir(1.8,0,.5,.8)}}
 function weaponContact(bot,foe){
@@ -1360,6 +1391,8 @@ function makeBot(cfg,isPlayer){
   fuel:isPlayer?st.fuel:110,maxFuel:isPlayer?st.fuel:110,heat:0,overheated:false,
   burnT:0,flipped:false,flipAnim:0,flipCountT:0,grabT:0,glitchT:0,dead:false,
   dmgDealt:0,aggro:0,control:0,hasMoved:false,stillT:0,smokeT:0,aiT:0,aiDir:1,
+   aiMode:"kejar",aiModeLabel:"mengejar",aiModeT:0,aiModeAge:0,aiThink:0,aiTx:0,aiTz:0,aiClock:0,
+   aiStuckT:0,aiLastX:0,aiLastZ:0,aiMag:1,
   weaponAngle:0,weaponPrev:false,spearStop:99,electricShockT:0,texUploadT:0,
   fxElectric:makeElectricFX(),
   electric:{state:"ready",x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,tick:0,cooldown:0,
@@ -1399,11 +1432,11 @@ function startBattle(oppIdx,opts){
  const opp={name:base.name,weapon:weapon,color:base.color,
   dur:Math.round(base.dur*diff.dur),speed:base.speed*diff.speed,
   skill:clamp(base.skill+diff.skill,.05,.98),flame:base.flame||weapon==="flame",
-  reward:base.reward,dmgMul:diff.dmg};
+  reward:base.reward,dmgMul:diff.dmg,style:base.style||"agresif"};
  const duration=opts.duration==null?180:opts.duration;
  _prevSig="";ensureBattleLoops();
  P=makeBot({name:save.name||"ROBOT NABILLA",color:save.color,weapon:save.weapon,flame:save.flameMod,custom:save.custom},true);
- E=makeBot({name:opp.name,color:opp.color,weapon:opp.weapon,flame:opp.flame,dur:opp.dur,speed:opp.speed,skill:opp.skill,dmgMul:opp.dmgMul,custom:oppCustom(oppIdx,weapon)},false);
+ E=makeBot({name:opp.name,color:opp.color,weapon:opp.weapon,flame:opp.flame,dur:opp.dur,speed:opp.speed,skill:opp.skill,dmgMul:opp.dmgMul,style:opp.style,custom:oppCustom(oppIdx,weapon)},false);
  B={oppIdx,opp,t:0,duration,timeLeft:duration,over:false,paused:false,count:3.6,koT:0,koBot:null,koCount:0,koShown:-1,resumeGrace:0,
   glitchNext:22+Math.random()*18,pulvT:0,pulvAnim:0,resultShown:false,auto:window.__AUTOTEST===true,
   free:!!opts.free,diff,diffIdx:clamp(opts.diff==null?save.diff:opts.diff,0,DIFFS.length-1),
@@ -1781,6 +1814,23 @@ function tryWeapon(bot,foe,pressed){
   return}
  if(bot.weaponCd>0)return;
  const dx=foe.x-bot.x,dz=foe.z-bot.z,dist=Math.hypot(dx,dz);
+ if(w.kind==="flail"){
+  /* hanya BOLA berduri yang menghantam (rantai lewat di atas body);
+     arah lempar = arah gerak bola saat itu (tangensial). */
+  if(bot.spin<=.38||bot.hitCd>0||foe.y>.5||bot.y>.5)return;
+  const sh=weaponShape(bot);
+  const hit=circleVsBot(foe,sh.x2,sh.z2,.48*bot.mesh.scaleF*bot.mesh.custom.weaponSize);
+  if(!hit)return;
+  bot.hitCd=.7;
+  const wcond=.35+.65*weaponR(bot),a=bot.weaponAngle||0;
+  const lx=-Math.sin(a),lz=-Math.cos(a),c=Math.cos(bot.ang),sn=Math.sin(bot.ang);
+  const wx=lx*c+lz*sn,wz=-lx*sn+lz*c;
+  damage(foe,w.dmg*bot.weaponMul*wcond*bot.spin,bot,
+   {knock:w.knock*bot.spin*wcond,knockAng:Math.atan2(-wz,wx),
+    launch:w.launch*bot.spin*wcond,sparks:62,power:1.6,
+    x:hit.x,z:hit.z,zone:contactZone(foe,hit,false),contactLocal:hit.local});
+  bot.spin=clamp(bot.spin-.22,0,1);sfxClank(.9);
+  return}
  if(w.kind==="spin"||w.kind==="saw"){
   if(bot.spin<=.25||bot.hitCd>0||foe.y>.35||bot.y>.35)return;
   const hit=weaponContact(bot,foe); /* segmen/cakram vs OBB: anti-tembus */
@@ -1847,28 +1897,130 @@ function flameTick(bot,foe,dt){
  }else{bot.flaming=false;bot.heat=clamp(bot.heat-dt*26,0,100);
   if(bot.overheated&&bot.heat<38)bot.overheated=false;}
 }
+/* ---------- v11 AI BERSTRATEGI ----------
+   Dulu: target AI = posisi lawan saat ini -> cuma mengejar lurus.
+   Sekarang mesin mode taktik (diskala skill & gaya tiap lawan):
+   potong arah (intercept), flank ke sisi roda lemah, umpan spinner,
+   dorong/kepung ke bahaya arena, jaga jarak sesuai senjata,
+   mundur spin-up, bertahan saat rusak, habisi lawan lumpuh,
+   lepas bila nyangkut. Reaksi berpikir lebih lambat di skill rendah. */
 function aiControl(bot,foe,dt){
- const skill=bot.cfg.skill||.6;bot.aiT-=dt;
- const dx=foe.x-bot.x,dz=foe.z-bot.z,dist=Math.hypot(dx,dz);
- let tx=foe.x,tz=foe.z;
- if(bot.aiT<=0){bot.aiT=.45+Math.random()*.5;bot.aiDir=Math.random()<.5?-1:1}
- if(dist<3&&WEAPONS[bot.weapon].kind==="spin"&&bot.spin<.3){ /* mundur spin-up sebentar saja */
-  tx=bot.x-dx;tz=bot.z-dz;}
- else if(bot.weapon==="flame"||bot.cfg.flame){ if(dist<3.2){tx=bot.x-dx*.4;tz=bot.z-dz*.4} }
- else if(dist<2){tx=foe.x+Math.cos(bot.ang+bot.aiDir*1.2)*1.5;tz=foe.z-Math.sin(bot.ang+bot.aiDir*1.2)*1.5}
- /* hindari dinding & killsaw */
- tx=clamp(tx,-15.25,15.25);tz=clamp(tz,-15.25,15.25); /* arena 35: AI memakai area luar */
- KILLSAWS.forEach((h,hi)=>{const d=sawDiscs[hi];if(d&&d.userData.h>.25&&Math.hypot(bot.x-h[0],bot.z-h[1])<1.9&&Math.random()<skill){tx+=bot.x-h[0];tz+=bot.z-h[1]}});
+ const style=bot.cfg.style||"agresif";
+ const skill=clamp((bot.cfg.skill||.6)+(style==="master"?.05:0),.05,.98);
+ bot.aiClock+=dt;bot.aiModeT-=dt;bot.aiModeAge+=dt;bot.aiThink-=dt;
+ const dx=foe.x-bot.x,dz=foe.z-bot.z,dist=Math.hypot(dx,dz)||.001;
+ const ux=dx/dist,uz=dz/dist;                 /* arah ke lawan */
+ const px=-uz,pz=ux;                          /* tegak lurus (kiri lawan) */
+ const foeFx=Math.cos(foe.ang),foeFz=-Math.sin(foe.ang);
+ const foeFacingMe=foeFx*(-ux)+foeFz*(-uz);   /* 1 = lawan menghadap saya */
+ const myKind=WEAPONS[bot.weapon].kind,foeKind=WEAPONS[foe.weapon].kind;
+ const foeSpinThreat=(foeKind==="spin"||foeKind==="saw"||foeKind==="flail")&&foe.spin>.62;
+ const mySpinWeapon=myKind==="spin"||myKind==="saw"||myKind==="flail";
+ /* deteksi nyangkut: gas terus tapi badan tidak berpindah */
+ bot.aiStuckT+=dt;
+ if(bot.aiStuckT>.9){
+  const moved=Math.hypot(bot.x-bot.aiLastX,bot.z-bot.aiLastZ);
+  if(moved<.35&&dist>3.2&&bot.y<=0&&!bot.flipped&&bot.aiMode!=="lepas"){
+   bot.aiMode="lepas";bot.aiModeT=.8;bot.aiModeAge=0;bot.aiModeLabel="lepas dari nyangkut";bot.aiDir*=-1}
+  bot.aiStuckT=0;bot.aiLastX=bot.x;bot.aiLastZ=bot.z}
+ if(bot.aiThink<=0){
+  bot.aiThink=.38-.3*skill;                   /* reaksi: lambat->cepat */
+  if(Math.random()<.25)bot.aiDir=Math.random()<.5?-1:1;
+  /* sisi lemah lawan: roda yang lebih rusak diserang duluan */
+  const weakSide=skill>.6?(condR(foe,"driveL")<condR(foe,"driveR")?1:-1):bot.aiDir;
+  const lead=clamp(dist/9,.12,.85)*skill;     /* potong arah gerak lawan */
+  const ix=foe.x+foe.vx*lead,iz=foe.z+foe.vz*lead;
+  /* bahaya terdekat dari lawan: dinding / killsaw naik / palu pojok */
+  let hz=null;
+  if(Math.abs(foe.x)>10.5||Math.abs(foe.z)>10.5)
+   hz={x:Math.abs(foe.x)>Math.abs(foe.z)?Math.sign(foe.x)*17:foe.x,
+       z:Math.abs(foe.z)>=Math.abs(foe.x)?Math.sign(foe.z)*17:foe.z};
+  KILLSAWS.forEach((h,hi)=>{const d=sawDiscs[hi];
+   if(d&&d.userData.h>.25&&Math.hypot(foe.x-h[0],foe.z-h[1])<5.5)hz={x:h[0],z:h[1]}});
+  if(Math.hypot(foe.x+16.3,foe.z+16.3)<6)hz={x:-16.3,z:-16.3};
+  let mode,tx=ix,tz=iz,mag=.72+skill*.42;
+  const foeLumpuh=foe.flipped||foe.glitchT>0||weaponR(foe)<.12||driveR(foe)<.28;
+  const sayaRusak=condAvg(bot)<.4||condR(bot,"battery")<.3;
+  if(bot.aiMode==="lepas"&&bot.aiModeT>0){
+   mode="lepas";tx=bot.x-ux*4+px*bot.aiDir*3.5;tz=bot.z-uz*4+pz*bot.aiDir*3.5;mag=.95}
+  else if(foeLumpuh&&skill>.35){
+   mode="habisi";mag=1}                        /* lawan lumpuh: sikat */
+  else if(mySpinWeapon&&bot.spin<.3&&dist<3.6){
+   mode="spinup";tx=bot.x-ux*3.4+px*bot.aiDir*2.2;
+   tz=bot.z-uz*3.4+pz*bot.aiDir*2.2;mag=.9}    /* mundur miring spin-up */
+  else if(foeSpinThreat&&foeFacingMe>.55&&dist<5.8&&skill>.48&&style!=="agresif"&&
+          !(bot.aiMode==="umpan"&&bot.aiModeAge>3.2)){
+   /* UMPAN: jangan masuk spinner lawan; orbit di luar jangkauan,
+      maju-mundur memancing, serang saat RPM-nya turun. */
+   mode="umpan";const r=4.5+Math.sin(bot.aiClock*2.1)*.8;
+   tx=foe.x+(-ux)*r+px*bot.aiDir*2.6;tz=foe.z+(-uz)*r+pz*bot.aiDir*2.6;mag=.92}
+  else if(sayaRusak&&!foeLumpuh&&foeFacingMe>-.2&&skill>.45&&(bot.aiClock%9)<6.5){
+   mode="bertahan";const r=6.8;                /* rusak: jaga jarak, putari */
+   tx=foe.x-ux*r+px*bot.aiDir*3;tz=foe.z-uz*r+pz*bot.aiDir*3;mag=.85}
+  else if(hz&&skill>.52&&(style==="pendorong"||style==="master"||skill>.7)&&dist<8.5){
+   const hx=hz.x-foe.x,hzz=hz.z-foe.z,hm=Math.hypot(hx,hzz)||1;
+   const aligned=ux*(hx/hm)+uz*(hzz/hm);      /* saya di belakang lawan? */
+   if(aligned>.3&&dist<4.6){mode="dorong";tx=foe.x+hx/hm*3;tz=foe.z+hzz/hm*3;mag=1}
+   else{mode="kepung";tx=foe.x-hx/hm*3.4;tz=foe.z-hzz/hm*3.4;mag=.95}}
+  else if(bot.weapon==="flail"&&dist<5.2&&!foeSpinThreat){
+   mode="orbit";                               /* cambuk: putari lawan */
+   tx=foe.x+px*bot.aiDir*2.9-ux*.6;tz=foe.z+pz*bot.aiDir*2.9-uz*.6;mag=.9}
+  else if((bot.weapon==="flame"||bot.weapon==="electric"||bot.weapon==="spear")&&dist>3.2){
+   mode="jagajarak";
+   const band=bot.weapon==="electric"?6.2:bot.weapon==="flame"?4.3:3.5;
+   tx=foe.x-ux*band+px*.8*bot.aiDir;tz=foe.z-uz*band+pz*.8*bot.aiDir;
+   mag=dist>band+1.2?1:.62}
+  else if(skill>.46&&style!=="agresif"&&dist>3.6&&dist<11&&
+          !(bot.aiMode==="flank"&&bot.aiModeAge>4)&&
+          (foeFacingMe>.35||style==="flank"||style==="master"||bot.aiMode==="flank")){
+   /* FLANK: titik di sisi-belakang lawan (sisi roda lemah) */
+   mode="flank";
+   const sx=foeFx*-1.6+(-foeFz)*weakSide*3.1,sz=foeFz*-1.6+(foeFx)*weakSide*3.1;
+   tx=foe.x+sx+foe.vx*lead*.6;tz=foe.z+sz+foe.vz*lead*.6;mag=.97}
+  else if(bot.weapon==="flame"||bot.weapon==="electric"||bot.weapon==="spear"||
+          style==="jaga-jarak"){
+   /* JAGA JARAK sesuai senjata: berhenti di band tembak ideal */
+   mode="jagajarak";
+   const band=bot.weapon==="electric"?6.2:bot.weapon==="flame"?4.3:
+    bot.weapon==="spear"?3.5:4.6;
+   const strafe=(style==="jaga-jarak"?1.6:.8)*bot.aiDir;
+   tx=foe.x-ux*band+px*strafe;tz=foe.z-uz*band+pz*strafe;
+   mag=dist>band+1.2?1:.62}
+  else{
+   mode="kejar";
+   const noise=(1-skill)*1.7;                  /* skill rendah: arah meleset */
+   tx=ix+(Math.random()-.5)*noise;tz=iz+(Math.random()-.5)*noise;
+   if(style==="agresif")mag=1}
+  /* hindari gerinda lantai yang sedang naik (kecuali sedang mendorong) */
+  if(mode!=="dorong")KILLSAWS.forEach((h,hi)=>{const d=sawDiscs[hi];
+   if(d&&d.userData.h>.25){
+    const bd=Math.hypot(bot.x-h[0],bot.z-h[1]);
+    if(bd<3.4){tx+=(bot.x-h[0])/(bd||1)*3.2;tz+=(bot.z-h[1])/(bd||1)*3.2}
+    const td=Math.hypot(tx-h[0],tz-h[1]);
+    if(td<2.2){tx+=(tx-h[0])/(td||1)*2.4;tz+=(tz-h[1])/(td||1)*2.4}}});
+  if(mode!==bot.aiMode)bot.aiModeAge=0;bot.aiMode=mode;bot.aiMag=clamp(mag,0,1);
+  bot.aiTx=clamp(tx,-15.3,15.3);bot.aiTz=clamp(tz,-15.3,15.3);
+  bot.aiModeLabel={kejar:"memotong arah lawan",flank:"flank sisi roda lemah",
+   umpan:"mengumpan spinner lawan",dorong:"mendorong ke bahaya arena",
+   kepung:"mengepung ke arah bahaya",spinup:"mundur spin-up senjata",
+   bertahan:"bertahan, jaga jarak",habisi:"menghabisi lawan lumpuh",
+   lepas:"lepas dari nyangkut",jagajarak:"jaga jarak tembak",
+   orbit:"mengorbit dengan cambuk"}[mode]||mode;
+ }
+ const tx=bot.aiTx,tz=bot.aiTz;
  const want=Math.atan2(-(tz-bot.z),tx-bot.x);
- let aiWeapon=WEAPONS[bot.weapon].kind==="spin"||WEAPONS[bot.weapon].kind==="saw"||
-   dist<WEAPONS[bot.weapon].range+.3;
- if(bot.weapon==="electric"){
-  const facing=Math.abs(angDiff(Math.atan2(-dz,dx),bot.ang));
+ const facing=Math.abs(angDiff(Math.atan2(-dz,dx),bot.ang));
+ let aiWeapon=false;
+ if(mySpinWeapon)aiWeapon=dist<7.5;            /* spin-up sebelum menempel */
+ else if(bot.weapon==="electric"){
   aiWeapon=bot.electric.state==="attached"?bot.electric.t>3:
-   bot.electric.state==="ready"&&dist>2.2&&dist<8.2&&facing<.35;}
- return{moveX:Math.cos(want),moveZ:-Math.sin(want),mag:clamp((dist>1.8?1:.5)*(.72+skill*.42),0,1),
-  weapon:aiWeapon,world:true,
-  fire:!!bot.cfg.flame&&dist<6&&Math.abs(angDiff(Math.atan2(-dz,dx),bot.ang))<.5&&bot.fuel>4};
+   bot.electric.state==="ready"&&dist>2.2&&dist<8.2&&facing<.35}
+ else if(myKind==="flame")aiWeapon=dist<5.9&&facing<.46;
+ else aiWeapon=dist<WEAPONS[bot.weapon].range+.25&&facing<.5&&foe.y<.5;
+ const tdist=Math.hypot(tx-bot.x,tz-bot.z);
+ return{moveX:Math.cos(want),moveZ:-Math.sin(want),
+  mag:clamp(bot.aiMag*(tdist<1?.55:1),0,1),weapon:aiWeapon,world:true,
+  fire:!!bot.cfg.flame&&dist<6&&facing<.46&&bot.fuel>4};
 }
 function playerControl(){
  /* v8 ANALOG SINKRON KAMERA: dulu analog = sumbu dunia tetap, jadi saat
@@ -1935,15 +2087,15 @@ function updateBot(bot,foe,ctrl,dt){
   }
   bot.weaponOn=!!ctrl.weapon&&!bot.flipped;
   const kind=WEAPONS[bot.weapon].kind;
-  if(kind==="spin"||kind==="saw"){
-   const up=(bot.weapon==="bar"?.34:bot.weapon==="drum"?.85:.6)*powerOf(bot)*(.3+.7*weaponR(bot));
+  if(kind==="spin"||kind==="saw"||kind==="flail"){
+   const up=(bot.weapon==="bar"?.34:bot.weapon==="drum"?.85:bot.weapon==="flail"?.5:.6)*powerOf(bot)*(.3+.7*weaponR(bot));
    const spinCap=weaponR(bot)<=0?0:.3+.7*weaponR(bot);
    bot.spin=clamp(bot.spin+(bot.weaponOn?up*dt:-.42*dt),0,spinCap);
   }else bot.spin=clamp(bot.spin-dt*2,0,1);
   bot.weaponCd=Math.max(0,bot.weaponCd-dt);bot.hitCd=Math.max(0,bot.hitCd-dt);
   bot.animT=Math.max(0,bot.animT-dt*2.6);
-  if(kind==="spin"||kind==="saw")bot.weaponAngle=(bot.weaponAngle||0)+
-   bot.spin*(bot.weapon==="bar"?34:bot.weapon==="flatgrinder"?38:42)*dt;
+  if(kind==="spin"||kind==="saw"||kind==="flail")bot.weaponAngle=(bot.weaponAngle||0)+
+   bot.spin*(bot.weapon==="bar"?34:bot.weapon==="flatgrinder"?38:bot.weapon==="flail"?9.5:42)*dt;
   const pressed=!!ctrl.weapon&&!bot.weaponPrev;
   bot.weaponPrev=!!ctrl.weapon;
   if(ctrl.weapon)tryWeapon(bot,foe,pressed);
@@ -2049,7 +2201,7 @@ function syncMesh(bot,dt){
   w.scale.set(1,r<.2?.82:1,1);});
  const kind=WEAPONS[bot.weapon].kind;
  if(m.weaponMesh){
-  if(bot.weapon==="bar")m.weaponMesh.rotation.y=bot.weaponAngle||0;
+   if(bot.weapon==="bar"||bot.weapon==="flail")m.weaponMesh.rotation.y=bot.weaponAngle||0;
   else if(bot.weapon==="flatgrinder")m.weaponMesh.rotation.y=-(bot.weaponAngle||0);
   else if(kind==="spin"||kind==="saw")m.weaponMesh.rotation.z+=bot.spin*42*dt;
   else if(bot.weapon==="flipper")m.weaponMesh.rotation.z=Math.sin(clamp(bot.animT,0,1)*Math.PI)*1.25;
@@ -2083,7 +2235,7 @@ function weaponSolid(attacker,foe,dt){
  /* v10: senjata putar yang BELUM spin-up itu padat (cakram diam tidak
     boleh tembus body lawan); yang sudah berputar cepat ditangani
     damage+knockback di tryWeapon. */
- if((kind==="spin"||kind==="saw")&&attacker.spin>.38)return;
+ if((kind==="spin"||kind==="saw"||kind==="flail")&&attacker.spin>.38)return;
  const hit=weaponContact(attacker,foe);
  if(!hit||hit.depth<=0)return;
  let nx=-hit.nx,nz=-hit.nz;
@@ -2329,7 +2481,7 @@ function updateHUD(){
   $("timer").textContent=mm+":"+String(ss).padStart(2,"0");}
  else $("timer").textContent="∞";
  const mini=b=>{const w=WEAPONS[b.weapon];
-  const l1=w.icon+" "+SHORT[b.weapon]+(w.kind==="spin"||w.kind==="saw"?" • RPM "+Math.round(b.spin*100)+"%":"");
+  const l1=w.icon+" "+SHORT[b.weapon]+(w.kind==="spin"||w.kind==="saw"||w.kind==="flail"?" • RPM "+Math.round(b.spin*100)+"%":"");
   const bits=[];
   if(b.cfg.flame||b.weapon==="flame")bits.push("🔥 "+Math.round(b.fuel/b.maxFuel*100)+"%"+(b.overheated?" PANAS!":""));
   if(b.burnT>0)bits.push("TERBAKAR");
@@ -2342,7 +2494,7 @@ function updateHUD(){
   if(b.flipped)bits.push("TERBALIK");
   if(b.y>.4)bits.push("MELAYANG "+b.y.toFixed(1)+"m");
   bits.push(statusText(b));
-  if(!b.isPlayer)bits.push(B.diff.name);
+  if(!b.isPlayer)bits.push(B.diff.name,"🧠 "+(b.aiModeLabel||"mengejar"));
   return l1+"\n"+bits.join(" • ")};
  const _pm=mini(P),_em=mini(E);
  if(P._mini!==_pm){P._mini=_pm;$("pMini").textContent=_pm}
@@ -2530,7 +2682,7 @@ function refreshOpponents(){
  OPPONENTS.forEach((o,i)=>{const locked=i>save.unlocked,card=$("oppCard"+i);
   card.querySelector("b").textContent=(locked?"🔒 ":"")+(i+1)+". "+o.name;
   card.querySelector("small").textContent=WEAPONS[o.weapon].icon+" "+WEAPONS[o.weapon].name+
-   (o.flame&&o.weapon!=="flame"?" + 🔥 api":"")+" • 🛡️ Armor "+Math.round(o.dur*DIFFS[save.diff].dur)+
+   (o.flame&&o.weapon!=="flame"?" + 🔥 api":"")+" • "+(STYLE_LABEL[o.style]||"")+" • 🛡️ Armor "+Math.round(o.dur*DIFFS[save.diff].dur)+
    " • 💰 "+Math.round(o.reward*DIFFS[save.diff].reward)+" koin";
   const btn=card.querySelector("button");
   btn.className="btn"+(o.weapon==="flame"?" fire":"");
@@ -2552,7 +2704,7 @@ function refreshFree(){
  OPPONENTS.forEach((o,i)=>{const card=$("freeCard"+i),d=DIFFS[save.diff];
   card.querySelector("b").textContent=(i+1)+". "+o.name;
   card.querySelector("small").textContent=WEAPONS[o.weapon].icon+" "+WEAPONS[o.weapon].name+
-   (o.flame&&o.weapon!=="flame"?" + 🔥 api":"")+" • 🛡️ Armor "+Math.round(o.dur*d.dur)+
+   (o.flame&&o.weapon!=="flame"?" + 🔥 api":"")+" • "+(STYLE_LABEL[o.style]||"")+" • 🛡️ Armor "+Math.round(o.dur*d.dur)+
    " • 💰 "+Math.round(o.reward*d.reward*.5)+" koin";});
 }
 const SHOP=[
@@ -2776,7 +2928,7 @@ try{
 </div>
 <script>
 (function(){
- var FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./assets/bigclang.mp3", "./assets/bigclang1.mp3", "./assets/bigclang2.mp3", "./assets/blueprint.jpg", "./assets/thumb-blueprint.jpg", "./assets/body-box.jpg", "./assets/thumb-body-box.jpg", "./assets/body-low.jpg", "./assets/thumb-body-low.jpg", "./assets/body-tank.jpg", "./assets/thumb-body-tank.jpg", "./assets/body-wedge.jpg", "./assets/thumb-body-wedge.jpg", "./assets/buzzer.mp3", "./assets/cat-body.jpg", "./assets/thumb-cat-body.jpg", "./assets/cat-front.jpg", "./assets/thumb-cat-front.jpg", "./assets/cat-pattern.jpg", "./assets/thumb-cat-pattern.jpg", "./assets/cat-preset.jpg", "./assets/thumb-cat-preset.jpg", "./assets/cat-weapon.jpg", "./assets/thumb-cat-weapon.jpg", "./assets/cat-wheels.jpg", "./assets/thumb-cat-wheels.jpg", "./assets/cinematic.mp4", "./assets/clang.mp3", "./assets/clang1.mp3", "./assets/clang2.mp3", "./assets/clang3.mp3", "./assets/clang4.mp3", "./assets/clank1.mp3", "./assets/clank10.mp3", "./assets/clank11.mp3", "./assets/clank12.mp3", "./assets/clank2.mp3", "./assets/clank3.mp3", "./assets/clank4.mp3", "./assets/clank5.mp3", "./assets/clank6.mp3", "./assets/clank7.mp3", "./assets/clank8.mp3", "./assets/clank9.mp3", "./assets/crowdImg.jpg", "./assets/thumb-crowdImg.jpg", "./assets/crowdSnd.mp3", "./assets/crusher.mp3", "./assets/defeat.jpg", "./assets/thumb-defeat.jpg", "./assets/engine.mp3", "./assets/explosion.mp3", "./assets/fanfare.mp3", "./assets/flame.mp3", "./assets/flip.mp3", "./assets/floor.jpg", "./assets/thumb-floor.jpg", "./assets/front-flat.jpg", "./assets/thumb-front-flat.jpg", "./assets/front-forks.jpg", "./assets/thumb-front-forks.jpg", "./assets/front-plow.jpg", "./assets/thumb-front-plow.jpg", "./assets/front-wedge.jpg", "./assets/thumb-front-wedge.jpg", "./assets/gallery0.jpg", "./assets/thumb-gallery0.jpg", "./assets/gallery1.jpg", "./assets/thumb-gallery1.jpg", "./assets/gallery2.jpg", "./assets/thumb-gallery2.jpg", "./assets/gallery3.jpg", "./assets/thumb-gallery3.jpg", "./assets/gallery4.jpg", "./assets/thumb-gallery4.jpg", "./assets/gallery5.jpg", "./assets/thumb-gallery5.jpg", "./assets/gallery6.jpg", "./assets/thumb-gallery6.jpg", "./assets/gallery7.jpg", "./assets/thumb-gallery7.jpg", "./assets/garage.jpg", "./assets/thumb-garage.jpg", "./assets/hammer.mp3", "./assets/hazard.jpg", "./assets/thumb-hazard.jpg", "./assets/horn.mp3", "./assets/kerusakan.jpg", "./assets/thumb-kerusakan.jpg", "./assets/killsaw.mp3", "./assets/led.jpg", "./assets/thumb-led.jpg", "./assets/menu.jpg", "./assets/thumb-menu.jpg", "./assets/metal.jpg", "./assets/thumb-metal.jpg", "./assets/music.mp3", "./assets/pat-api.jpg", "./assets/thumb-pat-api.jpg", "./assets/pat-bintang.jpg", "./assets/thumb-pat-bintang.jpg", "./assets/pat-garis.jpg", "./assets/thumb-pat-garis.jpg", "./assets/pat-kamu.jpg", "./assets/thumb-pat-kamu.jpg", "./assets/pat-loreng.jpg", "./assets/thumb-pat-loreng.jpg", "./assets/pat-petir.jpg", "./assets/thumb-pat-petir.jpg", "./assets/pit.jpg", "./assets/thumb-pit.jpg", "./assets/poster0.jpg", "./assets/thumb-poster0.jpg", "./assets/poster1.jpg", "./assets/thumb-poster1.jpg", "./assets/poster2.jpg", "./assets/thumb-poster2.jpg", "./assets/poster3.jpg", "./assets/thumb-poster3.jpg", "./assets/poster4.jpg", "./assets/thumb-poster4.jpg", "./assets/poster5.jpg", "./assets/thumb-poster5.jpg", "./assets/poster6.jpg", "./assets/thumb-poster6.jpg", "./assets/poster7.jpg", "./assets/thumb-poster7.jpg", "./assets/preset-balap.jpg", "./assets/thumb-preset-balap.jpg", "./assets/preset-naga.jpg", "./assets/thumb-preset-naga.jpg", "./assets/preset-ninja.jpg", "./assets/thumb-preset-ninja.jpg", "./assets/preset-tank.jpg", "./assets/thumb-preset-tank.jpg", "./assets/pulverizer.mp3", "./assets/rusak0.jpg", "./assets/thumb-rusak0.jpg", "./assets/rusak1.jpg", "./assets/thumb-rusak1.jpg", "./assets/rusak2.jpg", "./assets/thumb-rusak2.jpg", "./assets/rusak3.jpg", "./assets/thumb-rusak3.jpg", "./assets/saw.mp3", "./assets/scrape1.mp3", "./assets/scrape2.mp3", "./assets/shop.jpg", "./assets/thumb-shop.jpg", "./assets/spear.mp3", "./assets/spinner.mp3", "./assets/stadium.jpg", "./assets/thumb-stadium.jpg", "./assets/thud1.mp3", "./assets/thud2.mp3", "./assets/ultra0.jpg", "./assets/thumb-ultra0.jpg", "./assets/ultra1.jpg", "./assets/thumb-ultra1.jpg", "./assets/ultra10.jpg", "./assets/thumb-ultra10.jpg", "./assets/ultra11.jpg", "./assets/thumb-ultra11.jpg", "./assets/ultra12.jpg", "./assets/thumb-ultra12.jpg", "./assets/ultra13.jpg", "./assets/thumb-ultra13.jpg", "./assets/ultra14.jpg", "./assets/thumb-ultra14.jpg", "./assets/ultra15.jpg", "./assets/thumb-ultra15.jpg", "./assets/ultra16.jpg", "./assets/thumb-ultra16.jpg", "./assets/ultra17.jpg", "./assets/thumb-ultra17.jpg", "./assets/ultra18.jpg", "./assets/thumb-ultra18.jpg", "./assets/ultra19.jpg", "./assets/thumb-ultra19.jpg", "./assets/ultra2.jpg", "./assets/thumb-ultra2.jpg", "./assets/ultra20.jpg", "./assets/thumb-ultra20.jpg", "./assets/ultra21.jpg", "./assets/thumb-ultra21.jpg", "./assets/ultra22.jpg", "./assets/thumb-ultra22.jpg", "./assets/ultra23.jpg", "./assets/thumb-ultra23.jpg", "./assets/ultra3.jpg", "./assets/thumb-ultra3.jpg", "./assets/ultra4.jpg", "./assets/thumb-ultra4.jpg", "./assets/ultra5.jpg", "./assets/thumb-ultra5.jpg", "./assets/ultra6.jpg", "./assets/thumb-ultra6.jpg", "./assets/ultra7.jpg", "./assets/thumb-ultra7.jpg", "./assets/ultra8.jpg", "./assets/thumb-ultra8.jpg", "./assets/ultra9.jpg", "./assets/thumb-ultra9.jpg", "./assets/victory.jpg", "./assets/thumb-victory.jpg", "./assets/wheel-2.jpg", "./assets/thumb-wheel-2.jpg", "./assets/wheel-4.jpg", "./assets/thumb-wheel-4.jpg", "./assets/wheel-6.jpg", "./assets/thumb-wheel-6.jpg", "./assets/wpn-bar.jpg", "./assets/thumb-wpn-bar.jpg", "./assets/wpn-crusher.jpg", "./assets/thumb-wpn-crusher.jpg", "./assets/wpn-disc.jpg", "./assets/thumb-wpn-disc.jpg", "./assets/wpn-drum.jpg", "./assets/thumb-wpn-drum.jpg", "./assets/wpn-electric.jpg", "./assets/thumb-wpn-electric.jpg", "./assets/wpn-flatgrinder.jpg", "./assets/thumb-wpn-flatgrinder.jpg", "./assets/wpn-flipper.jpg", "./assets/thumb-wpn-flipper.jpg", "./assets/wpn-hammer.jpg", "./assets/thumb-wpn-hammer.jpg", "./assets/wpn-saw.jpg", "./assets/thumb-wpn-saw.jpg", "./assets/wpn-spear.jpg", "./assets/thumb-wpn-spear.jpg"];
+ var FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./assets/bigclang.mp3", "./assets/bigclang1.mp3", "./assets/bigclang2.mp3", "./assets/blueprint.jpg", "./assets/thumb-blueprint.jpg", "./assets/body-box.jpg", "./assets/thumb-body-box.jpg", "./assets/body-low.jpg", "./assets/thumb-body-low.jpg", "./assets/body-tank.jpg", "./assets/thumb-body-tank.jpg", "./assets/body-wedge.jpg", "./assets/thumb-body-wedge.jpg", "./assets/buzzer.mp3", "./assets/cat-body.jpg", "./assets/thumb-cat-body.jpg", "./assets/cat-front.jpg", "./assets/thumb-cat-front.jpg", "./assets/cat-pattern.jpg", "./assets/thumb-cat-pattern.jpg", "./assets/cat-preset.jpg", "./assets/thumb-cat-preset.jpg", "./assets/cat-weapon.jpg", "./assets/thumb-cat-weapon.jpg", "./assets/cat-wheels.jpg", "./assets/thumb-cat-wheels.jpg", "./assets/cinematic.mp4", "./assets/clang.mp3", "./assets/clang1.mp3", "./assets/clang2.mp3", "./assets/clang3.mp3", "./assets/clang4.mp3", "./assets/clank1.mp3", "./assets/clank10.mp3", "./assets/clank11.mp3", "./assets/clank12.mp3", "./assets/clank2.mp3", "./assets/clank3.mp3", "./assets/clank4.mp3", "./assets/clank5.mp3", "./assets/clank6.mp3", "./assets/clank7.mp3", "./assets/clank8.mp3", "./assets/clank9.mp3", "./assets/crowdImg.jpg", "./assets/thumb-crowdImg.jpg", "./assets/crowdSnd.mp3", "./assets/crusher.mp3", "./assets/defeat.jpg", "./assets/thumb-defeat.jpg", "./assets/engine.mp3", "./assets/explosion.mp3", "./assets/fanfare.mp3", "./assets/flame.mp3", "./assets/flip.mp3", "./assets/floor.jpg", "./assets/thumb-floor.jpg", "./assets/front-flat.jpg", "./assets/thumb-front-flat.jpg", "./assets/front-forks.jpg", "./assets/thumb-front-forks.jpg", "./assets/front-plow.jpg", "./assets/thumb-front-plow.jpg", "./assets/front-wedge.jpg", "./assets/thumb-front-wedge.jpg", "./assets/gallery0.jpg", "./assets/thumb-gallery0.jpg", "./assets/gallery1.jpg", "./assets/thumb-gallery1.jpg", "./assets/gallery2.jpg", "./assets/thumb-gallery2.jpg", "./assets/gallery3.jpg", "./assets/thumb-gallery3.jpg", "./assets/gallery4.jpg", "./assets/thumb-gallery4.jpg", "./assets/gallery5.jpg", "./assets/thumb-gallery5.jpg", "./assets/gallery6.jpg", "./assets/thumb-gallery6.jpg", "./assets/gallery7.jpg", "./assets/thumb-gallery7.jpg", "./assets/garage.jpg", "./assets/thumb-garage.jpg", "./assets/hammer.mp3", "./assets/hazard.jpg", "./assets/thumb-hazard.jpg", "./assets/horn.mp3", "./assets/kerusakan.jpg", "./assets/thumb-kerusakan.jpg", "./assets/killsaw.mp3", "./assets/led.jpg", "./assets/thumb-led.jpg", "./assets/menu.jpg", "./assets/thumb-menu.jpg", "./assets/metal.jpg", "./assets/thumb-metal.jpg", "./assets/music.mp3", "./assets/pat-api.jpg", "./assets/thumb-pat-api.jpg", "./assets/pat-bintang.jpg", "./assets/thumb-pat-bintang.jpg", "./assets/pat-garis.jpg", "./assets/thumb-pat-garis.jpg", "./assets/pat-kamu.jpg", "./assets/thumb-pat-kamu.jpg", "./assets/pat-loreng.jpg", "./assets/thumb-pat-loreng.jpg", "./assets/pat-petir.jpg", "./assets/thumb-pat-petir.jpg", "./assets/pit.jpg", "./assets/thumb-pit.jpg", "./assets/poster0.jpg", "./assets/thumb-poster0.jpg", "./assets/poster1.jpg", "./assets/thumb-poster1.jpg", "./assets/poster2.jpg", "./assets/thumb-poster2.jpg", "./assets/poster3.jpg", "./assets/thumb-poster3.jpg", "./assets/poster4.jpg", "./assets/thumb-poster4.jpg", "./assets/poster5.jpg", "./assets/thumb-poster5.jpg", "./assets/poster6.jpg", "./assets/thumb-poster6.jpg", "./assets/poster7.jpg", "./assets/thumb-poster7.jpg", "./assets/poster8.jpg", "./assets/thumb-poster8.jpg", "./assets/preset-balap.jpg", "./assets/thumb-preset-balap.jpg", "./assets/preset-naga.jpg", "./assets/thumb-preset-naga.jpg", "./assets/preset-ninja.jpg", "./assets/thumb-preset-ninja.jpg", "./assets/preset-tank.jpg", "./assets/thumb-preset-tank.jpg", "./assets/pulverizer.mp3", "./assets/rusak0.jpg", "./assets/thumb-rusak0.jpg", "./assets/rusak1.jpg", "./assets/thumb-rusak1.jpg", "./assets/rusak2.jpg", "./assets/thumb-rusak2.jpg", "./assets/rusak3.jpg", "./assets/thumb-rusak3.jpg", "./assets/saw.mp3", "./assets/scrape1.mp3", "./assets/scrape2.mp3", "./assets/shop.jpg", "./assets/thumb-shop.jpg", "./assets/spear.mp3", "./assets/spinner.mp3", "./assets/stadium.jpg", "./assets/thumb-stadium.jpg", "./assets/thud1.mp3", "./assets/thud2.mp3", "./assets/ultra0.jpg", "./assets/thumb-ultra0.jpg", "./assets/ultra1.jpg", "./assets/thumb-ultra1.jpg", "./assets/ultra10.jpg", "./assets/thumb-ultra10.jpg", "./assets/ultra11.jpg", "./assets/thumb-ultra11.jpg", "./assets/ultra12.jpg", "./assets/thumb-ultra12.jpg", "./assets/ultra13.jpg", "./assets/thumb-ultra13.jpg", "./assets/ultra14.jpg", "./assets/thumb-ultra14.jpg", "./assets/ultra15.jpg", "./assets/thumb-ultra15.jpg", "./assets/ultra16.jpg", "./assets/thumb-ultra16.jpg", "./assets/ultra17.jpg", "./assets/thumb-ultra17.jpg", "./assets/ultra18.jpg", "./assets/thumb-ultra18.jpg", "./assets/ultra19.jpg", "./assets/thumb-ultra19.jpg", "./assets/ultra2.jpg", "./assets/thumb-ultra2.jpg", "./assets/ultra20.jpg", "./assets/thumb-ultra20.jpg", "./assets/ultra21.jpg", "./assets/thumb-ultra21.jpg", "./assets/ultra22.jpg", "./assets/thumb-ultra22.jpg", "./assets/ultra23.jpg", "./assets/thumb-ultra23.jpg", "./assets/ultra3.jpg", "./assets/thumb-ultra3.jpg", "./assets/ultra4.jpg", "./assets/thumb-ultra4.jpg", "./assets/ultra5.jpg", "./assets/thumb-ultra5.jpg", "./assets/ultra6.jpg", "./assets/thumb-ultra6.jpg", "./assets/ultra7.jpg", "./assets/thumb-ultra7.jpg", "./assets/ultra8.jpg", "./assets/thumb-ultra8.jpg", "./assets/ultra9.jpg", "./assets/thumb-ultra9.jpg", "./assets/victory.jpg", "./assets/thumb-victory.jpg", "./assets/wheel-2.jpg", "./assets/thumb-wheel-2.jpg", "./assets/wheel-4.jpg", "./assets/thumb-wheel-4.jpg", "./assets/wheel-6.jpg", "./assets/thumb-wheel-6.jpg", "./assets/wpn-bar.jpg", "./assets/thumb-wpn-bar.jpg", "./assets/wpn-crusher.jpg", "./assets/thumb-wpn-crusher.jpg", "./assets/wpn-disc.jpg", "./assets/thumb-wpn-disc.jpg", "./assets/wpn-drum.jpg", "./assets/thumb-wpn-drum.jpg", "./assets/wpn-electric.jpg", "./assets/thumb-wpn-electric.jpg", "./assets/wpn-flail.jpg", "./assets/thumb-wpn-flail.jpg", "./assets/wpn-flatgrinder.jpg", "./assets/thumb-wpn-flatgrinder.jpg", "./assets/wpn-flipper.jpg", "./assets/thumb-wpn-flipper.jpg", "./assets/wpn-hammer.jpg", "./assets/thumb-wpn-hammer.jpg", "./assets/wpn-saw.jpg", "./assets/thumb-wpn-saw.jpg", "./assets/wpn-spear.jpg", "./assets/thumb-wpn-spear.jpg"];
  var bar=document.getElementById("offlineBar"), txt=document.getElementById("offlineTxt"),
      fill=document.getElementById("offlineFill");
  function show(t,p){bar.style.display="block";txt.textContent=t;
@@ -2784,7 +2936,7 @@ try{
  if(!("serviceWorker" in navigator)||!("caches" in window)){
    show("⚠️ Browser ini tidak mendukung mode offline (service worker).");return;}
  navigator.serviceWorker.register("./sw.js").then(async function(){
-   var cache=await caches.open("battlebots-v10-pwa-1");
+   var cache=await caches.open("battlebots-v11-pwa-3");
    var done=0, bytes=0;
    for(var i=0;i<FILES.length;i++){
      var url=new URL(FILES[i],location.href).href;
