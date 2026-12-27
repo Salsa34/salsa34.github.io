@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.6 — Body Tidak Langsung Hitam</title>
+<title>BattleBots Arena 3D v11.7 — Log Update Layar Sendiri</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,16 +132,28 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.6</h1>
- <p class="sub">v11.5: FIX force close hantaman pertama Rantai Cambuk (damage tidak lagi menumpuk 3x dalam sekejap, tekstur body lebih ringan, kualitas tidak naik berlebihan sebelum kontak) • v11.4: pinggiran arena gaya 16-bit (tekstur pixel kecil, warna datar, tiang kotak — lebih ringan) • v11.3 cache stabil anti unduh ulang • v11.2: latar arena abu-abu polos gaya 16-bit, penonton + suara crowd DIHAPUS (lebih ringan, HP tidak cepat panas) • v11.1 FIX body hitam + anti force-close tetap • ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!<br><span id="menuStats"></span></p>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.7</h1>
+ <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
  <button class="btn blue" onclick="show('garage')">🛠️ GARASI &amp; CUSTOM ROBOT</button>
  <div class="row"><button class="btn dark" onclick="show('shop')">🛒 Toko</button><button class="btn dark" onclick="show('pit')">🔧 Engineer</button></div>
  <div class="row"><button class="btn dark" onclick="show('gallery')">🖼️ Galeri Arena</button>
  <button class="btn blue" id="cineBtn">🎬 Sinematik Arena</button><button class="btn dark" onclick="show('help')">❓ Cara Main</button></div>
- <button class="btn dark" id="muteBtn" onclick="toggleMute()">🔊 Suara: NYALA</button>
+ <div class="row"><button class="btn dark" id="muteBtn" onclick="toggleMute()">🔊 Suara: NYALA</button><button class="btn dark" onclick="show('changelog')">📋 Log Update</button></div>
 </section>
+
+<section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
+<div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.7</b> — Log update pindah ke layar sendiri: halaman utama kini ringkas, tombol menu tidak lagi terdorong ke bawah tiap ada versi baru.<br><br>
+<b>v11.6</b> — FIX body langsung hitam 1x kena musuh tanpa api: bercak penyok diperkecil (radius maks 63, alpha 0,34; dulu radius s/d 180 alpha 0,72 di tekstur bersama semua panel), goresan maks 6 per hantaman lebih pendek &amp; tipis, gosong api ditipiskan.<br><br>
+<b>v11.5</b> — FIX force close hantaman pertama Rantai Cambuk: damage tidak lagi menumpuk 3x dalam sekejap, tekstur body lebih ringan, kualitas tidak naik berlebihan sebelum kontak.<br><br>
+<b>v11.4</b> — Pinggiran arena gaya 16-bit (tekstur pixel kecil, warna datar, tiang kotak — lebih ringan).<br><br>
+<b>v11.3</b> — Cache stabil anti unduh ulang.<br><br>
+<b>v11.2</b> — Latar arena abu-abu polos gaya 16-bit, penonton + suara crowd DIHAPUS (lebih ringan, HP tidak cepat panas).<br><br>
+<b>v11.1</b> — FIX body hitam + anti force-close tetap.<br><br>
+<b>v11</b> — ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!
+</div><button class="btn" onclick="show('menu')">⬅️ Kembali</button></section>
 
 <section class="screen" id="scr-garage">
  <img class="hero" data-asset="garage" data-full="garage"><h1>🛠️ GARASI — FULL CUSTOM</h1>
