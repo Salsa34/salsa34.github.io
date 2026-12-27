@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.9 — Anti Force Close Mendalam</title>
+<title>BattleBots Arena 3D v11.10 — Fix KO Palsu & Palu Meleset</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,7 +132,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.9</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.10</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -145,6 +145,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.10</b> — FIX hitungan KO palsu: robot yang masih bergerak/merayap/berputar TIDAK lagi dihitung KO (dulu hitungan jalan dari kapasitas teori baterai×roda dan hanya batal bila kecepatan &gt;1,4 — mustahil untuk robot rusak yang masih jalan pelan). FIX palu sering meleset: kena/tidaknya kini dicek menyapu mengikuti busur kepala palu visual selama ayunan turun (dulu dicek sekejap saat tombol ditekan, ±0,19 dtk sebelum kepala mendarat), dan lingkaran palu tidak lagi jadi tembok tak terlihat yang mendorong lawan menjauh.<br><br>
 <b>v11.9</b> — FIX force close analisis mendalam: resolusi TIDAK lagi naik/realokasi framebuffer di tengah battle (hanya boleh turun, naik lagi di menu), battle mulai di resolusi aman, SFX yang di-decode di awal dipangkas dari 30 (±33MB PCM) jadi 16 (sisanya lazy), semua gambar layar lain + foto full galeri dilepas dari memori selama battle, 64 sprite asap tak aktif tidak lagi draw call tiap frame, dan satu error JS tidak lagi membekukan game (loop pulih sendiri + kualitas turun).<br><br>
 <b>v11.8</b> — Sodokan bawah (wedge/garpu) kini benar-benar menyelip &amp; MENGANGKAT badan lawan, apalagi lawan tertekan di pojok/dinding: roda lawan terangkat, grip &amp; beloknya melemah selama terangkat. Animasi pinggir ring dimatikan (papan LED tidak berjalan, sekrup dinding tidak berputar/mendorong). Belokan AI diperhalus (target bergerak mulus, setir berakselerasi, tidak lagi terpotong-potong) + strategi baru: AI menyodok lawan yang terpojok, mengelak sodokan lawan, dan keluar dari pojok sendiri.<br><br>
 <b>v11.7</b> — Log update pindah ke layar sendiri: halaman utama kini ringkas, tombol menu tidak lagi terdorong ke bawah tiap ada versi baru.<br><br>
@@ -1459,6 +1460,7 @@ function makeBot(cfg,isPlayer){
    aiMode:"kejar",aiModeLabel:"mengejar",aiModeT:0,aiModeAge:0,aiThink:0,aiTx:0,aiTz:0,aiClock:0,
    aiStuckT:0,aiLastX:0,aiLastZ:0,aiMag:1,aiGoalX:0,aiGoalZ:0,aiGoalMag:1,aiDirT:2.5,
   wedgeLift:0,wedgeTiltP:0,wedgeTiltR:0,_liftTouch:-9,turnVel:0,driveSign:1,
+  hammerWin:0,hammerHit:false,_hammerPrev:null,_stillX:null,_stillZ:0,_stillAng:0,_prevAng:null,_angRate:0,_koAnchorX:null,_koAnchorZ:0,
   weaponAngle:0,weaponPrev:false,spearStop:99,electricShockT:0,texUploadT:.35, /* v11.5: upload tekstur pertama tidak di frame kontak pertama */
   fxElectric:makeElectricFX(),
   electric:{state:"ready",x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,tick:0,cooldown:0,
@@ -1936,6 +1938,12 @@ function tryWeapon(bot,foe,pressed){
  bot.weaponCd=bot.weapon==="flipper"?.85:bot.weapon==="hammer"?1.15:
   bot.weapon==="crusher"?1.5:.95;
  bot.animT=1;
+ if(bot.weapon==="hammer"){ /* v11.10: JANGAN cek kena sekarang — kepala
+   visual baru mendarat ±0,19 dtk lagi; hammerStep mengecek menyapu
+   mengikuti busur kepala selama ayunan turun. Dulu cek sekejap di sini
+   = palu terasa "gak kena mulu" karena lawan keburu bergeser dari
+   lingkaran kecilnya sebelum kepala terlihat mendarat. */
+  bot.hammerWin=.26;bot.hammerHit=false;bot._hammerPrev=null;return}
  if(foe.y>.5)return;
  const hit=weaponContact(bot,foe);
  if(bot.weapon==="spear"){
@@ -1957,6 +1965,32 @@ function tryWeapon(bot,foe,pressed){
   sfx("crusher",.95);banner("🦷 RAHANG MENJEPIT!",1100)}
  else if(bot.weapon==="spear"){damage(foe,wp,bot,Object.assign(opts,
    {pierce:true,launch:w.launch,knock:w.knock,sparks:48}));}
+}
+function hammerStep(bot,foe,dt){
+ /* v11.10 PALU MENYAPU VISUAL: posisi kepala dihitung dari rotasi animasi
+    yang sama dengan yang digambar (pivot -.25/1,12, kepala di 2,35/-.1),
+    lalu segmen posisi kepala sebelumnya->sekarang dicek ke OBB lawan
+    selama ayunan TURUN (animT>=.38) dan kepala sudah serendah atap lawan.
+    Satu ayunan maks satu hantaman. */
+ if(bot.weapon!=="hammer"||bot.hammerWin<=0)return;
+ bot.hammerWin-=dt;
+ if(bot.dead||bot.flipped||bot.hammerHit){bot.hammerWin=0;return}
+ const sc=bot.mesh.scaleF,ws=bot.mesh.custom.weaponSize;
+ const rot=.85-Math.sin(clamp(bot.animT,0,1)*Math.PI)*1.85;
+ const hx=(-.25+(2.35*Math.cos(rot)+.1*Math.sin(rot))*ws)*sc;
+ const hy=(1.12+(2.35*Math.sin(rot)-.1*Math.cos(rot))*ws)*sc;
+ const head=localToWorld(bot,hx,0),prev=bot._hammerPrev||head;
+ bot._hammerPrev=head;
+ if(bot.animT<.38||hy>1.62*sc||foe.y>.6||Math.abs(bot.y-foe.y)>1.1){
+  if(bot.hammerWin<=0&&!bot.hammerHit)sfx("thud1",.3); /* kepala menghantam lantai */
+  return}
+ const hit=segmentVsBot(foe,prev.x,prev.z,head.x,head.z,.5*ws*sc);
+ if(!hit){if(bot.hammerWin<=0)sfx("thud1",.3);return}
+ bot.hammerHit=true;bot.hammerWin=0;
+ const w=WEAPONS.hammer,wcond=.35+.65*weaponR(bot),wp=w.dmg*bot.weaponMul*wcond;
+ damage(foe,wp,bot,{x:hit.x,z:hit.z,zone:"atas",contactLocal:hit.local,
+  top:true,launch:w.launch,knock:w.knock,sparks:64,power:1.7});
+ sfx("hammer",1);sfxClank(1);puffSmoke(foe.x,.6,foe.z,false,false);
 }
 function flameTick(bot,foe,dt){
  const wants=bot.flaming;
@@ -2245,6 +2279,7 @@ function updateBot(bot,foe,ctrl,dt){
   const pressed=!!ctrl.weapon&&!bot.weaponPrev;
   bot.weaponPrev=!!ctrl.weapon;
   if(ctrl.weapon)tryWeapon(bot,foe,pressed);
+  hammerStep(bot,foe,dt); /* v11.10 cek kena palu mengikuti ayunan */
   bot.flaming=!!(ctrl.fire||(kind==="flame"&&ctrl.weapon));
   flameTick(bot,foe,dt);
  }
@@ -2314,8 +2349,24 @@ function updateBot(bot,foe,ctrl,dt){
   else if(battR<.995){bot.smokeT=.55;puffSmoke(bot.x,1.2+bot.y,bot.z,false,false)}
   else if(driveR(bot)<.28){bot.smokeT=.4;puffSmoke(bot.x,.5,bot.z,false,true)}
   else if(condR(bot,"armor")<.2){bot.smokeT=.65;puffSmoke(bot.x,1.05,bot.z,false,false)}}
- /* tidak bisa bergerak lagi = hitungan KO (seperti BattleBots asli) */
- if(!bot.dead&&bot.y<=0&&mobilityOf(bot)<.14)bot.immobileT+=dt;
+ /* v11.10 KO PALSU (laporan Nabilla: "masih bergerak malah dihitung KO"):
+    dulu immobile menumpuk hanya dari kapasitas teori mobilityOf<.14
+    (baterai x roda) TANPA melihat gerakan nyata, dan hitungan hanya
+    batal bila kecepatan >1,4 — padahal robot rusak yang masih merayap
+    target kecepatannya sendiri di bawah itu, jadi KO jalan terus
+    walau robot jelas bergerak. Sekarang: laju putar nyata diukur,
+    berpindah >0,6 / berputar >0,55 rad dari titik acuan = bukti
+    bergerak (immobile nol), dan immobile hanya menumpuk bila robot
+    benar-benar diam (kecepatan <0,4 dan tidak berputar). */
+ const _dAng=Math.abs(angDiff(bot.ang,bot._prevAng==null?bot.ang:bot._prevAng));
+ bot._prevAng=bot.ang;
+ bot._angRate=(bot._angRate||0)*.8+(_dAng/Math.max(dt,.001))*.2;
+ if(bot._stillX==null){bot._stillX=bot.x;bot._stillZ=bot.z;bot._stillAng=bot.ang}
+ if(Math.hypot(bot.x-bot._stillX,bot.z-bot._stillZ)>.6||
+    Math.abs(angDiff(bot.ang,bot._stillAng))>.55){
+  bot._stillX=bot.x;bot._stillZ=bot.z;bot._stillAng=bot.ang;bot.immobileT=0}
+ if(!bot.dead&&bot.y<=0&&mobilityOf(bot)<.14&&
+    Math.hypot(bot.vx,bot.vz)<.4&&bot._angRate<.4)bot.immobileT+=dt;
  else bot.immobileT=Math.max(0,bot.immobileT-dt*2);
  bot.texUploadT-=dt;
  if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=.8; /* v11.5: upload tekstur maks 1,25x/dtk per robot */
@@ -2375,7 +2426,7 @@ function weaponSolid(attacker,foe,dt){
     dibatasi per detik, hanya senjata fisik padat (api TIDAK padat),
     spinner yang berputar cepat ditangani damage/knock, bukan tembok. */
  if(attacker.dead||Math.abs(attacker.y-foe.y)>1.1)return;
- if(attacker.weapon==="flame"||attacker.weapon==="spear"||attacker.weapon==="electric")return; /* api/tombak terlipat/harpoon belum terbang bukan tembok */
+ if(attacker.weapon==="flame"||attacker.weapon==="spear"||attacker.weapon==="electric"||attacker.weapon==="hammer")return; /* v11.10 palu di atas kepala bukan tembok: dulu lingkaran statisnya mendorong lawan menjauh terus dari zona pukul, jadi ayunan makin sering meleset */
  const kind=WEAPONS[attacker.weapon].kind;
  /* v10: senjata putar yang BELUM spin-up itu padat (cakram diam tidak
     boleh tembus body lawan); yang sudah berputar cepat ditangani
@@ -2619,16 +2670,20 @@ function updateBattleStep(dt){
     bergerak / terbalik) dihitung 10..0 besar di layar; bangun atau
     bergerak lagi sebelum 0 = hitungan BATAL. Baru di 0 dinyatakan KO. */
  const isDown=b=>b.dead||b.immobileT>1.6||(b.flipped&&b.flipCountT>1.6);
- const recovered=b=>!b.dead&&!b.flipped&&
-  (mobilityOf(b)>=.2||Math.hypot(b.vx,b.vz)>1.4);
+ const recovered=b=>!b.dead&&!b.flipped&& /* v11.10: bergerak nyata
+   membatalkan hitungan — merayap >0,45, berputar, atau berpindah
+   >0,7 dari titik mulai hitungan (dulu hanya kecepatan >1,4) */
+  (mobilityOf(b)>=.2||Math.hypot(b.vx,b.vz)>.45||(b._angRate||0)>.45||
+   (b._koAnchorX!=null&&Math.hypot(b.x-b._koAnchorX,b.z-b._koAnchorZ)>.7));
  if(B.koBot&&recovered(B.koBot)&&B.koCount>0){
   banner("🤖 "+B.koBot.name+" BANGUN LAGI — HITUNGAN BATAL!",1700);
   sfx("horn",.7);B.koBot.immobileT=0;B.koBot.flipCountT=0;
-  B.koBot=null;B.koCount=0;B.koShown=-1;hideKoCount();}
+  B.koBot._koAnchorX=null;B.koBot=null;B.koCount=0;B.koShown=-1;hideKoCount();}
  if(!B.koBot){
   const downBot=[P,E].filter(isDown)
    .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0))[0];
   if(downBot){B.koBot=downBot;B.koCount=10;B.koShown=-1;
+   downBot._koAnchorX=downBot.x;downBot._koAnchorZ=downBot.z; /* v11.10 titik acuan bukti bergerak */
    banner("⏱️ HITUNG MUNDUR KO: "+downBot.name+"!",1500);sfx("buzzer",.7);}}
  if(B.koBot){
   B.koCount-=dt;
@@ -3144,7 +3199,7 @@ function loopBody(ts,gen){
   const v=$("cineVid");if(!v.src)v.src=ASSETS.cinematic;
   v.play().catch(()=>{});});})();
 window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,driveR,weaponR,powerOf,mobilityOf,statusText,bodyLift,normCustom,thumbSrc,sfx,openViewer,
- playerControl,collideBots,weaponContact,weaponShape,segmentVsBot,circleVsBot,obbPenetration,
+ playerControl,collideBots,weaponContact,weaponShape,segmentVsBot,circleVsBot,obbPenetration,hammerStep,updateBot,aiControl,
  botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,
  input,quality,updateBattle,syncMesh,get camPos(){return camPos},get camLook(){return camLook},
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
