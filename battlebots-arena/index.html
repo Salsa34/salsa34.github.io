@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11 — Rantai Cambuk, RAJA CAMBUK & Musuh Berstrategi</title>
+<title>BattleBots Arena 3D v11.1 — Fix Body Hitam & Force Close Cambuk</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,8 +132,8 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11</h1>
- <p class="sub">BARU v11: ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!<br><span id="menuStats"></span></p>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.1</h1>
+ <p class="sub">v11.1 FIX: body tidak lagi hitam (panel awet, gosong tipis, RAJA CAMBUK tanpa api) + anti force-close (unduhan offline jeda saat battle, update inkremental) • ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!<br><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
  <button class="btn blue" onclick="show('garage')">🛠️ GARASI &amp; CUSTOM ROBOT</button>
@@ -298,7 +298,7 @@ const OPPONENTS=[
  {name:"BARON BAR",weapon:"bar",color:0xe6b41e,dur:126,speed:5.3,skill:.78,flame:false,reward:680,style:"orbit"},
  {name:"RAHANG BAJA",weapon:"crusher",color:0x5a6478,dur:140,speed:5.1,skill:.84,flame:true,reward:850,style:"pendorong"},
  {name:"TOMBAK SURYA",weapon:"spear",color:0xf0781e,dur:150,speed:6.1,skill:.9,flame:true,reward:1100,style:"jaga-jarak"},
- {name:"RAJA CAMBUK",weapon:"flail",color:0x8b1e3f,dur:164,speed:5.9,skill:.94,flame:true,reward:1500,style:"master"}];
+ {name:"RAJA CAMBUK",weapon:"flail",color:0x8b1e3f,dur:164,speed:5.9,skill:.94,flame:false,reward:1500,style:"master"}];
 const STYLE_LABEL={agresif:"🔥 agresif",pemburu:"🎯 pemburu",flank:"🌀 penyerang samping",
  orbit:"🪐 pengorbit",pendorong:"🧱 pendorong ke bahaya","jaga-jarak":"📏 jaga jarak",master:"👑 master strategi"};
 const COLORS=[0xe63b2e,0x2e7fe6,0x2ecc71,0xf1c40f,0x9b59b6,0xff7ab6,0x16a3a3,0xf5f6fa,0x22262e,0xff7a1a];
@@ -663,7 +663,7 @@ function spawnDebris(mesh,x,y,z,vx,vy,vz,kind){
     (geometri+material baru) menumpuk s.d. 100+ draw call & memori GPU
     bocor tiap battle, WebView dibunuh Android. Sekarang maks 36,
     yang tertua dibuang + di-dispose. */
- while(debris.length>=36){const old=debris.shift();scene.remove(old.mesh);
+ while(debris.length>=24){const old=debris.shift();scene.remove(old.mesh); /* v11.1: 36->24 anti force-close */
   disposeDebrisMesh(old.mesh)}
  mesh.position.set(x,y,z);scene.add(mesh);
  debris.push({mesh,vx,vy,vz,rx:(Math.random()-.5)*9,rz:(Math.random()-.5)*9,
@@ -764,9 +764,9 @@ function scratchBody(bt,n,severity,scorch){
   g.addColorStop(0,"rgba(8,10,14,.72)");g.addColorStop(.62,"rgba(10,12,16,.38)");
   g.addColorStop(.86,"rgba(255,255,255,.30)");g.addColorStop(1,"rgba(255,255,255,0)");
   x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
- if(scorch){const px=Math.random()*512,py=Math.random()*512,r=60+Math.random()*110;
+ if(scorch){const px=Math.random()*512,py=Math.random()*512,r=34+Math.random()*58;
   const g=x.createRadialGradient(px,py,4,px,py,r);
-  g.addColorStop(0,"rgba(5,5,8,.85)");g.addColorStop(.7,"rgba(20,14,10,.45)");g.addColorStop(1,"rgba(0,0,0,0)");
+  g.addColorStop(0,"rgba(5,5,8,.42)");g.addColorStop(.7,"rgba(20,14,10,.20)"); /* v11.1: gosong tipis, warna body tetap kelihatan */g.addColorStop(1,"rgba(0,0,0,0)");
   x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
  bt.dirty=true;}
 function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
@@ -784,7 +784,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
     - ruang dalam (cavity) berisi baterai, motor, elektronik, kabel.
     - kulit luar = panel-panel armor terpisah; panel bisa bengkok/copot
       dan meninggalkan LUBANG sungguhan ke interior. */
- const innerMat=new THREE.MeshLambertMaterial({color:0x141922,emissive:0x05070a,side:THREE.BackSide,depthWrite:false}); /* depthWrite mati: dinding dalam tidak menelan komponen */
+ const innerMat=new THREE.MeshLambertMaterial({color:0x46536b,emissive:0x1a2233,side:THREE.BackSide,depthWrite:false}); /* v11.1: dulu 0x141922 = body terlihat HITAM TOTAL saat panel copot */ /* depthWrite mati: dinding dalam tidak menelan komponen */
  const cavity=new THREE.Mesh(new THREE.BoxGeometry(L*.94,H*.86,W*.88),innerMat);
  cavity.position.y=CY;body.add(cavity);
  const chassis=cavity; /* kompatibilitas: referensi rangka dalam */
@@ -941,15 +941,15 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  /* atas: 3 x 2 panel */
  for(let ix=0;ix<3;ix++)for(let iz=0;iz<2;iz++)
   addPanel("atas"+ix+iz,"atas",[L/3-.045,.09,W/2-.045],
-   [-L/3+ix*(L/3),CY+H/2+.055,(iz?1:-1)*W/4],22);
+   [-L/3+ix*(L/3),CY+H/2+.055,(iz?1:-1)*W/4],52);
  /* samping kiri/kanan: 3 panel tiap sisi */
  [-1,1].forEach(sd=>{for(let ix=0;ix<3;ix++)
   addPanel((sd>0?"kanan":"kiri")+ix,sd>0?"kanan":"kiri",
-   [L/3-.045,H*.78,.09],[-L/3+ix*(L/3),CY,sd*(W/2+.045)],20)});
+   [L/3-.045,H*.78,.09],[-L/3+ix*(L/3),CY,sd*(W/2+.045)],46)});
  /* depan & belakang: 2 panel */
  [-1,1].forEach(sd=>{for(let iz=0;iz<2;iz++)
   addPanel((sd>0?"depan":"belakang")+iz,sd>0?"depan":"belakang",
-   [.09,H*.78,W/2-.045],[sd*(L/2+.045),CY,(iz?1:-1)*W/4],20)});
+   [.09,H*.78,W/2-.045],[sd*(L/2+.045),CY,(iz?1:-1)*W/4],46)});
  /* tulang punggung sempit di atas (bukan penutup penuh) */
  const spine=new THREE.Mesh(new THREE.BoxGeometry(L*.72,.07,.3),accMat);
  spine.position.set(-.1,CY+H/2+.13,0);body.add(spine);
@@ -1558,7 +1558,7 @@ function applyBodyDamage(bot,amount,opts){
     c.userData.home[2]-opts.contactLocal.z/sc);
    if(d<best){best=d;pl=c}});}
  else pl=cands[Math.floor(Math.random()*cands.length)];
- pl.userData.hp-=amount*(zone==="atas"?.92:1);
+ pl.userData.hp-=Math.min(amount,9)*.62*(zone==="atas"?.92:1); /* v11.1 anti body-hitam: panel tidak copot 1-2 pukulan */
  pl.userData.bend=clamp(pl.userData.bend+amount*.014,0,.9);
  if(amount>=7&&(!bot._dentT||clockT-bot._dentT>.22)){bot._dentT=clockT;dentPanel(pl,amount,zone)} /* v10 throttle: computeVertexNormals tidak tiap pukulan */
  const bend=pl.userData.bend;
@@ -1827,7 +1827,7 @@ function tryWeapon(bot,foe,pressed){
   const wx=lx*c+lz*sn,wz=-lx*sn+lz*c;
   damage(foe,w.dmg*bot.weaponMul*wcond*bot.spin,bot,
    {knock:w.knock*bot.spin*wcond,knockAng:Math.atan2(-wz,wx),
-    launch:w.launch*bot.spin*wcond,sparks:62,power:1.6,
+    launch:w.launch*bot.spin*wcond,sparks:36,power:1.35,
     x:hit.x,z:hit.z,zone:contactZone(foe,hit,false),contactLocal:hit.local});
   bot.spin=clamp(bot.spin-.22,0,1);sfxClank(.9);
   return}
@@ -2173,7 +2173,7 @@ function updateBot(bot,foe,ctrl,dt){
  if(!bot.dead&&bot.y<=0&&mobilityOf(bot)<.14)bot.immobileT+=dt;
  else bot.immobileT=Math.max(0,bot.immobileT-dt*2);
  bot.texUploadT-=dt;
- if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=.3;
+ if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=.5;
   bot.mesh.bodyTex.tex.needsUpdate=true;bot.mesh.bodyTex.dirty=false}
 }
 const _liftE=new THREE.Euler(),_liftV=new THREE.Vector3(),_liftC=new THREE.Vector3();
@@ -2936,11 +2936,18 @@ try{
  if(!("serviceWorker" in navigator)||!("caches" in window)){
    show("⚠️ Browser ini tidak mendukung mode offline (service worker).");return;}
  navigator.serviceWorker.register("./sw.js").then(async function(){
-   var cache=await caches.open("battlebots-v11-pwa-3");
+   var cache=await caches.open("battlebots-v11-pwa-4");
    var done=0, bytes=0;
    for(var i=0;i<FILES.length;i++){
+     /* v11.1 ANTI FORCE-CLOSE: unduhan 240 file JEDA selama battle —
+        dulu jalan terus bersamaan WebGL = memori HP penuh, aplikasi dibunuh. */
+     while(window.__BB&&window.__BB.B&&!window.__BB.B.over){
+       show("⏸️ Unduhan offline jeda selama bertarung — lanjut sesudah battle…",Math.round(done/FILES.length*100));
+       await new Promise(function(r){setTimeout(r,1500)});}
      var url=new URL(FILES[i],location.href).href;
      if(await cache.match(url)){done++;}
+     else if(i>1&&await caches.match(url)){ /* salin dari cache versi lama, tidak unduh ulang */
+       var old=await caches.match(url);await cache.put(url,old.clone());done++;}
      else{
        try{
          var res=await fetch(url);
@@ -2951,6 +2958,8 @@ try{
      show("💾 Menyimpan untuk offline… "+done+"/"+FILES.length+" file ("+pct+"%) — jangan tutup dulu ya",pct);
    }
    if(done>=FILES.length){
+     try{var keys=await caches.keys();
+       for(var k=0;k<keys.length;k++)if(keys[k]!=="battlebots-v11-pwa-4")await caches.delete(keys[k]);}catch(e){}
      show("✅ Tersimpan semua! Sekarang bisa main OFFLINE — tutup aplikasi, buka lagi tanpa internet tetap bisa.",100);
      setTimeout(function(){bar.style.display="none"},6000);
    }else{
