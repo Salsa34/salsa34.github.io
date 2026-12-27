@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.4 — Pinggiran Arena 16-Bit</title>
+<title>BattleBots Arena 3D v11.5 — Anti Force Close Hantaman Cambuk</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,8 +132,8 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.4</h1>
- <p class="sub">v11.4: pinggiran arena gaya 16-bit (tekstur pixel kecil, warna datar, tiang kotak — lebih ringan) • v11.3 cache stabil anti unduh ulang • v11.2: latar arena abu-abu polos gaya 16-bit, penonton + suara crowd DIHAPUS (lebih ringan, HP tidak cepat panas) • v11.1 FIX body hitam + anti force-close tetap • ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!<br><span id="menuStats"></span></p>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.5</h1>
+ <p class="sub">v11.5: FIX force close hantaman pertama Rantai Cambuk (damage tidak lagi menumpuk 3x dalam sekejap, tekstur body lebih ringan, kualitas tidak naik berlebihan sebelum kontak) • v11.4: pinggiran arena gaya 16-bit (tekstur pixel kecil, warna datar, tiang kotak — lebih ringan) • v11.3 cache stabil anti unduh ulang • v11.2: latar arena abu-abu polos gaya 16-bit, penonton + suara crowd DIHAPUS (lebih ringan, HP tidak cepat panas) • v11.1 FIX body hitam + anti force-close tetap • ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!<br><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
  <button class="btn blue" onclick="show('garage')">🛠️ GARASI &amp; CUSTOM ROBOT</button>
@@ -388,7 +388,7 @@ function startAudio(){if(muted)return;
    "clank9","clank10","clank11","clank12","clang1","clang2","clang3","clang4",
    "bigclang1","bigclang2","scrape1","scrape2","thud1","thud2","flip","horn",
    "hammer","pulverizer","crusher","spear","buzzer","explosion","fanfare"];
-  pre.forEach((n,i)=>setTimeout(()=>{if(actx)loadBuf(n)},120+i*90));}catch(e){}}
+  pre.forEach((n,i)=>setTimeout(()=>{if(actx)loadBuf(n)},200+i*240)); /* v11.5: decode renggang, tidak berebut CPU dgn battle awal */}catch(e){}}
 function ensureBattleLoops(){if(!audioStarted)startAudio();
  try{if(!loops.engine){loops.engine=mkAudio("engine",true,0);
    loops.spinner=mkAudio("spinner",true,0);loops.flame=mkAudio("flame",true,0);
@@ -484,8 +484,15 @@ let renderer,scene,camera,clockT=0,camMode=0;
 /* v8 kualitas adaptif: HP lemah turun resolusi/partikel sendiri, HP kuat naik.
    Ini obat utama stuck-stuck lag: frame tidak lagi dipaksa resolusi penuh
    + partikel penuh saat GPU HP sudah kewalahan. */
-const quality={pixelRatio:Math.min(window.devicePixelRatio||1,1),particleScale:1,
+const quality={pixelRatio:Math.min(window.devicePixelRatio||1,.85),particleScale:.75, /* v11.5: mulai ringan, adaptQuality menaikkan hanya bila benar-benar enteng */
  frameEma:33.3,costEma:8,checkT:0,fps:30,targetFps:30};
+/* v11.5 JARING PENGAMAN FORCE CLOSE: flag dipasang saat battle mulai dan
+   dihapus saat battle selesai/keluar normal. Bila aplikasi dibuka dan flag
+   masih ada, battle sebelumnya berakhir tidak normal (force close) ->
+   mulai di mode hemat supaya tidak berulang di HP yg sama. */
+let _hematFc=false;
+try{if(localStorage.getItem("bbBattleFlag")){_hematFc=true;
+ quality.pixelRatio=.62;quality.particleScale=.45;}}catch(e){}
 function adaptQuality(dt,costMs){
  /* target 30fps stabil: frameEma = interval render (~33,3ms saat terkunci),
     costEma = biaya update+render sesungguhnya. Turun kualitas bila interval
@@ -495,7 +502,7 @@ function adaptQuality(dt,costMs){
  if(costMs!=null)quality.costEma=quality.costEma*.9+Math.min(80,costMs)*.1;
  quality.fps=1000/Math.max(1,quality.frameEma);
  quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=1.4;
- const maxPr=Math.min(window.devicePixelRatio||1,1.1);
+ const maxPr=Math.min(window.devicePixelRatio||1,1); /* v11.5: cap 1.0 (dulu 1.1+antialias = beban puncak pas hantaman pertama) */
  if((quality.frameEma>42||quality.costEma>26)&&quality.pixelRatio>.55){
   quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
   quality.particleScale=Math.max(.35,quality.particleScale-.2);
@@ -741,7 +748,7 @@ function nameSprite(text,color){const c=document.createElement("canvas");c.width
  sp.scale.set(4.6,1.15,1);sp.position.y=2.9;sp.renderOrder=20;return sp}
 function makeBodyTexture(colorHex,cu){
  cu=cu||CUSTOM_DEF;
- const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");
+ const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.scale(.5,.5); /* v11.5: canvas 256 (dulu 512) — scratch+upload tekstur tiap hantaman 4x lebih ringan */
  const base="#"+new THREE.Color(colorHex).getHexString();
  const acc="#"+new THREE.Color(cu.accent).getHexString();
  x.fillStyle=base;x.fillRect(0,0,512,512);
@@ -1424,7 +1431,7 @@ function makeBot(cfg,isPlayer){
   dmgDealt:0,aggro:0,control:0,hasMoved:false,stillT:0,smokeT:0,aiT:0,aiDir:1,
    aiMode:"kejar",aiModeLabel:"mengejar",aiModeT:0,aiModeAge:0,aiThink:0,aiTx:0,aiTz:0,aiClock:0,
    aiStuckT:0,aiLastX:0,aiLastZ:0,aiMag:1,
-  weaponAngle:0,weaponPrev:false,spearStop:99,electricShockT:0,texUploadT:0,
+  weaponAngle:0,weaponPrev:false,spearStop:99,electricShockT:0,texUploadT:.35, /* v11.5: upload tekstur pertama tidak di frame kontak pertama */
   fxElectric:makeElectricFX(),
   electric:{state:"ready",x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,tick:0,cooldown:0,
    local:null,cableLen:0,charge:100}};
@@ -1485,11 +1492,14 @@ function startBattle(oppIdx,opts){
  $("weaponBtn").textContent=save.weapon==="electric"?"⚡ TEMBAK LISTRIK":
   WEAPONS[save.weapon].icon+" SENJATA";
  banner("SIAP…",1100);sfx("horn",.7);hideKoCount();_physAcc=0;
+ try{localStorage.setItem("bbBattleFlag",String(Date.now()))}catch(e){} /* v11.5 */
+ if(_hematFc)toast("🛡️ Mode hemat aktif (battle sebelumnya terputus) — grafis diringankan");
  setTimeout(()=>{starting=false},400);
  updateHUD();
 }
 function endBattle(playerWon,reason){
  if(!B||B.over)return;B.over=true;hideKoCount();B.winner=playerWon?P:E;
+ try{localStorage.removeItem("bbBattleFlag")}catch(e){} /* v11.5: selesai normal */
  P.flaming=E.flaming=false;P.weaponOn=E.weaponOn=false;
  releaseElectric(P,"auto");releaseElectric(E,"auto");
  banner(playerWon?"🏆 MENANG!":"KALAH",2600);
@@ -1571,7 +1581,10 @@ function applyBodyDamage(bot,amount,opts){
  /* gosong (gradien canvas 512) maks 4x/dtk per robot */
  const _scorch=opts.scorch&&(!bot._scorchT||clockT-bot._scorchT>.25);
  if(_scorch)bot._scorchT=clockT;
- scratchBody(bot.mesh.bodyTex,Math.max(1,Math.round(amount*.55)),sev,_scorch);
+ /* v11.5: gambar goresan di canvas maks ~8x/dtk per robot (dulu tiap damage,
+    termasuk 3 damage menumpuk dalam satu sub-langkah fisika) */
+ if(!bot._scratchT||clockT-bot._scratchT>.12){bot._scratchT=clockT;
+  scratchBody(bot.mesh.bodyTex,Math.max(1,Math.round(amount*.55)),sev,_scorch);}
  /* v8: panel armor per zona; HP panel habis -> panel copot -> LUBANG nyata
     ke interior (baterai/motor/kabel kelihatan). */
  const zone=opts.zone||(opts.top?"atas":null)||
@@ -1684,12 +1697,13 @@ function damage(target,amount,attacker,opts){
   else key="weapon";
   hurtComponent(target,key,internal,attacker);}
  if(attacker)attacker.aggro+=amount*.55;
+ target._lastHitT=clockT; /* v11.5 anti-tumpuk: crash damage tidak ikut di sekejap yg sama */
  applyBodyDamage(target,amount,{sideAng:side,top:opts.top,scorch:opts.scorch,
   zone:opts.zone,contactLocal:opts.contactLocal});
  const cx=opts.x==null?target.x:opts.x,cz=opts.z==null?target.z:opts.z;
  burstSparks(cx,.85+target.y,cz,opts.sparks==null?Math.round(14+amount*2.4):Math.round(opts.sparks*1.35),opts.power||1);
  if(amount>4)sfxClank(clamp(amount/17,.22,1));
- if(amount>13)sfx("bigclang",clamp(.3+amount/45,0,.8));
+ if(amount>=16)sfx("bigclang",clamp(.3+amount/45,0,.8)); /* v11.5: cambuk 14 tidak lagi menumpuk bigclang+clank synth+clank sampel sekaligus */
  if(opts.knock){const a=opts.knockAng!=null?opts.knockAng:
    Math.atan2(-(target.z-(attacker?attacker.z:target.z)),target.x-(attacker?attacker.x:target.x-1));
   const k=opts.knock/target.mass;
@@ -1858,9 +1872,9 @@ function tryWeapon(bot,foe,pressed){
   const wx=lx*c+lz*sn,wz=-lx*sn+lz*c;
   damage(foe,w.dmg*bot.weaponMul*wcond*bot.spin,bot,
    {knock:w.knock*bot.spin*wcond,knockAng:Math.atan2(-wz,wx),
-    launch:w.launch*bot.spin*wcond,sparks:36,power:1.35,
+    launch:w.launch*bot.spin*wcond,sparks:22,power:1.15, /* v11.5: percikan hantaman cambuk diringankan */
     x:hit.x,z:hit.z,zone:contactZone(foe,hit,false),contactLocal:hit.local});
-  bot.spin=clamp(bot.spin-.22,0,1);sfxClank(.9);
+  bot.spin=clamp(bot.spin-.22,0,1); /* v11.5: clank sudah dibunyikan damage(), tidak dobel */
   return}
  if(w.kind==="spin"||w.kind==="saw"){
   if(bot.spin<=.25||bot.hitCd>0||foe.y>.35||bot.y>.35)return;
@@ -2204,7 +2218,7 @@ function updateBot(bot,foe,ctrl,dt){
  if(!bot.dead&&bot.y<=0&&mobilityOf(bot)<.14)bot.immobileT+=dt;
  else bot.immobileT=Math.max(0,bot.immobileT-dt*2);
  bot.texUploadT-=dt;
- if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=.5;
+ if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=.8; /* v11.5: upload tekstur maks 1,25x/dtk per robot */
   bot.mesh.bodyTex.tex.needsUpdate=true;bot.mesh.bodyTex.dirty=false}
 }
 const _liftE=new THREE.Euler(),_liftV=new THREE.Vector3(),_liftC=new THREE.Vector3();
@@ -2313,9 +2327,16 @@ function collideBots(dt){
    P.x-=pen.nx*corr*(E.mass/total);P.z-=pen.nz*corr*(E.mass/total);
    E.x+=pen.nx*corr*(P.mass/total);E.z+=pen.nz*corr*(P.mass/total);
    const rel=(E.vx-P.vx)*pen.nx+(E.vz-P.vz)*pen.nz;
-   if(rel<-3.2&&P.y<=.5&&E.y<=.5){const dmg=(-rel-3)*2.6;
-    damage(P,dmg*.72*E.mass/P.mass,E,{sparks:42,power:1.4});
-    damage(E,dmg*.72*P.mass/E.mass,P,{sparks:42,power:1.4});
+    /* v11.5 INTI FIX FORCE CLOSE: dulu knock cambuk (8,6) mendorong lawan
+       ke body penyerang -> di sub-langkah yg SAMA collideBots menambah
+       damage tabrakan ke DUA robot: total 3x damage()+goresan+percikan+sfx
+       dalam sekejap, WebView HP dibunuh Android. Sekarang crash damage
+       punya cooldown dan tidak jalan bila baru saja kena senjata. */
+    if(rel<-3.2&&P.y<=.5&&E.y<=.5&&clockT-(B._crashDmgT||-9)>.5&&
+       clockT-(P._lastHitT||-9)>.3&&clockT-(E._lastHitT||-9)>.3){
+     B._crashDmgT=clockT;const dmg=(-rel-3)*2.6;
+    damage(P,dmg*.72*E.mass/P.mass,E,{sparks:24,power:1.25});
+    damage(E,dmg*.72*P.mass/E.mass,P,{sparks:24,power:1.25});
     sfxClank(clamp((-rel-3)/7,.35,1));
     if(Math.random()<.4)sfx("scrape",.5)}
    if(rel<0){const rest=(B&&B.resumeGrace>0)?0:clamp((-rel-3)/8,0,.12);
@@ -2802,6 +2823,7 @@ $("quitBtn").addEventListener("click",()=>{
   setPaused(true);
   banner("🏠 Ketuk KELUAR sekali lagi untuk ke menu",2400);return;}
  _quitArm=0;const bid=B.id;B=null;clearBots();
+ try{localStorage.removeItem("bbBattleFlag")}catch(e){} /* v11.5: keluar normal */
  input.weapon=input.fire=false;input.x=input.z=0;
  show("menu");toast("🏠 Kembali ke menu");});
 $("pauseBtn").addEventListener("click",()=>{if(!B||B.over)return;setPaused(!B.paused);
