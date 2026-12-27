@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.2 — Latar Abu-abu Polos, Penonton Dihapus</title>
+<title>BattleBots Arena 3D v11.3 — Cache Stabil, Tidak Unduh Ulang</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,7 +132,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.2</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.3</h1>
  <p class="sub">v11.2: latar arena abu-abu polos gaya 16-bit, penonton + suara crowd DIHAPUS (lebih ringan, HP tidak cepat panas) • v11.1 FIX body hitam + anti force-close tetap • ⛓️ senjata Rantai Cambuk Baja • 👑 musuh baru RAJA CAMBUK • 🧠 musuh berstrategi: flank sisi roda lemah, umpan spinner, dorong ke bahaya arena, jaga jarak sesuai senjata — tidak cuma mengejar!<br><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -2926,6 +2926,10 @@ try{
 <script>
 (function(){
  var FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./assets/bigclang.mp3", "./assets/bigclang1.mp3", "./assets/bigclang2.mp3", "./assets/blueprint.jpg", "./assets/thumb-blueprint.jpg", "./assets/body-box.jpg", "./assets/thumb-body-box.jpg", "./assets/body-low.jpg", "./assets/thumb-body-low.jpg", "./assets/body-tank.jpg", "./assets/thumb-body-tank.jpg", "./assets/body-wedge.jpg", "./assets/thumb-body-wedge.jpg", "./assets/buzzer.mp3", "./assets/cat-body.jpg", "./assets/thumb-cat-body.jpg", "./assets/cat-front.jpg", "./assets/thumb-cat-front.jpg", "./assets/cat-pattern.jpg", "./assets/thumb-cat-pattern.jpg", "./assets/cat-preset.jpg", "./assets/thumb-cat-preset.jpg", "./assets/cat-weapon.jpg", "./assets/thumb-cat-weapon.jpg", "./assets/cat-wheels.jpg", "./assets/thumb-cat-wheels.jpg", "./assets/cinematic.mp4", "./assets/clang.mp3", "./assets/clang1.mp3", "./assets/clang2.mp3", "./assets/clang3.mp3", "./assets/clang4.mp3", "./assets/clank1.mp3", "./assets/clank10.mp3", "./assets/clank11.mp3", "./assets/clank12.mp3", "./assets/clank2.mp3", "./assets/clank3.mp3", "./assets/clank4.mp3", "./assets/clank5.mp3", "./assets/clank6.mp3", "./assets/clank7.mp3", "./assets/clank8.mp3", "./assets/clank9.mp3", "./assets/crusher.mp3", "./assets/defeat.jpg", "./assets/thumb-defeat.jpg", "./assets/engine.mp3", "./assets/explosion.mp3", "./assets/fanfare.mp3", "./assets/flame.mp3", "./assets/flip.mp3", "./assets/floor.jpg", "./assets/thumb-floor.jpg", "./assets/front-flat.jpg", "./assets/thumb-front-flat.jpg", "./assets/front-forks.jpg", "./assets/thumb-front-forks.jpg", "./assets/front-plow.jpg", "./assets/thumb-front-plow.jpg", "./assets/front-wedge.jpg", "./assets/thumb-front-wedge.jpg", "./assets/gallery0.jpg", "./assets/thumb-gallery0.jpg", "./assets/gallery1.jpg", "./assets/thumb-gallery1.jpg", "./assets/gallery2.jpg", "./assets/thumb-gallery2.jpg", "./assets/gallery3.jpg", "./assets/thumb-gallery3.jpg", "./assets/gallery4.jpg", "./assets/thumb-gallery4.jpg", "./assets/gallery5.jpg", "./assets/thumb-gallery5.jpg", "./assets/gallery6.jpg", "./assets/thumb-gallery6.jpg", "./assets/gallery7.jpg", "./assets/thumb-gallery7.jpg", "./assets/garage.jpg", "./assets/thumb-garage.jpg", "./assets/hammer.mp3", "./assets/hazard.jpg", "./assets/thumb-hazard.jpg", "./assets/horn.mp3", "./assets/kerusakan.jpg", "./assets/thumb-kerusakan.jpg", "./assets/killsaw.mp3", "./assets/led.jpg", "./assets/thumb-led.jpg", "./assets/menu.jpg", "./assets/thumb-menu.jpg", "./assets/metal.jpg", "./assets/thumb-metal.jpg", "./assets/music.mp3", "./assets/pat-api.jpg", "./assets/thumb-pat-api.jpg", "./assets/pat-bintang.jpg", "./assets/thumb-pat-bintang.jpg", "./assets/pat-garis.jpg", "./assets/thumb-pat-garis.jpg", "./assets/pat-kamu.jpg", "./assets/thumb-pat-kamu.jpg", "./assets/pat-loreng.jpg", "./assets/thumb-pat-loreng.jpg", "./assets/pat-petir.jpg", "./assets/thumb-pat-petir.jpg", "./assets/pit.jpg", "./assets/thumb-pit.jpg", "./assets/poster0.jpg", "./assets/thumb-poster0.jpg", "./assets/poster1.jpg", "./assets/thumb-poster1.jpg", "./assets/poster2.jpg", "./assets/thumb-poster2.jpg", "./assets/poster3.jpg", "./assets/thumb-poster3.jpg", "./assets/poster4.jpg", "./assets/thumb-poster4.jpg", "./assets/poster5.jpg", "./assets/thumb-poster5.jpg", "./assets/poster6.jpg", "./assets/thumb-poster6.jpg", "./assets/poster7.jpg", "./assets/thumb-poster7.jpg", "./assets/poster8.jpg", "./assets/thumb-poster8.jpg", "./assets/preset-balap.jpg", "./assets/thumb-preset-balap.jpg", "./assets/preset-naga.jpg", "./assets/thumb-preset-naga.jpg", "./assets/preset-ninja.jpg", "./assets/thumb-preset-ninja.jpg", "./assets/preset-tank.jpg", "./assets/thumb-preset-tank.jpg", "./assets/pulverizer.mp3", "./assets/rusak0.jpg", "./assets/thumb-rusak0.jpg", "./assets/rusak1.jpg", "./assets/thumb-rusak1.jpg", "./assets/rusak2.jpg", "./assets/thumb-rusak2.jpg", "./assets/rusak3.jpg", "./assets/thumb-rusak3.jpg", "./assets/saw.mp3", "./assets/scrape1.mp3", "./assets/scrape2.mp3", "./assets/shop.jpg", "./assets/thumb-shop.jpg", "./assets/spear.mp3", "./assets/spinner.mp3", "./assets/thud1.mp3", "./assets/thud2.mp3", "./assets/ultra0.jpg", "./assets/thumb-ultra0.jpg", "./assets/ultra1.jpg", "./assets/thumb-ultra1.jpg", "./assets/ultra10.jpg", "./assets/thumb-ultra10.jpg", "./assets/ultra11.jpg", "./assets/thumb-ultra11.jpg", "./assets/ultra12.jpg", "./assets/thumb-ultra12.jpg", "./assets/ultra13.jpg", "./assets/thumb-ultra13.jpg", "./assets/ultra14.jpg", "./assets/thumb-ultra14.jpg", "./assets/ultra15.jpg", "./assets/thumb-ultra15.jpg", "./assets/ultra16.jpg", "./assets/thumb-ultra16.jpg", "./assets/ultra17.jpg", "./assets/thumb-ultra17.jpg", "./assets/ultra18.jpg", "./assets/thumb-ultra18.jpg", "./assets/ultra19.jpg", "./assets/thumb-ultra19.jpg", "./assets/ultra2.jpg", "./assets/thumb-ultra2.jpg", "./assets/ultra20.jpg", "./assets/thumb-ultra20.jpg", "./assets/ultra21.jpg", "./assets/thumb-ultra21.jpg", "./assets/ultra22.jpg", "./assets/thumb-ultra22.jpg", "./assets/ultra23.jpg", "./assets/thumb-ultra23.jpg", "./assets/ultra3.jpg", "./assets/thumb-ultra3.jpg", "./assets/ultra4.jpg", "./assets/thumb-ultra4.jpg", "./assets/ultra5.jpg", "./assets/thumb-ultra5.jpg", "./assets/ultra6.jpg", "./assets/thumb-ultra6.jpg", "./assets/ultra7.jpg", "./assets/thumb-ultra7.jpg", "./assets/ultra8.jpg", "./assets/thumb-ultra8.jpg", "./assets/ultra9.jpg", "./assets/thumb-ultra9.jpg", "./assets/victory.jpg", "./assets/thumb-victory.jpg", "./assets/wheel-2.jpg", "./assets/thumb-wheel-2.jpg", "./assets/wheel-4.jpg", "./assets/thumb-wheel-4.jpg", "./assets/wheel-6.jpg", "./assets/thumb-wheel-6.jpg", "./assets/wpn-bar.jpg", "./assets/thumb-wpn-bar.jpg", "./assets/wpn-crusher.jpg", "./assets/thumb-wpn-crusher.jpg", "./assets/wpn-disc.jpg", "./assets/thumb-wpn-disc.jpg", "./assets/wpn-drum.jpg", "./assets/thumb-wpn-drum.jpg", "./assets/wpn-electric.jpg", "./assets/thumb-wpn-electric.jpg", "./assets/wpn-flail.jpg", "./assets/thumb-wpn-flail.jpg", "./assets/wpn-flatgrinder.jpg", "./assets/thumb-wpn-flatgrinder.jpg", "./assets/wpn-flipper.jpg", "./assets/thumb-wpn-flipper.jpg", "./assets/wpn-hammer.jpg", "./assets/thumb-wpn-hammer.jpg", "./assets/wpn-saw.jpg", "./assets/thumb-wpn-saw.jpg", "./assets/wpn-spear.jpg", "./assets/thumb-wpn-spear.jpg"];
+ var CACHE="battlebots-assets-v1"; /* v11.3: nama cache STABIL, tidak ganti tiap update.
+   Dulu nama cache naik tiap rilis (…pwa-5) sehingga tiap update terasa mengunduh
+   ulang 235 file. Sekarang aset yang sudah ada tetap dipakai; hanya file BARU/
+   hilang yang diunduh. Bila isi aset berubah, ganti nama file asetnya. */
  var bar=document.getElementById("offlineBar"), txt=document.getElementById("offlineTxt"),
      fill=document.getElementById("offlineFill");
  function show(t,p){bar.style.display="block";txt.textContent=t;
@@ -2933,34 +2937,54 @@ try{
  if(!("serviceWorker" in navigator)||!("caches" in window)){
    show("⚠️ Browser ini tidak mendukung mode offline (service worker).");return;}
  navigator.serviceWorker.register("./sw.js").then(async function(){
-   var cache=await caches.open("battlebots-v11-pwa-5");
-   var done=0, bytes=0;
-   for(var i=0;i<FILES.length;i++){
-     /* v11.2: file penonton (stadium/crowd ±14MB) tidak lagi diunduh. v11.1: unduhan JEDA selama battle —
-        dulu jalan terus bersamaan WebGL = memori HP penuh, aplikasi dibunuh. */
-     while(window.__BB&&window.__BB.B&&!window.__BB.B.over){
-       show("⏸️ Unduhan offline jeda selama bertarung — lanjut sesudah battle…",Math.round(done/FILES.length*100));
-       await new Promise(function(r){setTimeout(r,1500)});}
-     var url=new URL(FILES[i],location.href).href;
-     if(await cache.match(url)){done++;}
-     else if(i>1&&await caches.match(url)){ /* salin dari cache versi lama, tidak unduh ulang */
-       var old=await caches.match(url);await cache.put(url,old.clone());done++;}
-     else{
-       try{
-         var res=await fetch(url);
-         if(res.ok){await cache.put(url,res.clone());done++;}
-       }catch(e){/* offline/putus: lanjut, kunjungan berikut meneruskan */}
+   var cache=await caches.open(CACHE);
+   /* Bersihkan aset usang dari cache (mis. penonton stadium/crowd v11.2):
+      yang tidak lagi dipakai dihapus, yang masih dipakai TIDAK disentuh. */
+   try{
+     var wanted={};
+     FILES.forEach(function(f){wanted[new URL(f,location.href).pathname]=1;});
+     var reqs=await cache.keys();
+     for(var r=0;r<reqs.length;r++){
+       if(!wanted[new URL(reqs[r].url).pathname])await cache.delete(reqs[r]);
      }
-     var pct=Math.round(done/FILES.length*100);
-     show("💾 Menyimpan untuk offline… "+done+"/"+FILES.length+" file ("+pct+"%) — jangan tutup dulu ya",pct);
+   }catch(e){}
+   /* Hitung dulu yang benar-benar belum ada. File dari cache versi lama
+      DISALIN lokal, bukan diunduh ulang. */
+   var missing=[];
+   for(var i=0;i<FILES.length;i++){
+     var url=new URL(FILES[i],location.href).href;
+     if(await cache.match(url,{ignoreSearch:true}))continue;
+     var old=await caches.match(url,{ignoreSearch:true});
+     if(old){await cache.put(url,old.clone());continue;}
+     missing.push(i);
    }
-   if(done>=FILES.length){
+   async function dropOldCaches(){
      try{var keys=await caches.keys();
-       for(var k=0;k<keys.length;k++)if(keys[k]!=="battlebots-v11-pwa-5")await caches.delete(keys[k]);}catch(e){}
+       for(var k=0;k<keys.length;k++)if(keys[k]!==CACHE)await caches.delete(keys[k]);}catch(e){}
+   }
+   if(!missing.length){await dropOldCaches();return;} /* lengkap: diam, tanpa bar */
+   var done=0;
+   for(var j=0;j<missing.length;j++){
+     /* Unduhan JEDA selama battle (v11.1): jalan bareng WebGL = HP panas/force close. */
+     while(window.__BB&&window.__BB.B&&!window.__BB.B.over){
+       show("⏸️ Unduhan offline jeda selama bertarung — lanjut sesudah battle…",
+            Math.round(done/missing.length*100));
+       await new Promise(function(r){setTimeout(r,1500)});}
+     var u=new URL(FILES[missing[j]],location.href).href;
+     try{
+       var res=await fetch(u);
+       if(res.ok){await cache.put(u,res.clone());done++;}
+     }catch(e){/* offline/putus: kunjungan berikut meneruskan */}
+     var pct=Math.round(done/missing.length*100);
+     show("💾 Menyimpan untuk offline… "+done+"/"+missing.length+" file baru ("+pct+"%) — file lama tidak diunduh ulang",pct);
+   }
+   if(done>=missing.length){
+     await dropOldCaches();
      show("✅ Tersimpan semua! Sekarang bisa main OFFLINE — tutup aplikasi, buka lagi tanpa internet tetap bisa.",100);
      setTimeout(function(){bar.style.display="none"},6000);
    }else{
-     show("⚠️ Baru tersimpan "+done+"/"+FILES.length+" file. Buka lagi saat online, sisanya lanjut otomatis.",Math.round(done/FILES.length*100));
+     show("⚠️ Baru tersimpan "+done+"/"+missing.length+" file baru. Buka lagi saat online, sisanya lanjut otomatis.",
+          Math.round(done/missing.length*100));
    }
  }).catch(function(e){show("⚠️ Gagal menyiapkan offline: "+e.message);});
 })();

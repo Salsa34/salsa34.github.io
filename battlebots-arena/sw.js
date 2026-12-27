@@ -1,9 +1,10 @@
-// BattleBots v11.2 PWA (latar abu-abu polos, penonton dihapus): update INKREMENTAL anti force-close.
+// BattleBots v11.3 PWA: cache STABIL (nama tidak ganti tiap update) — aset lama
+// tetap dipakai, hanya file baru yang diunduh. Update INKREMENTAL anti force-close.
 // - index.html: network-first (versi baru langsung kepakai, fallback cache offline)
 // - aset lain: cache-first, boleh dari cache versi lama lalu disalin ke cache
 //   baru — jadi update TIDAK mengunduh ulang 240 file sambil main.
 // - cache lama tidak dihapus di activate; dibersihkan halaman sesudah migrasi lengkap.
-const CACHE = "battlebots-v11-pwa-5";
+const CACHE = "battlebots-assets-v1";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
