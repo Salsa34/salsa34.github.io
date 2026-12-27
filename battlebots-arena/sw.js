@@ -1,5 +1,5 @@
 // BattleBots v10 PWA: cache-first, semua aset disimpan untuk offline.
-const CACHE = "battlebots-v10-pwa-1";
+const CACHE = "battlebots-v10-pwa-2";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);

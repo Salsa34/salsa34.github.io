@@ -386,8 +386,9 @@ function ensureBattleLoops(){if(!audioStarted)startAudio();
  try{if(!loops.engine){loops.engine=mkAudio("engine",true,0);
    loops.spinner=mkAudio("spinner",true,0);loops.flame=mkAudio("flame",true,0);
    loops.killsaw=mkAudio("killsaw",true,0)}
-  playLoop(loops.engine);playLoop(loops.spinner);playLoop(loops.flame);
-  playLoop(loops.killsaw);}catch(e){}}
+  playLoop(loops.engine);playLoop(loops.spinner);
+  /* flame & killsaw diputar hanya saat benar-benar bunyi (hemat decoder) */
+  }catch(e){}}
 function pauseBattleLoops(){["engine","spinner","flame","killsaw"].forEach(k=>{
  if(loops[k]){loops[k].pause();loops[k].volume=0}})}
 const _sfxLastBy={},_sfxGap={clang:210,bigclang:260,scrape:240,thud:220};
@@ -477,17 +478,22 @@ let renderer,scene,camera,clockT=0,camMode=0;
    Ini obat utama stuck-stuck lag: frame tidak lagi dipaksa resolusi penuh
    + partikel penuh saat GPU HP sudah kewalahan. */
 const quality={pixelRatio:Math.min(window.devicePixelRatio||1,1),particleScale:1,
- frameEma:16,checkT:0,fps:60};
-function adaptQuality(dt){
- quality.frameEma=quality.frameEma*.94+Math.min(80,dt*1000)*.06;
+ frameEma:33.3,costEma:8,checkT:0,fps:30,targetFps:30};
+function adaptQuality(dt,costMs){
+ /* target 30fps stabil: frameEma = interval render (~33,3ms saat terkunci),
+    costEma = biaya update+render sesungguhnya. Turun kualitas bila interval
+    sering lewat 42ms (<24fps) atau biaya frame >26ms; naik lagi hanya bila
+    biaya ringan (<10ms) dan interval sehat, supaya tidak osilasi. */
+ quality.frameEma=quality.frameEma*.94+Math.min(100,dt*1000)*.06;
+ if(costMs!=null)quality.costEma=quality.costEma*.9+Math.min(80,costMs)*.1;
  quality.fps=1000/Math.max(1,quality.frameEma);
- quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=3.5;
+ quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=1.4;
  const maxPr=Math.min(window.devicePixelRatio||1,1.1);
- if(quality.frameEma>26&&quality.pixelRatio>.62){
-  quality.pixelRatio=Math.max(.62,quality.pixelRatio-.13);
-  quality.particleScale=Math.max(.45,quality.particleScale-.2);
+ if((quality.frameEma>42||quality.costEma>26)&&quality.pixelRatio>.55){
+  quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
+  quality.particleScale=Math.max(.35,quality.particleScale-.2);
   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}
- else if(quality.frameEma<12.5&&quality.pixelRatio<maxPr){
+ else if(quality.costEma<10&&quality.frameEma<36&&quality.pixelRatio<maxPr){
   quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
   quality.particleScale=Math.min(1,quality.particleScale+.15);
   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}}const CAMNAMES=["Tribun Penonton","Chase","Atas","Sinematik"];
@@ -512,7 +518,16 @@ function initThree(){
  renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;
  renderer.setClearColor(0xe8edf5,1);$("gl").appendChild(renderer.domElement);
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();
-  toast("⚠️ Grafis HP kehabisan memori — muat ulang halaman ya Nabilla")});
+  /* v1.7 ANTI FORCE-CLOSE: konteks WebGL hilang (GPU/memori HP penuh,
+     sering saat sembur api + asap + percikan bertumpuk) dulu cuma toast
+     lalu layar beku dan proses WebView dibunuh Android = force close.
+     Sekarang: turunkan kualitas, muat ulang SEKALI otomatis (guard
+     60 dtk anti-loop) supaya game pulih sendiri tanpa keluar aplikasi. */
+  quality.pixelRatio=.62;quality.particleScale=.45;
+  toast("⚠️ Grafis HP penuh — memulihkan game otomatis…");
+  try{const last=+sessionStorage.getItem("bbGlReload")||0;
+   if(Date.now()-last>60000){sessionStorage.setItem("bbGlReload",Date.now());
+    setTimeout(()=>location.reload(),700)}}catch(err){}});
  scene=new THREE.Scene();scene.background=new THREE.Color(0xe8edf5);scene.fog=new THREE.Fog(0xe8edf5,70,140);
  camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,300);camera.position.set(0,20,32);
  /* lampu TERANG merata: tidak ada sudut hitam, tidak ada bayangan hitam */
@@ -525,31 +540,31 @@ function initThree(){
   new THREE.MeshBasicMaterial({map:texFrom("stadium",1024),side:THREE.BackSide,fog:false}));
  pano.position.y=18;scene.add(pano);
  // lantai BattleBox (Basic: tekstur tampil apa adanya, ANTI-HITAM)
- const floor=new THREE.Mesh(new THREE.BoxGeometry(25,.5,25),
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(35,.5,35),
   new THREE.MeshBasicMaterial({map:texFrom("floor",512)}));
  floor.position.y=-.25;scene.add(floor);
- const apron=new THREE.Mesh(new THREE.BoxGeometry(31,.3,31),
-  new THREE.MeshBasicMaterial({map:texFrom("hazard",512,[7,7])}));
+ const apron=new THREE.Mesh(new THREE.BoxGeometry(43,.3,43),
+  new THREE.MeshBasicMaterial({map:texFrom("hazard",512,[10,10])}));
  apron.position.y=-.55;scene.add(apron);
  /* dinding baja RENDAH + tiang + rel atas.
     TIDAK ADA dinding kaca/polygon transparan raksasa di depan kamera —
     itulah biang layar hitam di HP (v3). */
- const steel=new THREE.MeshLambertMaterial({map:texFrom("metal",512,[4,1]),color:0xaebdd2,emissive:0x232b37});
- const led=new THREE.MeshBasicMaterial({map:texFrom("led",512,[2,1]),fog:false});ledMat=led;
- [[0,-12.6,25.6,.5],[0,12.6,25.6,.5],[-12.6,0,.5,25.6],[12.6,0,.5,25.6]].forEach(w=>{
+ const steel=new THREE.MeshLambertMaterial({map:texFrom("metal",512,[6,1]),color:0xaebdd2,emissive:0x232b37});
+ const led=new THREE.MeshBasicMaterial({map:texFrom("led",512,[3,1]),fog:false});ledMat=led;
+ [[0,-17.7,35.9,.5],[0,17.7,35.9,.5],[-17.7,0,.5,35.9],[17.7,0,.5,35.9]].forEach(w=>{
   const base=new THREE.Mesh(new THREE.BoxGeometry(w[2],1.1,w[3]),steel);base.position.set(w[0],.55,w[1]);scene.add(base);
   const rail=new THREE.Mesh(new THREE.BoxGeometry(w[2]==.5?.22:w[2],.22,w[3]==.5?.22:w[3]),steel);
   rail.position.set(w[0],4.35,w[1]);scene.add(rail);
   const board=new THREE.Mesh(new THREE.BoxGeometry(w[2]==.5?.3:w[2],1.15,w[3]==.5?.3:w[3]),led);
-  board.position.set(w[0]*1.14,1.0,w[1]*1.14);scene.add(board);});
- [[-12.6,-12.6],[12.6,-12.6],[-12.6,12.6],[12.6,12.6]].forEach(p=>{
+  board.position.set(w[0]?w[0]+Math.sign(w[0])*1.8:0,1.0,w[1]?w[1]+Math.sign(w[1])*1.8:0);scene.add(board);});
+ [[-17.7,-17.7],[17.7,-17.7],[-17.7,17.7],[17.7,17.7]].forEach(p=>{
   const post=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,4.6,10),steel);
   post.position.set(p[0],2.3,p[1]);scene.add(post);
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),new THREE.MeshBasicMaterial({color:0xfff3c4}));
   lamp.position.set(p[0],4.85,p[1]);scene.add(lamp);});
  // TANPA tribun persegi: penonton cukup dari panorama stadion (anti-polygon, anti-lag)
  // killsaw lantai (3): v10 TENGGELAM di dalam lantai, naik berkala
- [[-6,-6],[6,0],[0,0]].forEach((p,i)=>{
+ [[-8.5,-8.5],[8.5,0],[0,0]].forEach((p,i)=>{
   const slotMat=new THREE.MeshLambertMaterial({color:0x454e61,emissive:0x141922});
   const slot=new THREE.Mesh(new THREE.BoxGeometry(2.6,.12,.7),slotMat);
   slot.position.set(p[0],.06,p[1]);scene.add(slot);
@@ -563,11 +578,11 @@ function initThree(){
   disc.userData={x:p[0],z:p[1],h:0,slotMat,idx:i,warned:false};
   sawDiscs.push(disc);});
  // sekrup dinding (screws) 2 sisi
- [-1,1].forEach(side=>{const sc=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,13,16),
+ [-1,1].forEach(side=>{const sc=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,18,16),
    new THREE.MeshLambertMaterial({color:0x8fa0b8,emissive:0x1c232e}));
-  sc.rotation.x=Math.PI/2;sc.position.set(side*11.9,.62,0);scene.add(sc);screws.push(sc);});
+  sc.rotation.x=Math.PI/2;sc.position.set(side*16.8,.62,0);scene.add(sc);screws.push(sc);});
  // pulverizer pojok
- pulverizer=new THREE.Group();pulverizer.position.set(-11.4,0,-11.4);
+ pulverizer=new THREE.Group();pulverizer.position.set(-16.3,0,-16.3);
  const tower=new THREE.Mesh(new THREE.BoxGeometry(1.4,5.2,1.4),steel);tower.position.y=2.6;pulverizer.add(tower);
  const arm=new THREE.Group();arm.position.set(0,5,0);
  const armMesh=new THREE.Mesh(new THREE.BoxGeometry(4.6,.5,.7),new THREE.MeshLambertMaterial({color:0xf2c230,emissive:0x5c4705}));
@@ -632,7 +647,17 @@ function puffSmoke(x,y,z,big,dark){let sp=null;
 function confetti(){confettiData.life=4;confettiPts.material.opacity=1;
  for(let i=0;i<320;i++){confettiData.pos.set([(Math.random()-.5)*22,10+Math.random()*7,(Math.random()-.5)*22],i*3);
  confettiData.vel.set([(Math.random()-.5)*2,-1.2-Math.random()*1.6,(Math.random()-.5)*2],i*3);}}
+function disposeDebrisMesh(mesh){mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();
+ const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+ mats.forEach(m=>m.dispose())})} /* tekstur body bersama TIDAK di-dispose di sini */
 function spawnDebris(mesh,x,y,z,vx,vy,vz,kind){
+ /* v1.7 ANTI FORCE-CLOSE: dulu debris tidak pernah di-dispose dan tanpa
+    batas — sembur api melelehkan 16 panel/bot, tiap panel = 4 debris
+    (geometri+material baru) menumpuk s.d. 100+ draw call & memori GPU
+    bocor tiap battle, WebView dibunuh Android. Sekarang maks 36,
+    yang tertua dibuang + di-dispose. */
+ while(debris.length>=36){const old=debris.shift();scene.remove(old.mesh);
+  disposeDebrisMesh(old.mesh)}
  mesh.position.set(x,y,z);scene.add(mesh);
  debris.push({mesh,vx,vy,vz,rx:(Math.random()-.5)*9,rz:(Math.random()-.5)*9,
   life:kind==="battery"?999:14,kind,smokeT:0,landed:false});}
@@ -650,8 +675,8 @@ function updateDebris(dt){
   if(d.kind==="battery"){d.smokeT-=dt; /* baterai copot terus berasap + percik */
    if(d.smokeT<=0){d.smokeT=.16;puffSmoke(d.mesh.position.x,.45,d.mesh.position.z,true,true);
     if(Math.random()<.55)burstSparks(d.mesh.position.x,.4,d.mesh.position.z,7,.9);}}
-  if(d.life<=0){scene.remove(d.mesh);debris.splice(i,1);}}}
-function clearDebris(){debris.forEach(d=>scene.remove(d.mesh));debris=[]}
+  if(d.life<=0){scene.remove(d.mesh);disposeDebrisMesh(d.mesh);debris.splice(i,1);}}}
+function clearDebris(){debris.forEach(d=>{scene.remove(d.mesh);disposeDebrisMesh(d.mesh)});debris=[]}
 function updateParticles(dt){updateDebris(dt);
  if(flashLight&&flashLight.intensity>0)flashLight.intensity=Math.max(0,flashLight.intensity-dt*14);
  let _anySpark=false;
@@ -1122,32 +1147,42 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   center:new THREE.Vector3(.15,topY/2,0),extents:[hx,topY/2,hz]};
 }
 /* semburan api per robot */
+let _flameTex=null;
 function makeFlameFX(){
- const N=190,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+ /* v1.7: 190 titik ukuran .5 additive = overdraw raksasa di GPU HP
+    (apalagi dua robot menyembur + asap + percikan) -> renderer WebView
+    kehabisan memori & aplikasi force close. Sekarang 110 titik .34,
+    tekstur radial BERSAMA (dulu canvas+tekstur baru tiap robot/preview). */
+ const N=110,pos=new Float32Array(N*3),col=new Float32Array(N*3);
  const geo=new THREE.BufferGeometry();
  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
  geo.setAttribute("color",new THREE.BufferAttribute(col,3));
- const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.5,vertexColors:true,transparent:true,opacity:.92,
-  blending:THREE.AdditiveBlending,depthWrite:false,map:radialTex("rgba(255,255,255,1)","rgba(255,255,255,0)")}));
+ if(!_flameTex)_flameTex=radialTex("rgba(255,255,255,1)","rgba(255,255,255,0)");
+ const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.34,vertexColors:true,transparent:true,opacity:.92,
+  blending:THREE.AdditiveBlending,depthWrite:false,map:_flameTex}));
  pts.frustumCulled=false;pts.visible=false;scene.add(pts);
- const light=new THREE.PointLight(0xff7a1a,0,13,1.6);scene.add(light);
- return{pts,pos,col,light,N};
+ const light=new THREE.PointLight(0xff7a1a,0,9,1.6);scene.add(light);
+ return{pts,pos,col,light,N,acc:0};
 }
 function updateFlameFX(bot,dt){
  const fx=bot.fx,on=bot.flaming&&!bot.dead;
- fx.pts.visible=on;fx.light.intensity=on?2.2+Math.random()*1.3:0;
+ fx.pts.visible=on;fx.light.intensity=on?1.7+Math.random()*.9:0;
  if(!on)return;
- fx.acc=(fx.acc||0)+dt;if(fx.acc<1/30)return;fx.acc=0; /* api 30Hz cukup, hemat CPU */
+ fx.acc=(fx.acc||0)+dt;if(fx.acc<1/20)return;fx.acc=0; /* v1.7 api 20Hz: cukup halus, jauh lebih hemat */
+ const drawN=Math.max(36,Math.round(fx.N*quality.particleScale));
+ fx.pts.geometry.setDrawRange(0,drawN); /* HP lemah: partikel api ikut dikurangi */
  const dirx=Math.cos(bot.ang),dirz=-Math.sin(bot.ang);
  const ox=bot.x+dirx*1.6,oz=bot.z+dirz*1.6,oy=.95+bot.y;
  fx.light.position.set(ox+dirx*2.4,1.5,oz+dirz*2.4);
- for(let i=0;i<fx.N;i++){const t=Math.random(),spread=t*1.55;
-  const px=ox+dirx*t*5.6+(Math.random()-.5)*spread;
-  const pz=oz+dirz*t*5.6+(Math.random()-.5)*spread;
-  const py=oy+(Math.random()-.35)*spread*.8+t*1.1;
-  fx.pos.set([px,Math.max(.14,py),pz],i*3);
-  const c=t<.25?[1,.96,.75]:t<.55?[1,.62,.12]:t<.82?[1,.32,.04]:[.75,.1,.02];
-  fx.col.set(c,i*3);}
+ for(let i=0;i<drawN;i++){const t=Math.random(),spread=t*1.55;
+  const j=i*3; /* v1.7 tanpa alokasi array per partikel (GC churn) */
+  fx.pos[j]=ox+dirx*t*5.6+(Math.random()-.5)*spread;
+  fx.pos[j+1]=Math.max(.14,oy+(Math.random()-.35)*spread*.8+t*1.1);
+  fx.pos[j+2]=oz+dirz*t*5.6+(Math.random()-.5)*spread;
+  if(t<.25){fx.col[j]=1;fx.col[j+1]=.96;fx.col[j+2]=.75}
+  else if(t<.55){fx.col[j]=1;fx.col[j+1]=.62;fx.col[j+2]=.12}
+  else if(t<.82){fx.col[j]=1;fx.col[j+1]=.32;fx.col[j+2]=.04}
+  else{fx.col[j]=.75;fx.col[j+1]=.1;fx.col[j+2]=.02}}
  fx.pts.geometry.attributes.position.needsUpdate=true;
  fx.pts.geometry.attributes.color.needsUpdate=true;
 }
@@ -1304,7 +1339,7 @@ function sfxElectric(){
 /* ---------- Keadaan pertandingan ---------- */
 let screen="menu",P=null,E=null,B=null,previewBot=null,starting=false;
 const input={x:0,z:0,weapon:false,fire:false,keys:{}};
-const KILLSAWS=[[-6,-6],[6,0],[0,0]]; /* v10: satu di tengah arena */
+const KILLSAWS=[[-8.5,-8.5],[8.5,0],[0,0]]; /* v10: satu di tengah arena */
 let killsawUp=0; /* 0..1 tinggi gerinda tertinggi, untuk suara & AI */
 let _physAcc=0;
 function makeBot(cfg,isPlayer){
@@ -1315,7 +1350,7 @@ function makeBot(cfg,isPlayer){
  const mesh=buildRobot(cfg.color,cfg.weapon,cfg.name,cfg.flame,cfg.custom);
  const sf=SIZE_F[mesh.custom.size];
  return{cfg,isPlayer,mesh,fx:makeFlameFX(),name:cfg.name,weapon:cfg.weapon,
-  x:isPlayer?-7.5:7.5,z:0,y:0,vy:0,ang:isPlayer?0:Math.PI,vx:0,vz:0,angVel:0,
+  x:isPlayer?-10.5:10.5,z:0,y:0,vy:0,ang:isPlayer?0:Math.PI,vx:0,vz:0,angVel:0,
   cond,condMax:Object.assign({},cond),battEjected:false,battHeat:0,immobileT:0,
   pitch:0,pitchVel:0,roll:0,rollVel:0,airPeak:0,lastLaunch:0,
   mass:(isPlayer?1+save.up.armor*.045:.9+(cfg.skill||.6)*.38)*sf.mass,
@@ -1334,11 +1369,14 @@ function clearBots(){clearDebris();[P,E,previewBot].forEach(b=>{if(!b)return;
   scene.remove(b.mesh.group);scene.remove(b.fx.pts);scene.remove(b.fx.light);
   if(b.fxElectric){scene.remove(b.fxElectric.group);scene.remove(b.fxElectric.cable);
    scene.remove(b.fxElectric.arc);
-   b.fxElectric.cable.geometry.dispose();b.fxElectric.arc.geometry.dispose();}
+   [b.fxElectric.group,b.fxElectric.cable,b.fxElectric.arc].forEach(o=>o.traverse(x=>{
+    if(x.geometry)x.geometry.dispose();
+    const ms=Array.isArray(x.material)?x.material:(x.material?[x.material]:[]);
+    ms.forEach(m=>m.dispose())}));} /* v1.7: dulu material/geometri harpoon bocor tiap battle */
   b.mesh.group.traverse(o=>{if(o.geometry)o.geometry.dispose();
    const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
    mats.forEach(m=>{if(m.map&&!(m.map.userData&&m.map.userData.cached))m.map.dispose();m.dispose()})});
-  b.fx.pts.geometry.dispose();if(b.fx.pts.material.map)b.fx.pts.material.map.dispose();b.fx.pts.material.dispose()});
+  b.fx.pts.geometry.dispose();b.fx.pts.material.dispose()}); /* tekstur api bersama: jangan dispose */
  P=E=previewBot=null}
 let _prevSig="",_prevTimer=0;
 function showPreview(){const sig=JSON.stringify([save.name,save.color,save.weapon,save.flameMod,save.custom]);
@@ -1466,7 +1504,10 @@ function dentPanel(pl,amount,zone){
 function applyBodyDamage(bot,amount,opts){
  opts=opts||{};
  const sev=clamp(amount/13,.35,2.1);
- scratchBody(bot.mesh.bodyTex,Math.max(1,Math.round(amount*.55)),sev,opts.scorch);
+ /* gosong (gradien canvas 512) maks 4x/dtk per robot */
+ const _scorch=opts.scorch&&(!bot._scorchT||clockT-bot._scorchT>.25);
+ if(_scorch)bot._scorchT=clockT;
+ scratchBody(bot.mesh.bodyTex,Math.max(1,Math.round(amount*.55)),sev,_scorch);
  /* v8: panel armor per zona; HP panel habis -> panel copot -> LUBANG nyata
     ke interior (baterai/motor/kabel kelihatan). */
  const zone=opts.zone||(opts.top?"atas":null)||
@@ -1666,8 +1707,8 @@ function updateElectric(bot,foe,dt){
    burstSparks(hit.x,el.y,hit.z,54,1.5,"electric");
    banner("⚡ HARPOON TERTANCAP DI "+foe.name+" — LISTRIK MENGALIR!",1600);
    sfx("bigclang",.8);sfxElectric();
-  }else if(el.y<=.12||Math.abs(el.x)>12.2||Math.abs(el.z)>12.2||el.t>1.4){
-   burstSparks(clamp(el.x,-12,12),Math.max(.2,el.y),clamp(el.z,-12,12),18,.9,"electric");
+  }else if(el.y<=.12||Math.abs(el.x)>17||Math.abs(el.z)>17||el.t>1.4){
+   burstSparks(clamp(el.x,-16.8,16.8),Math.max(.2,el.y),clamp(el.z,-16.8,16.8),18,.9,"electric");
    releaseElectric(bot,"miss");}
  }
  if(el.state==="attached"&&el.local){
@@ -1796,9 +1837,13 @@ function flameTick(bot,foe,dt){
   const facing=Math.abs(angDiff(Math.atan2(-dz,dx),bot.ang));
   if(dist<6.5&&facing<.46){foe.burnT=3;
    foe.battHeat=clamp(foe.battHeat+dt*(condR(foe,"armor")<.4?16:5),0,100);
-   if(Math.random()<dt*7)damage(foe,1.55*bot.weaponMul*(1-dist/9),bot,
+   /* v1.7: dulu damage() PENUH ±7x/dtk (gambar ulang canvas body +
+      gradien gosong + panel + percikan tiap tick) = beban CPU/GPU
+      terbesar saat menyembur. Sekarang ±2,5x/dtk, damage per tick
+      dinaikkan sebanding (DPS sama), asap 9->4x/dtk. */
+   if(Math.random()<dt*2.5)damage(foe,4.3*bot.weaponMul*(1-dist/9),bot,
     {sparks:6,power:.6,scorch:true,battery:foe.battHeat>72});
-   if(Math.random()<dt*9)puffSmoke(foe.x,1.2,foe.z,false,true);}
+   if(Math.random()<dt*4)puffSmoke(foe.x,1.2,foe.z,false,true);}
  }else{bot.flaming=false;bot.heat=clamp(bot.heat-dt*26,0,100);
   if(bot.overheated&&bot.heat<38)bot.overheated=false;}
 }
@@ -1812,7 +1857,7 @@ function aiControl(bot,foe,dt){
  else if(bot.weapon==="flame"||bot.cfg.flame){ if(dist<3.2){tx=bot.x-dx*.4;tz=bot.z-dz*.4} }
  else if(dist<2){tx=foe.x+Math.cos(bot.ang+bot.aiDir*1.2)*1.5;tz=foe.z-Math.sin(bot.ang+bot.aiDir*1.2)*1.5}
  /* hindari dinding & killsaw */
- tx=clamp(tx,-10.4,10.4);tz=clamp(tz,-10.4,10.4);
+ tx=clamp(tx,-15.25,15.25);tz=clamp(tz,-15.25,15.25); /* arena 35: AI memakai area luar */
  KILLSAWS.forEach((h,hi)=>{const d=sawDiscs[hi];if(d&&d.userData.h>.25&&Math.hypot(bot.x-h[0],bot.z-h[1])<1.9&&Math.random()<skill){tx+=bot.x-h[0];tz+=bot.z-h[1]}});
  const want=Math.atan2(-(tz-bot.z),tx-bot.x);
  let aiWeapon=WEAPONS[bot.weapon].kind==="spin"||WEAPONS[bot.weapon].kind==="saw"||
@@ -1936,14 +1981,14 @@ function updateBot(bot,foe,ctrl,dt){
    bot.airPeak=0;}}
  /* dinding: batas mengikuti kotak body berorientasi (sudut tidak tembus) */
  const _h=botHalf(bot),_c=Math.abs(Math.cos(bot.ang)),_sn=Math.abs(Math.sin(bot.ang));
- const ex=_c*_h.hx+_sn*_h.hz,ez=_sn*_h.hx+_c*_h.hz,WALL=12.35;
+ const ex=_c*_h.hx+_sn*_h.hz,ez=_sn*_h.hx+_c*_h.hz,WALL=17.2;
  const limX=WALL-ex,limZ=WALL-ez;
  if(bot.x<-limX){bot.x=-limX;if(bot.vx<-3)damage(bot,-bot.vx*1.25,foe,{sparks:30,sideAng:Math.PI,zone:"belakang"});bot.vx=Math.abs(bot.vx)*.42}
  if(bot.x>limX){bot.x=limX;if(bot.vx>3)damage(bot,bot.vx*1.25,foe,{sparks:30,sideAng:0,zone:"depan"});bot.vx=-Math.abs(bot.vx)*.42}
  if(bot.z<-limZ){bot.z=-limZ;if(bot.vz<-3)damage(bot,-bot.vz*1.25,foe,{sparks:30,sideAng:-Math.PI/2,zone:"kiri"});bot.vz=Math.abs(bot.vz)*.42}
  if(bot.z>limZ){bot.z=limZ;if(bot.vz>3)damage(bot,bot.vz*1.25,foe,{sparks:30,sideAng:Math.PI/2,zone:"kanan"});bot.vz=-Math.abs(bot.vz)*.42}
  /* sekrup dinding mendorong */
- if(Math.abs(bot.x)>10.7&&Math.abs(bot.z)<6.5){bot.z+=Math.sign(bot.x)*dt*2.4;bot.angVel+=dt*1.4}
+ if(Math.abs(bot.x)>15.2&&Math.abs(bot.z)<9){bot.z+=Math.sign(bot.x)*dt*2.4;bot.angVel+=dt*1.4}
  /* killsaw lantai */
  KILLSAWS.forEach((h,hi)=>{
   const disc=sawDiscs[hi];
@@ -2171,7 +2216,7 @@ function updateBattleStep(dt){
     percikan besar. Dulu timer + decode + lampu kilat baru = lag. */
  B.pulvT-=dt;const arm=pulverizer.userData.arm;
  if(B.pulvPhase==null){B.pulvPhase="idle";B.pulvPhaseT=0;B.pulvTarget=null}
- const nearPulv=[P,E].find(b=>b.x<-7.6&&b.z<-7.6&&!b.dead);
+ const nearPulv=[P,E].find(b=>b.x<-11.5&&b.z<-11.5&&!b.dead);
  if(B.pulvPhase==="idle"){
   arm.rotation.z+=(.55-arm.rotation.z)*Math.min(1,dt*5);
   if(nearPulv&&B.pulvT<=0){B.pulvPhase="windup";B.pulvPhaseT=0;
@@ -2248,9 +2293,14 @@ function updateBattleStep(dt){
   const lv=(a,t)=>{if(a)a.volume+=(clamp(t,0,1)-a.volume)*Math.min(1,dt*5)};
   lv(loops.engine,.02+clamp(Math.hypot(P.vx,P.vz)/9,0,1)*.06);
   lv(loops.spinner,Math.max(P.spin,E.spin)*.09);
-  lv(loops.flame,(P.flaming||E.flaming)?.16:0);
+  const _flaming=P.flaming||E.flaming;
+  if(loops.flame){if(_flaming&&loops.flame.paused)playLoop(loops.flame);
+   else if(!_flaming&&!loops.flame.paused&&loops.flame.volume<.01)loops.flame.pause()}
+  lv(loops.flame,_flaming?.16:0); /* v1.7: decoder loop api mati saat tidak menyembur */
   lv(loops.music,.11);lv(loops.crowd,.09);
   const kd=Math.min(Math.hypot(P.x,P.z),Math.hypot(E.x,E.z));
+  if(loops.killsaw){if(killsawUp>.02&&loops.killsaw.paused)playLoop(loops.killsaw);
+   else if(killsawUp<=.02&&!loops.killsaw.paused&&loops.killsaw.volume<.01)loops.killsaw.pause()}
   lv(loops.killsaw,killsawUp*clamp(.62-kd*.022,.12,.62));}
 }
 function updateBattle(dt){
@@ -2259,7 +2309,7 @@ function updateBattle(dt){
     (frame basi sesudah jeda/tab tidak meneleport robot menembus lawan),
     sisa utang langkah dibuang supaya tidak spiral mengejar. */
  if(!B||B.paused){_physAcc=0;return}
- _physAcc+=Math.min(dt,1/30);
+ _physAcc+=Math.min(dt,1/24); /* 30fps: frame telat tetap maju maks 5 sub-langkah 120Hz, bukan slow-mo */
  const h=1/120;let n=Math.floor(_physAcc/h);
  if(n>5){n=5;_physAcc=0}else _physAcc-=n*h;
  for(let i=0;i<n;i++)updateBattleStep(h);
@@ -2633,25 +2683,35 @@ const _tp=new THREE.Vector3(),_tl=new THREE.Vector3();
 function updateCamera(dt){ /* v9: vektor pakai ulang, nol alokasi/frame */
  if(screen==="battle"&&P&&E){
   if(camMode===1){const bx=P.x-Math.cos(P.ang)*10.5,bz=P.z+Math.sin(P.ang)*10.5;
-   _tp.set(clamp(bx,-26,26),7.5,clamp(bz,-26,26));_tl.set(P.x,1,P.z);}
-  else if(camMode===2){_tp.set(0,40,.01);_tl.set(0,0,0)}
+   _tp.set(clamp(bx,-34,34),7.5,clamp(bz,-34,34));_tl.set(P.x,1,P.z);}
+  else if(camMode===2){_tp.set(0,54,.01);_tl.set(0,0,0)}
   else if(camMode===3){const a=clockT*.16,mx=(P.x+E.x)/2,mz=(P.z+E.z)/2;
-   _tp.set(mx+Math.sin(a)*24,13,mz+Math.cos(a)*24);_tl.set(mx,.8,mz);}
+   _tp.set(mx+Math.sin(a)*32,16,mz+Math.cos(a)*32);_tl.set(mx,.8,mz);}
   else{const mx=(P.x+E.x)/2,port=camera.aspect<.75;
-   _tp.set(mx*.3,port?23:19.5,port?33:31.5);_tl.set(mx*.5,0,-1.5)}
+   _tp.set(mx*.3,port?33:26,port?47:41);_tl.set(mx*.5,0,-2)}
  }else{const a=clockT*.22;_tp.set(Math.sin(a)*15,8.5,Math.cos(a)*15);_tl.set(0,1,0)}
  const k=Math.min(1,dt*3.2);camPos.lerp(_tp,k);camLook.lerp(_tl,k);
  camera.position.copy(camPos);camera.lookAt(camLook);
 }
-let lastTs=0,rafGen=0,_frame=0,_menuAcc=0;
+let lastTs=0,rafGen=0,_frame=0,_menuAcc=0,_battleAcc=0;
 function loop(ts,gen){
  if(gen!==rafGen)return; /* cegah loop dobel */
- const rawDt=lastTs?clamp((ts-lastTs)/1000,0,.05):.016;lastTs=ts;
- adaptQuality(rawDt);
+ const rawDt=lastTs?clamp((ts-lastTs)/1000,0,.1):.033;lastTs=ts;
  const frozen=screen==="battle"&&B&&B.paused;
- const dt=frozen?0:clamp(rawDt,0,screen==="battle"?1/30:.05);clockT+=dt;_frame++;
  if(screen!=="battle"&&screen!=="menu"&&screen!=="garage"){
   requestAnimationFrame(t=>loop(t,gen));return} /* UI daftar: 3D jeda */
+ /* SUPPORT 30FPS: render battle dikunci 30fps stabil. Frame rAF di antaranya
+    dilewati (GPU separuh beban, HP tidak panas/force-close), dt diakumulasi
+    jadi gerakan tetap realtime dan fisika tetap langkah tetap 120Hz
+    (4 sub-langkah per frame 30fps). Toleransi 6ms supaya vsync 60Hz
+    tidak jadi 20fps gara-gara jitter timestamp. */
+ let frameDt=rawDt;
+ if(screen==="battle"&&!frozen){
+  _battleAcc+=rawDt;
+  if(_battleAcc<1/30-.006){requestAnimationFrame(t=>loop(t,gen));return}
+  frameDt=_battleAcc;_battleAcc=0;}
+ const _cost0=performance.now();
+ const dt=frozen?0:clamp(frameDt,0,screen==="battle"?1/24:.05);clockT+=dt;_frame++;
  if(screen!=="battle"){
   _menuAcc+=dt;
   if(_menuAcc<1/30){requestAnimationFrame(t=>loop(t,gen));return}
@@ -2668,6 +2728,7 @@ function loop(ts,gen){
  }
  if(ledMat&&ledMat.map)ledMat.map.offset.x=(clockT*.03)%1;
  renderer.render(scene,camera);
+ adaptQuality(frameDt,performance.now()-_cost0);
  requestAnimationFrame(t=>loop(t,gen));
 }
 /* ---------- Mulai ---------- */
