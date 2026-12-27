@@ -1165,8 +1165,17 @@ function botHalf(bot){if(bot.mesh._half)return bot.mesh._half; /* v9 cache: kons
     (dulu dipotong L/2+.35 padahal visual menjorok +.85..+1.6, jadi
     hidung robot terlihat masuk ke badan lawan). Fork tipis dibatasi
     +.95 supaya tidak jadi tembok tak terlihat selebar body. */
- const front=Math.max(d.L/2,Math.min(d.frontReach,d.L/2+.95))*sc;
- return bot.mesh._half={hx:(front+back)/2,hz:(d.W/2+.24)*sc,ox:(front-back)/2,front,back,sc}} /* hz sampai sisi luar roda */
+ /* v10.1 ANTI-TEMBOK-TAK-TERLIHAT (laporan Nabilla 2026-12-27: robot
+    terdorong padahal belum menyentuh): dulu depan OBB menjorok s.d.
+    L/2+.95 SELEBAR BODY — celah di antara/samping prong fork dan sudut
+    wedge ikut padat, jadi lawan terdorong sebelum visual menyentuh.
+    Sekarang depan OBB hanya bagian padat selebar body yang nyata:
+    fork ditangani segmen prong frontSolid (ujung +1,62), wedge miring
+    ujung bawahnya boleh menyelip, plow/bumper sesuai visualnya. */
+ const fr=(bot.mesh.custom&&bot.mesh.custom.front)||"flat";
+ const frontOff=fr==="forks"?.12:fr==="wedge"?.58:fr==="plow"?.62:.32;
+ const front=(d.L/2+frontOff)*sc;
+ return bot.mesh._half={hx:(front+back)/2,hz:(d.W/2+.18)*sc,ox:(front-back)/2,front,back,sc}} /* hz sampai sisi luar roda */
 function botCenter(bot){const h=botHalf(bot);
  return{x:bot.x+Math.cos(bot.ang)*h.ox,z:bot.z-Math.sin(bot.ang)*h.ox,h}}
 function localToWorld(bot,lx,lz){const c=Math.cos(bot.ang),sn=Math.sin(bot.ang);
@@ -1243,10 +1252,10 @@ function weaponShape(bot){
   case "drum":return seg(2.0+.52*ws,-.62*ws,2.0+.52*ws,.62*ws,.14,.7);
   case "flatgrinder":return cir(2.17,0,1.02*ws,.48);
   case "bar":{const a=bot.weaponAngle||0,L=1.62*ws;
-   return seg(Math.cos(a)*L,-Math.sin(a)*L,-Math.cos(a)*L,Math.sin(a)*L,.24,1.62)}
-  case "flipper":return seg(1.25,0,2.85*ws,0,.72,.32);
+   return seg(Math.cos(a)*L,-Math.sin(a)*L,-Math.cos(a)*L,Math.sin(a)*L,.16,1.62)}
+  case "flipper":return seg(1.25,0,2.85*ws,0,.30,.32); /* v10.1 pad .72->.30: gelembung tak terlihat mendorong lawan sebelum menyentuh */
   case "hammer":return cir(1.95,0,.58*ws,.45);
-  case "crusher":return seg(.8,0,1.95*ws,0,.34,.75);
+  case "crusher":return seg(.8,0,1.95*ws,0,.22,.75);
   case "spear":return seg(1.7,0,3.95*ws+.85,0,.13,.72);
   case "electric":return seg(1.5,0,2.75*ws,0,.22,.95);
   case "flame":return seg(1.6,0,6.2,0,.75,.95);
