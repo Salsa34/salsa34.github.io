@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.7 — Log Update Layar Sendiri</title>
+<title>BattleBots Arena 3D v11.8 — Sodokan Bawah Mengangkat + AI Halus Berstrategi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,7 +132,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.7</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.8</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -145,6 +145,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.8</b> — Sodokan bawah (wedge/garpu) kini benar-benar menyelip &amp; MENGANGKAT badan lawan, apalagi lawan tertekan di pojok/dinding: roda lawan terangkat, grip &amp; beloknya melemah selama terangkat. Animasi pinggir ring dimatikan (papan LED tidak berjalan, sekrup dinding tidak berputar/mendorong). Belokan AI diperhalus (target bergerak mulus, setir berakselerasi, tidak lagi terpotong-potong) + strategi baru: AI menyodok lawan yang terpojok, mengelak sodokan lawan, dan keluar dari pojok sendiri.<br><br>
 <b>v11.7</b> — Log update pindah ke layar sendiri: halaman utama kini ringkas, tombol menu tidak lagi terdorong ke bawah tiap ada versi baru.<br><br>
 <b>v11.6</b> — FIX body langsung hitam 1x kena musuh tanpa api: bercak penyok diperkecil (radius maks 63, alpha 0,34; dulu radius s/d 180 alpha 0,72 di tekstur bersama semua panel), goresan maks 6 per hantaman lebih pendek &amp; tipis, gosong api ditipiskan.<br><br>
 <b>v11.5</b> — FIX force close hantaman pertama Rantai Cambuk: damage tidak lagi menumpuk 3x dalam sekejap, tekstur body lebih ringan, kualitas tidak naik berlebihan sebelum kontak.<br><br>
@@ -1442,7 +1443,8 @@ function makeBot(cfg,isPlayer){
   burnT:0,flipped:false,flipAnim:0,flipCountT:0,grabT:0,glitchT:0,dead:false,
   dmgDealt:0,aggro:0,control:0,hasMoved:false,stillT:0,smokeT:0,aiT:0,aiDir:1,
    aiMode:"kejar",aiModeLabel:"mengejar",aiModeT:0,aiModeAge:0,aiThink:0,aiTx:0,aiTz:0,aiClock:0,
-   aiStuckT:0,aiLastX:0,aiLastZ:0,aiMag:1,
+   aiStuckT:0,aiLastX:0,aiLastZ:0,aiMag:1,aiGoalX:0,aiGoalZ:0,aiGoalMag:1,aiDirT:2.5,
+  wedgeLift:0,wedgeTiltP:0,wedgeTiltR:0,_liftTouch:-9,turnVel:0,driveSign:1,
   weaponAngle:0,weaponPrev:false,spearStop:99,electricShockT:0,texUploadT:.35, /* v11.5: upload tekstur pertama tidak di frame kontak pertama */
   fxElectric:makeElectricFX(),
   electric:{state:"ready",x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,tick:0,cooldown:0,
@@ -1977,12 +1979,21 @@ function aiControl(bot,foe,dt){
  bot.aiStuckT+=dt;
  if(bot.aiStuckT>.9){
   const moved=Math.hypot(bot.x-bot.aiLastX,bot.z-bot.aiLastZ);
-  if(moved<.35&&dist>3.2&&bot.y<=0&&!bot.flipped&&bot.aiMode!=="lepas"){
+  /* v11.8: menekan lawan di pojok (sodok/dorong/kepung jarak dekat)
+     memang hampir tidak berpindah — itu strategi, bukan nyangkut.
+     Dulu detektor ini membuat AI mundur "lepas" di tengah tekanan. */
+  const pressing=(bot.aiMode==="sodok"||bot.aiMode==="dorong"||bot.aiMode==="kepung")&&dist<5.5;
+  if(moved<.35&&dist>3.2&&bot.y<=0&&!bot.flipped&&bot.aiMode!=="lepas"&&!pressing){
    bot.aiMode="lepas";bot.aiModeT=.8;bot.aiModeAge=0;bot.aiModeLabel="lepas dari nyangkut";bot.aiDir*=-1}
   bot.aiStuckT=0;bot.aiLastX=bot.x;bot.aiLastZ=bot.z}
  if(bot.aiThink<=0){
   bot.aiThink=.38-.3*skill;                   /* reaksi: lambat->cepat */
-  if(Math.random()<.25)bot.aiDir=Math.random()<.5?-1:1;
+  /* v11.8: sisi orbit/flank TIDAK lagi diacak tiap think (dulu 25%/think
+     = target melompat kiri-kanan, belokan terlihat terpotong-potong).
+     Sisi hanya berganti tiap 2,5-4,5 dtk atau saat nyangkut. */
+  bot.aiDirT-=bot.aiThink; /* selang think barusan */
+  if(bot.aiDirT<=0){bot.aiDirT=2.5+Math.random()*2;
+   if(Math.random()<.5)bot.aiDir*=-1}
   /* sisi lemah lawan: roda yang lebih rusak diserang duluan */
   const weakSide=skill>.6?(condR(foe,"driveL")<condR(foe,"driveR")?1:-1):bot.aiDir;
   const lead=clamp(dist/9,.12,.85)*skill;     /* potong arah gerak lawan */
@@ -2002,7 +2013,10 @@ function aiControl(bot,foe,dt){
    mode="lepas";tx=bot.x-ux*4+px*bot.aiDir*3.5;tz=bot.z-uz*4+pz*bot.aiDir*3.5;mag=.95}
   else if(foeLumpuh&&skill>.35){
    mode="habisi";mag=1}                        /* lawan lumpuh: sikat */
-  else if(mySpinWeapon&&bot.spin<.3&&dist<3.6){
+  else if(mySpinWeapon&&bot.spin<.3&&dist<3.6&&bot.aiMode!=="sodok"&&bot.aiMode!=="dorong"){
+   /* v11.8: sedang menekan lawan di pojok (sodok/dorong) jangan mundur
+      spin-up — tekanan sodokan bawah yang mengangkat lawan terputus,
+      lalu detektor nyangkut ikut melepas (terbukti uji headless). */
    mode="spinup";tx=bot.x-ux*3.4+px*bot.aiDir*2.2;
    tz=bot.z-uz*3.4+pz*bot.aiDir*2.2;mag=.9}    /* mundur miring spin-up */
   else if(foeSpinThreat&&foeFacingMe>.55&&dist<5.8&&skill>.48&&style!=="agresif"&&
@@ -2014,10 +2028,34 @@ function aiControl(bot,foe,dt){
   else if(sayaRusak&&!foeLumpuh&&foeFacingMe>-.2&&skill>.45&&(bot.aiClock%9)<6.5){
    mode="bertahan";const r=6.8;                /* rusak: jaga jarak, putari */
    tx=foe.x-ux*r+px*bot.aiDir*3;tz=foe.z-uz*r+pz*bot.aiDir*3;mag=.85}
-  else if(hz&&skill>.52&&(style==="pendorong"||style==="master"||skill>.7)&&dist<8.5){
+  else if(skill>.42&&dist<7.5&&(Math.abs(bot.x)>12.8||Math.abs(bot.z)>12.8)&&
+          Math.abs(foe.x)<12.6&&Math.abs(foe.z)<12.6&&foeFacingMe>.1){
+   /* v11.8 KELUAR POJOK: saya sendiri tertekan dinding/pojok dan lawan
+      menghadap saya -> jangan diam jadi sasaran; geser miring ke tengah
+      arena sambil menghadap lawan, baru serang lagi dari sudut enak. */
+   mode="keluarpojok";
+   tx=bot.x*.35+px*bot.aiDir*3.2;tz=bot.z*.35+pz*bot.aiDir*3.2;mag=.97}
+  else if(skill>.45&&dist<(bot.aiMode==="elak"?5.4:4.4)&&foeFacingMe>.45&&
+          foe.mesh.custom&&(foe.mesh.custom.front==="wedge"||foe.mesh.custom.front==="forks")&&
+          !(bot.mesh.custom&&(bot.mesh.custom.front==="wedge"||bot.mesh.custom.front==="forks"))){
+   /* v11.8 ELAK SODOKAN: lawan wedge/garpu menghadap lurus ke saya dari
+      dekat = dia mau menyelip mengangkat badan saya. Jangan adu depan:
+      geser menyamping ke sisi lemahnya, serang dari samping. */
+   mode="elak";
+   tx=foe.x+px*bot.aiDir*3.4-ux*.8;tz=foe.z+pz*bot.aiDir*3.4-uz*.8;mag=1}
+  else if(hz&&skill>.45&&(style==="pendorong"||style==="master"||skill>.62)&&dist<8.5){
    const hx=hz.x-foe.x,hzz=hz.z-foe.z,hm=Math.hypot(hx,hzz)||1;
    const aligned=ux*(hx/hm)+uz*(hzz/hm);      /* saya di belakang lawan? */
-   if(aligned>.3&&dist<4.6){mode="dorong";tx=foe.x+hx/hm*3;tz=foe.z+hzz/hm*3;mag=1}
+   const myFront=bot.mesh.custom&&bot.mesh.custom.front;
+   if(aligned>.3&&(myFront==="wedge"||myFront==="forks")){
+    /* v11.8 SODOK: lawan tertekan dinding/pojok + depan saya wedge/garpu
+       = tekan lurus ke tengah badan lawan terus-menerus supaya sodokan
+       menyelip dan mengangkatnya (bukan cuma mendorong). Tanpa ambang
+       jarak: sudah sejajar = langsung sodok dari jauh; dulu jarak >5,2
+       jatuh ke kepung yang targetnya menyamping, AI berhenti sebelum
+       menyentuh lawan dan tidak pernah mengangkat (terbukti uji headless). */
+    mode="sodok";tx=foe.x+hx/hm*2.2;tz=foe.z+hzz/hm*2.2;mag=1}
+   else if(aligned>.3){mode="dorong";tx=foe.x+hx/hm*3;tz=foe.z+hzz/hm*3;mag=1}
    else{mode="kepung";tx=foe.x-hx/hm*3.4;tz=foe.z-hzz/hm*3.4;mag=.95}}
   else if(bot.weapon==="flail"&&dist<5.2&&!foeSpinThreat){
    mode="orbit";                               /* cambuk: putari lawan */
@@ -2055,15 +2093,28 @@ function aiControl(bot,foe,dt){
     if(bd<3.4){tx+=(bot.x-h[0])/(bd||1)*3.2;tz+=(bot.z-h[1])/(bd||1)*3.2}
     const td=Math.hypot(tx-h[0],tz-h[1]);
     if(td<2.2){tx+=(tx-h[0])/(td||1)*2.4;tz+=(tz-h[1])/(td||1)*2.4}}});
-  if(mode!==bot.aiMode)bot.aiModeAge=0;bot.aiMode=mode;bot.aiMag=clamp(mag,0,1);
-  bot.aiTx=clamp(tx,-15.3,15.3);bot.aiTz=clamp(tz,-15.3,15.3);
+  if(mode!==bot.aiMode)bot.aiModeAge=0;bot.aiMode=mode;
+  /* v11.8 TARGET MULUS: hasil think disimpan sebagai GOAL; posisi target
+     aktif (aiTx/aiTz) menyusul goal tiap sub-langkah fisika di bawah,
+     jadi arah belok berputar bertahap membentuk busur — dulu target
+     diam antar-think lalu melompat, belokan jadi patah-patah. */
+  bot.aiGoalMag=clamp(mag,0,1);
+  bot.aiGoalX=clamp(tx,-15.3,15.3);bot.aiGoalZ=clamp(tz,-15.3,15.3);
+  if(!bot._aiGoalInit){bot._aiGoalInit=1;bot.aiTx=bot.aiGoalX;bot.aiTz=bot.aiGoalZ;bot.aiMag=bot.aiGoalMag}
   bot.aiModeLabel={kejar:"memotong arah lawan",flank:"flank sisi roda lemah",
    umpan:"mengumpan spinner lawan",dorong:"mendorong ke bahaya arena",
    kepung:"mengepung ke arah bahaya",spinup:"mundur spin-up senjata",
    bertahan:"bertahan, jaga jarak",habisi:"menghabisi lawan lumpuh",
    lepas:"lepas dari nyangkut",jagajarak:"jaga jarak tembak",
-   orbit:"mengorbit dengan cambuk"}[mode]||mode;
+   orbit:"mengorbit dengan cambuk",sodok:"menyodok lawan terpojok",
+   elak:"mengelak sodokan lawan",keluarpojok:"keluar dari pojok"}[mode]||mode;
  }
+ /* v11.8: target aktif menyusul goal secara eksponensial (busur halus);
+    mode sodok/dorong/habisi menyusul lebih cepat supaya tetap menekan. */
+ const _follow=(bot.aiMode==="sodok"||bot.aiMode==="dorong"||bot.aiMode==="habisi")?9:5.2;
+ const _fk=1-Math.exp(-_follow*dt);
+ bot.aiTx+=(bot.aiGoalX-bot.aiTx)*_fk;bot.aiTz+=(bot.aiGoalZ-bot.aiTz)*_fk;
+ bot.aiMag+=(bot.aiGoalMag-bot.aiMag)*(1-Math.exp(-6*dt));
  const tx=bot.aiTx,tz=bot.aiTz;
  const want=Math.atan2(-(tz-bot.z),tx-bot.x);
  const facing=Math.abs(angDiff(Math.atan2(-dz,dx),bot.ang));
@@ -2076,7 +2127,7 @@ function aiControl(bot,foe,dt){
  else aiWeapon=dist<WEAPONS[bot.weapon].range+.25&&facing<.5&&foe.y<.5;
  const tdist=Math.hypot(tx-bot.x,tz-bot.z);
  return{moveX:Math.cos(want),moveZ:-Math.sin(want),
-  mag:clamp(bot.aiMag*(tdist<1?.55:1),0,1),weapon:aiWeapon,world:true,
+  mag:clamp(bot.aiMag*clamp(.45+tdist*.55,.55,1),0,1),weapon:aiWeapon,world:true, /* v11.8 gas melunak bertahap dekat target, bukan langkah .55 mendadak */
   fire:!!bot.cfg.flame&&dist<6&&facing<.46&&bot.fuel>4};
 }
 function playerControl(){
@@ -2116,6 +2167,7 @@ function updateBot(bot,foe,ctrl,dt){
   bot.electricShockT=Math.max(0,bot.electricShockT-dt);
   /* performa nyata: baterai lemah + roda rusak + kesetrum = lambat */
   const speedMul=(bot.flipped?.3:1)*powerOf(bot)*(.25+.75*driveR(bot))*
+   (1-Math.min(.6,(bot.wedgeLift||0)*1.05))* /* v11.8 terangkat sodokan bawah: tenaga dorong roda turun */
    (bot.electricShockT>0?.42:1);
   if(mag>.03){
    /* v8 STEERING SINKRON: dulu robot harus berputar dulu menghadap arah
@@ -2124,10 +2176,25 @@ function updateBot(bot,foe,ctrl,dt){
       analog di belakang robot, robot langsung MUNDUR sambil berputar —
       gerakan selalu searah dorongan jempol sejak frame pertama. */
    const want=Math.atan2(-mz,mx);
-   let turn=angDiff(want,bot.ang),driveSign=1;
-   if(Math.abs(turn)>1.95){driveSign=-1;turn=angDiff(want+Math.PI,bot.ang)}
-   const turnRate=4.8*(.45+.55*driveR(bot))*(bot.electricShockT>0?.55:1);
-   bot.ang+=clamp(turn,-turnRate*dt,turnRate*dt);
+   /* v11.8 SETIR HALUS (analisa belokan kaku terpotong-potong):
+      dulu sudut berubah linear kecepatan penuh lalu berhenti mendadak,
+      dan mode mundur flip di ambang 1,95 rad tanpa histeresis — tiap
+      target bergeser, hidung robot menyentak. Sekarang: (1) histeresis
+      maju/mundur, (2) kecepatan belok proporsional ke sisa sudut
+      (melambat saat hampir lurus), (3) percepatan sudut terbatas
+      sehingga belokan membentuk busur mulus. Berlaku AI + pemain. */
+   let turn=angDiff(want,bot.ang);
+   if(bot.driveSign>0&&Math.abs(turn)>2.05)bot.driveSign=-1;
+   else if(bot.driveSign<0&&Math.abs(turn)<1.30)bot.driveSign=1;
+   const driveSign=bot.driveSign;
+   if(driveSign<0)turn=angDiff(want+Math.PI,bot.ang);
+   const liftGrip=1-Math.min(.55,(bot.wedgeLift||0)*.9); /* terangkat sodokan: roda kurang gigit */
+   const turnRate=4.8*(.45+.55*driveR(bot))*(bot.electricShockT>0?.55:1)*liftGrip;
+   const wantTurnVel=clamp(turn*6.5,-turnRate,turnRate);
+   bot.turnVel+=(wantTurnVel-bot.turnVel)*Math.min(1,dt*14);
+   let dAng=bot.turnVel*dt;
+   if(Math.abs(dAng)>Math.abs(turn))dAng=turn; /* jangan overshoot */
+   bot.ang+=dAng;
    bot.ang+=(condR(bot,"driveR")-condR(bot,"driveL"))*mag*dt*.7;
    if(bot.electricShockT>0)bot.ang+=(Math.random()-.5)*dt*2.2; /* kesetrum: oleng */
    const fx=Math.cos(bot.ang),fz=-Math.sin(bot.ang);
@@ -2137,7 +2204,7 @@ function updateBot(bot,foe,ctrl,dt){
    const vL=-bot.vx*fz+bot.vz*fx;             /* kecepatan menyamping */
    const accel=bot.y>0?2.2:17;
    const newVF=vF+clamp(target-vF,-accel*dt,accel*dt);
-   const grip=bot.y>0?.995:Math.pow(.0001,dt); /* grip lateral: tidak meluncur nyangkut */
+   const grip=bot.y>0?.995:Math.pow(.0016,dt); /* v11.8 grip lateral dilunakkan: dulu pow(.0001) membunuh kecepatan samping seketika, arah gerak menyentak mengikuti hidung (belokan terpotong) */
    const newVL=vL*grip;
    bot.vx=fx*newVF-fz*newVL;bot.vz=fz*newVF+fx*newVL;
    bot.hasMoved=true;bot.aggro+=dt*1.1;
@@ -2196,8 +2263,7 @@ function updateBot(bot,foe,ctrl,dt){
  if(bot.x>limX){bot.x=limX;if(bot.vx>3)damage(bot,bot.vx*1.25,foe,{sparks:30,sideAng:0,zone:"depan"});bot.vx=-Math.abs(bot.vx)*.42}
  if(bot.z<-limZ){bot.z=-limZ;if(bot.vz<-3)damage(bot,-bot.vz*1.25,foe,{sparks:30,sideAng:-Math.PI/2,zone:"kiri"});bot.vz=Math.abs(bot.vz)*.42}
  if(bot.z>limZ){bot.z=limZ;if(bot.vz>3)damage(bot,bot.vz*1.25,foe,{sparks:30,sideAng:Math.PI/2,zone:"kanan"});bot.vz=-Math.abs(bot.vz)*.42}
- /* sekrup dinding mendorong */
- if(Math.abs(bot.x)>15.2&&Math.abs(bot.z)<9){bot.z+=Math.sign(bot.x)*dt*2.4;bot.angVel+=dt*1.4}
+ /* v11.8: sekrup dinding tidak lagi mendorong/memutar robot (animasi pinggir ring mati). */
  /* killsaw lantai */
  KILLSAWS.forEach((h,hi)=>{
   const disc=sawDiscs[hi];
@@ -2242,12 +2308,12 @@ function bodyLift(m,pitch,roll){ /* titik terendah badan terotasi = lantai, tak 
  _liftC.copy(m.center).applyEuler(_liftE);
  return{x:m.center.x-_liftC.x,y:-_liftC.y-min,z:m.center.z-_liftC.z}}
 function syncMesh(bot,dt){
- const m=bot.mesh;m.group.position.set(bot.x,Math.max(0,bot.y),bot.z);m.group.rotation.y=bot.ang;
+ const m=bot.mesh;m.group.position.set(bot.x,Math.max(0,bot.y)+(bot.wedgeLift||0),bot.z);m.group.rotation.y=bot.ang; /* v11.8 +wedgeLift: badan terangkat sodokan bawah */
  let pitch,roll;
  if(bot.y>0||bot.vy>0){pitch=bot.pitch;roll=bot.roll;bot.flipAnim=pitch}
  else{const targetFlip=bot.flipped?Math.PI:0;
   bot.flipAnim=lerp(bot.flipAnim,targetFlip,Math.min(1,dt*6));
-  pitch=bot.flipAnim;roll=0}
+  pitch=bot.flipAnim+(bot.wedgeTiltP||0);roll=(bot.wedgeTiltR||0)} /* v11.8 miring saat terangkat sodokan */
  m.body.rotation.z=pitch;m.body.rotation.x=roll; /* v7: pitch=sumbu Z, roll=sumbu X (dulu tertukar) */
  const lf=bodyLift(m,pitch,roll);
  m.body.position.set(lf.x,lf.y,lf.z);
@@ -2293,6 +2359,19 @@ function weaponSolid(attacker,foe,dt){
     boleh tembus body lawan); yang sudah berputar cepat ditangani
     damage+knockback di tryWeapon. */
  if((kind==="spin"||kind==="saw"||kind==="flail")&&attacker.spin>.38)return;
+ /* v11.8 SODOKAN BAWAH vs SENJATA PUTAR DIAM: segmen cakram/gergaji
+    diam dulu jadi tombak tak terlihat setinggi badan yang menahan
+    jarak pusat ~5,4 (terbukti probe per sub-langkah) — wedge/garpu
+    rendah tidak pernah menyentuh badan lawan, apalagi mengangkatnya
+    di pojok. Senjata putar itu di atas sodokan bawah: bila salah satu
+    robot berdepan wedge/garpu dan menghadap lawannya, segmen senjata
+    putar tidak menghalangi sodokan menyelip ke bawah badan (damage
+    senjata berputar tetap ditangani tryWeapon). */
+ if(kind==="spin"||kind==="saw"||kind==="flail"){
+  const _wf=b=>b.mesh.custom&&(b.mesh.custom.front==="wedge"||b.mesh.custom.front==="forks");
+  const _face=(b,o)=>{const dx=o.x-b.x,dz=o.z-b.z,m=Math.hypot(dx,dz)||1;
+   return (Math.cos(b.ang)*dx-Math.sin(b.ang)*dz)/m>.45};
+  if((_wf(foe)&&_face(foe,attacker))||(_wf(attacker)&&_face(attacker,foe)))return;}
  const hit=weaponContact(attacker,foe);
  if(!hit||hit.depth<=0)return;
  let nx=-hit.nx,nz=-hit.nz;
@@ -2325,6 +2404,46 @@ function frontSolid(attacker,foe){
   if(rel<0){foe.vx-=nx*rel*.5;foe.vz-=nz*rel*.5;
    attacker.vx+=nx*rel*.18;attacker.vz+=nz*rel*.18;}});
 }
+function wedgeLiftStep(attacker,foe,dt){
+ /* v11.8 SODOKAN BAWAH MENGANGKAT LAWAN (permintaan Nabilla): depan
+    wedge/garpu yang menekan badan lawan — apalagi lawan tertekan di
+    pojok/dinding dan tidak bisa mundur — menyelip ke bawah badannya
+    dan mengangkatnya naik miring. Selama terangkat roda lawan kurang
+    menyentuh lantai: grip, belok, dan tenaga dorongnya melemah
+    (di updateBot), dan penyerang bisa terus menekan masuk.
+    Dulu wedge/fork hanya tembok padat: lawan terdorong rata di lantai. */
+ const fr=attacker.mesh.custom&&attacker.mesh.custom.front;
+ if(fr!=="wedge"&&fr!=="forks")return;
+ if(attacker.dead||foe.dead||foe.flipped||attacker.y>.05||foe.y>.05)return;
+ const loc=worldToLocal(attacker,foe.x,foe.z); /* pusat lawan di rangka penyerang */
+ const sc=attacker.mesh.scaleF;
+ const fx=Math.cos(attacker.ang),fz=-Math.sin(attacker.ang);
+ /* v11.8 ambang kontak dari geometri nyata kedua kotak tabrakan:
+    depan sodokan penyerang + proyeksi badan lawan ke arah sodokan
+    (+margin .6). Ambang tetap lama 4,15*skala meleset untuk lawan
+    besar/miring dan garpu (ujung prong menahan jarak pusat ~4,7). */
+ const _ah=botHalf(attacker),_fh=botHalf(foe);
+ const _foeProj=_fh.hx*Math.abs(Math.cos(foe.ang)*fx-Math.sin(foe.ang)*fz)
+  +_fh.hz*Math.abs(Math.sin(foe.ang)*fx+Math.cos(foe.ang)*fz)+Math.abs(_fh.ox);
+ if(loc.x<.6*sc||loc.x>_ah.front+_foeProj+.6||Math.abs(loc.z)>_ah.hz+1.0)return; /* lawan harus di depan sodokan dan benar-benar tersentuh */
+ const pushV=attacker.vx*fx+attacker.vz*fz; /* kecepatan menekan ke depan */
+ const foePinned=Math.abs(foe.x)>12.6||Math.abs(foe.z)>12.6; /* tertekan dinding/pojok */
+ if(pushV<.25&&!foePinned)return;
+ if(pushV<.05)return; /* tidak menekan sama sekali */
+ const maxLift=(fr==="wedge"?.58:.44)*sc;
+ const rate=(foePinned?1.5:.85)*clamp(.35+pushV*.28,.35,1.6);
+ const before=foe.wedgeLift||0;
+ foe.wedgeLift=Math.min(maxLift,before+rate*dt);
+ foe._liftTouch=B?B.t:0; /* jam pertandingan, bukan jam dinding: penurunan angkatan ikut langkah fisika */
+ /* miring: sisi badan lawan yang menghadap sodokan terangkat duluan */
+ const dl=worldToLocal(foe,attacker.x,attacker.z);
+ const dm=Math.hypot(dl.x,dl.z)||1;
+ foe.wedgeTiltP+=(clamp(-dl.x/dm,-1,1)*foe.wedgeLift*.85-foe.wedgeTiltP)*Math.min(1,dt*7);
+ foe.wedgeTiltR+=(clamp(dl.z/dm,-1,1)*foe.wedgeLift*.85-foe.wedgeTiltR)*Math.min(1,dt*7);
+ if(before<.3&&foe.wedgeLift>=.3&&B&&clockT-(B._liftBannerT||-9)>7){
+  B._liftBannerT=clockT;
+  banner("🛷 "+foe.name+" TERANGKAT SODOKAN BAWAH "+attacker.name+"!",1300);
+  sfx("scrape",.55)}}
 function collideBots(dt){
  /* v10 SOLVER ANTI-TEMBUS: 3 iterasi per sub-langkah, koreksi posisi
     PENUH (depth + slop 0,015) dibagi massa — dua robot yang saling
@@ -2367,6 +2486,13 @@ function collideBots(dt){
  }
  weaponSolid(P,E,dt);weaponSolid(E,P,dt);
  frontSolid(P,E);frontSolid(E,P);
+ wedgeLiftStep(P,E,dt);wedgeLiftStep(E,P,dt);
+ /* v11.8: angkatan sodokan turun lagi bila tidak ditekan (lawan jatuh
+    kembali ke lantai, miringnya ikut lurus) */
+ [P,E].forEach(b=>{if(b.wedgeLift>0&&(B?B.t:0)-(b._liftTouch==null?-9:b._liftTouch)>.06){ /* _liftTouch=0 di awal laga bukan "kosong" */
+   b.wedgeLift=Math.max(0,b.wedgeLift-dt*1.35);
+   const k=Math.min(1,dt*8);
+   b.wedgeTiltP+=(0-b.wedgeTiltP)*k;b.wedgeTiltR+=(0-b.wedgeTiltR)*k}});
  /* sesudah senjata padat mendorong, pisahkan body sekali lagi */
  if(Math.abs(P.y-E.y)<1.15){const pen2=obbPenetration(P,E);
   if(pen2){const total=P.mass+E.mass,corr=pen2.depth+.015;
@@ -2405,7 +2531,7 @@ function updateBattleStep(dt){
   if(u.h>killsawUp)killsawUp=u.h;
   if(u.h>.6&&Math.random()<dt*7) /* percikan gesekan cakram-lantai */
    burstSparks(u.x+(Math.random()-.5)*1.4,.12,u.z,5,.8);});
- screws.forEach(s=>{s.rotation.y+=dt*7});
+ /* v11.8: sekrup dinding diam, tidak berputar lagi (animasi pinggir ring mati). */
  if(B.count>0){B.count-=dt;
   const n=Math.ceil(B.count-.6);
   if(n>=1&&n<=3&&banner._n!==n){banner._n=n;banner(String(n),750);sfx("buzzer",.45)}
@@ -2943,7 +3069,7 @@ function loop(ts,gen){
  }else{
   if(!frozen){updateBattle(dt);if(P&&E){syncMesh(P,dt);syncMesh(E,dt)}updateParticles(dt);updateCamera(dt)}
  }
- if(ledMat&&ledMat.map)ledMat.map.offset.x=(clockT*.03)%1;
+ /* v11.8: animasi pinggir ring MATI atas permintaan Nabilla — papan LED diam (dulu teks berjalan terus). */
  renderer.render(scene,camera);
  adaptQuality(frameDt,performance.now()-_cost0);
  requestAnimationFrame(t=>loop(t,gen));
