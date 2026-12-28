@@ -138,7 +138,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.19</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.20</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.20</b> — SENJATA LENGKAP SEPERTI BATTLEBOTS ASLI (19 senjata utama + modul api): hasil analisis daftar tipe senjata robot tempur asli (spinner vertikal/horizontal, drum, flipper, hammer, crusher, saw, lifter, grappler, shell, undercutter, hammer-saw, axe, puncher) dibandingkan isi game — 8 tipe asli yang belum ada sekarang dipasang semua dengan mekanik beda-beda, bukan ganti nama: 🦷 UNDERCUTTER (cakram horizontal sangat rendah menyapu roda &amp; kaki lawan, roda lawan rusak ekstra), 🥚 EGGBEATER/BEATER BAR (bar vertikal terbuka di antara drum dan cakram, spin-up cepat), 🐚 SHELL SPINNER (cangkang/ring berputar mengelilingi seluruh bodi 360° — disentuh dari arah mana pun kena, tapi spin-up paling lambat), 🍴 LIFTER GARPU (angkat lawan pelan terkendali lalu jungkirkan, bisa bangun sendiri), 🦀 GRAPPLER PENJEPIT (jepit &amp; tahan lawan 2,6 detik untuk didorong ke bahaya arena, damage kecil), 🪚 HAMMER-SAW (gerinda di ujung lengan atas ala SawBlaze: tahan SENJATA spin-up, lengan menghantam turun menggerus armor atas), 🪓 KAPAK (ayunan overhead menusuk armor atas, tembus sebagian), 👊 PUNCHER (tinju piston cepat beruntun ala Tantrum, knock besar jarak dekat). Semua bisa dipilih di Garasi dan jadi senjata lawan di Free Battle; AI tahu cara memakainya (shell dianggap ancaman 360°, hammer-saw spin-up dulu). Senjata lama tidak berubah.<br><br>
 <b>v11.19</b> — FIX FORCE CLOSE PENCET TOMBOL API + TOMBOL GYRO: laporan Nabilla, pencet API langsung force close. Analisa mendalam: bukan satu penyebab, tapi LONJAKAN BEBAN yang menumpuk persis di pencetan pertama — (1) shader partikel api + sprite asap baru di-compile GPU saat pertama tampil, (2) loop suara api (flame.mp3 1,5MB, preload mati) baru diunduh/di-decode saat itu juga, (3) 110 partikel additive ukuran besar + DUA lampu titik api (tiap robot satu) yang membebani tiap piksel layar walau api mati, (4) robot terbakar menyemburkan ±11 sprite asap besar per detik. Sekarang semua dihangatkan duluan saat hitungan mundur (shader + buffer partikel + asap + audio api di-preload), partikel api 110→72 dan lebih kecil, lampu api jadi SATU bersama, asap bakar dipangkas jadi ±4/detik, dan di mode hemat (battle sebelumnya force close) loop suara api dimatikan total supaya decoder tidak ikut menekan memori. Damage api tidak berubah. TOMBOL GYRO BARU 🧭 di atas joystick: ketuk untuk GYRO ON/OFF (tersimpan, keyboard G). GYRO ON = heading-hold meluruskan oleng/roda rusak + meredam putaran liar + bisa bangun sendiri pakai gyro saat terbalik (tahan SENJATA sampai RPM naik lalu setir); GYRO OFF = robot liar murni skill setir, tidak bisa bangun pakai gyro. Presesi senjata vertikal (gyro dance roda terangkat) tetap fisika senjata, tidak ikut mati.<br><br>
 <b>v11.18</b> — FIX BODY SEMUA HITAM + GYROSCOPE MANUVER: penyebab body hitam ketemu — dulu SATU tekstur dipakai semua panel (atas/samping/depan/belakang) dan tiap hantaman besar menambah noda penyok/gosong gelap PERMANEN tanpa batas, jadi kena spinner belasan kali saja seluruh bodi menghitam walau yang kena cuma satu sisi. Sekarang tiap zona panel punya tekstur sendiri (kena kanan, yang lecet cuma kanan), noda gelap dibatasi anggarannya per zona dan jauh lebih tipis, goresan kebanyakan kilau logam terang, dan warna dasar robot selalu kelihatan sampai akhir battle. GYROSCOPE kini benar-benar bekerja untuk manuver seperti BattleBots asli, dua lapis: (1) gyro heading-hold — robot jalan lurus stabil, belokan mulus, oleng karena roda rusak sebelah dikoreksi otomatis, dan putaran liar habis kena hantaman cepat diredam saat kamu menyetir (gyro ikut melemah bila elektronik rusak, dan mati sendiri saat robot terbalik supaya tidak death-spin); (2) efek giroskopik senjata vertikal — cakram/drum/gerinda tegak yang berputar kencang itu giroskop raksasa: belok tajam saat RPM tinggi membuat bodi miring dan satu roda terangkat ("gyro dance" seperti Minotaur/Copperhead), traksi dan kecepatan belok turun, jadi belok lebar atau turunkan RPM dulu untuk belok sempit. Bar horizontal/gerinda rata sumbunya tegak, jadi tidak kena efek ini dan tetap lincah belok. Bonusnya: robot senjata vertikal yang terbalik bisa bangun sendiri pakai gyro — tahan SENJATA sampai RPM naik lalu setir tajam, bodi akan terguling bangun lebih cepat.<br><br>
 <b>v11.17</b> — SEMBURAN API BUKAN PAJANGAN + BATERAI DI DALAM ROBOT: api kini benar-benar menggigit — semburan dicek sebagai kerucut api yang mengenai bodi lawan (bukan cuma jarak pusat), damage-nya pasti tiap 0,25 detik selama api menyentuh lawan (makin dekat makin sakit, panel ikut meleleh/copot, gosong + asap di titik kena), lawan TERBAKAR lanjut 3,5 detik sesudah lepas dari api, geraknya melambat, dan panas yang meresap merusak elektronik/roda/senjata bila disembur terus. Baterai kini dipastikan DI DALAM bodi semua tipe robot (dulu di bodi rendah/wedge baterai nongol menembus panel atas) di dalam kotak pelindung berstrap di tengah bodi: jauh lebih sulit kena — pukulan biasa tidak lagi menembus ke baterai sebelum armor benar-benar jebol, listrik harpoon dan api tidak lagi langsung menggerus baterai, dan baterai hampir tidak bisa terlempar keluar lagi kecuali crash sangat parah saat armor sudah hancur.<br><br>
@@ -202,7 +203,7 @@ h2{margin:18px 0 8px}
  <div class="panel"><div class="chips" id="sizeRow"></div>
  <label class="fl">⚔️ Ukuran senjata: <span id="wsizeVal"></span></label>
  <input type="range" id="pickWsize" min="75" max="140" step="5"></div>
- <h2 id="sec-weapon">⚔️ Senjata utama (11 pilihan)</h2><div class="optgrid" id="weaponGrid"></div>
+ <h2 id="sec-weapon">⚔️ Senjata utama (19 pilihan)</h2><div class="optgrid" id="weaponGrid"></div>
  <button class="btn" onclick="saveGarage();show('menu')">💾 SIMPAN &amp; KEMBALI</button>
 </section>
 
@@ -233,7 +234,8 @@ h2{margin:18px 0 8px}
 <section class="screen" id="scr-help"><img class="hero" data-asset="kerusakan" data-full="kerusakan"><h1>❓ CARA MAIN</h1>
 <div class="panel" style="line-height:1.75">
 <b>Gerak:</b> analog kiri bisa disentuh di area kiri bawah (base mengikuti jempol) / WASD / panah. Arah analog <b>sinkron dengan kamera</b>: dorong atas = menjauhi kamera, kanan = ke kanan layar, di semua mode kamera.<br>
-<b>SENJATA:</b> tahan untuk spinner/gerinda/rantai cambuk/api utama; ketuk untuk flipper, palu, crusher, tombak.<br>
+<b>SENJATA:</b> tahan untuk spinner (cakram/bar/drum/eggbeater/undercutter/shell/gerinda rata)/gerinda tegak/rantai cambuk/hammer-saw/api utama; ketuk untuk flipper, lifter, grappler, palu, kapak, crusher, tombak, puncher.<br>
+<b>⚔️ 19 senjata seperti BattleBots asli (v11.20):</b> 🦷 undercutter menyapu roda dari bawah, 🥚 eggbeater spin-up cepat, 🐚 shell spinner 360° mengelilingi bodi (spin-up lambat), 🍴 lifter garpu mengangkat-jungkirkan terkendali, 🦀 grappler menjepit &amp; menahan lawan untuk didorong ke bahaya arena, 🪚 hammer-saw menggerus armor atas dari lengan ayun, 🪓 kapak menusuk dari atas, 👊 puncher meninju cepat beruntun. Ditambah modul 🔥 api sebagai senjata kedua.<br>
 <b>⛓️ Rantai Cambuk Baja (BARU v11):</b> tahan SENJATA, bola berduri berputar mengelilingi robot menyapu depan-samping-belakang. Hantamannya melempar lawan menyamping mengikuti arah putaran bola. Lemah bila belum berputar kencang — spin-up dulu sebelum menempel!<br>
 <b>🧠 Musuh berstrategi (v11):</b> lawan tidak lagi cuma mengejar lurus. Mereka memotong arah gerakanmu, menyerang dari sisi roda yang lebih rusak, mengumpan spinner-mu dari luar jangkauan, mendorongmu ke gerinda lantai/dinding/palu pojok, menjaga jarak sesuai senjatanya, mundur spin-up, dan bertahan bila rusak berat. Mode taktiknya tampil di panel lawan (🧠 …). Kesulitan lebih tinggi = reaksi & taktik lebih pintar. Spinner butuh waktu spin-up — jangan tabrak sebelum RPM penuh!<br>
 <b>🛸 Gerinda Rata:</b> cakram berbaring rata sejajar lantai (seperti undercutter), bukan tegak seperti kipas — menyapu kaki &amp; roda lawan menyamping.<br>
@@ -308,8 +310,16 @@ const WEAPONS={
  flatgrinder:{name:"Gerinda Rata",icon:"🛸",kind:"spin",dmg:15,range:2.85,desc:"Cakram berbaring rata sejajar lantai: menyapu roda & kaki lawan menyamping, bukan tegak seperti kipas."},
  electric:{name:"Harpoon Listrik",icon:"⚡",kind:"electric",dmg:8,range:8.6,desc:"Tembakkan harpoon berkabel: tertancap lalu mengalirkan listrik terus. Ketuk SENJATA lagi untuk melepas & menariknya kembali."},
  flail:{name:"Rantai Cambuk Baja",icon:"⛓️",kind:"flail",dmg:14,range:3.6,desc:"BARU: tahan SENJATA — bola berduri berantai berputar mengelilingi robot, menyapu depan/samping/belakang & melempar lawan menyamping. Spin-up dulu!"},
+ undercutter:{name:"Undercutter",icon:"🦷",kind:"spin",dmg:16,range:2.9,desc:"BARU v11.20: cakram horizontal sangat rendah nyaris menyentuh lantai — menyapu roda & kaki lawan dari bawah, roda lawan rusak ekstra. Seperti Bloodsport/Valkyrie asli."},
+ eggbeater:{name:"Eggbeater",icon:"🥚",kind:"spin",dmg:15,range:2.4,desc:"BARU v11.20: beater bar vertikal terbuka, di antara drum dan cakram — spin-up cepat, gigitan besar, melontarkan lawan. Ala Copperhead/Riptide."},
+ shell:{name:"Shell Spinner",icon:"🐚",kind:"spin",dmg:18,range:3.4,desc:"BARU v11.20: cangkang baja berputar mengelilingi SELURUH bodi 360° — lawan menyentuh dari arah mana pun kena. Spin-up paling lambat, jangan ditabrak sebelum RPM penuh. Ala Gigabyte/Captain Shrederator."},
+ lifter:{name:"Lifter Garpu",icon:"🍴",kind:"lifter",dmg:4,range:2.7,desc:"BARU v11.20: garpu pengangkat terkendali ala DUCK!/Whiplash — selipkan ke bawah lawan, angkat, jungkirkan. Damage kecil tapi kontrol penuh + bisa bangun sendiri."},
+ grappler:{name:"Grappler Penjepit",icon:"🦀",kind:"grappler",dmg:6,range:2.6,desc:"BARU v11.20: lengan penjepit ala Complete Control/Big Nipper — jepit & tahan lawan 2,6 detik, lalu dorong ke gerinda lantai/palu pojok. Damage kecil, kontrol total."},
+ hammersaw:{name:"Hammer-Saw",icon:"🪚",kind:"hammersaw",dmg:14,range:2.9,desc:"BARU v11.20: gerinda berputar di ujung lengan atas ala SawBlaze — tahan SENJATA spin-up, lengan menghantam turun menggerus armor atas lawan (paling tipis!)."},
+ axe:{name:"Kapak",icon:"🪓",kind:"axe",dmg:17,range:2.95,desc:"BARU v11.20: kapak overhead ala Shatter! — ayunan cepat menusuk armor atas dan tembus sebagian. Harus tepat sasaran."},
+ puncher:{name:"Puncher",icon:"👊",kind:"puncher",dmg:12,range:2.6,desc:"BARU v11.20: tinju piston ala Tantrum — pukulan lurus cepat beruntun, knock besar jarak dekat. Ketuk SENJATA berulang!"},
  flame:{name:"Penyembur Api",icon:"🔥",kind:"flame",dmg:11,range:6.5,desc:"Semburan api NYATA: damage terus selama api menyentuh lawan (makin dekat makin sakit), panel meleleh, lawan terbakar lanjut + melambat, panas merusak elektronik/roda/senjata."}};
-const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Flipper",hammer:"Palu",crusher:"Crusher",spear:"Tombak",flatgrinder:"Gerinda Rata",electric:"Harpoon Listrik",flail:"Rantai Cambuk",flame:"Api"};
+const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Flipper",hammer:"Palu",crusher:"Crusher",spear:"Tombak",flatgrinder:"Gerinda Rata",electric:"Harpoon Listrik",flail:"Rantai Cambuk",undercutter:"Undercutter",eggbeater:"Eggbeater",shell:"Shell",lifter:"Lifter",grappler:"Grappler",hammersaw:"Hammer-Saw",axe:"Kapak",puncher:"Puncher",flame:"Api"};
 /* fisika tiap senjata: launch = kecepatan lempar ke atas (m/s) pada kekuatan penuh,
    knock = dorongan menyamping. Flipper terkuat ke atas, bar menyamping, palu ke bawah. */
 /* v7: launch diturunkan — dulu flipper 15,2 (robot kecil massa .82 -> vy 18,5 -> ±8 m,
@@ -324,7 +334,10 @@ const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Fl
 const WPHYS={disc:{launch:6.8,knock:6.4},bar:{launch:2.0,knock:12.5},drum:{launch:6.0,knock:6.0},
  saw:{launch:.5,knock:1.9},flipper:{launch:11.2,knock:5.2},hammer:{launch:-3.2,knock:3.8},
  crusher:{launch:0,knock:.5},spear:{launch:1.1,knock:4.8},flatgrinder:{launch:.7,knock:10.5},
- electric:{launch:0,knock:0},flail:{launch:1.3,knock:11.5},flame:{launch:0,knock:0}};
+ electric:{launch:0,knock:0},flail:{launch:1.3,knock:11.5},undercutter:{launch:.4,knock:9.5},
+ eggbeater:{launch:6.2,knock:6.2},shell:{launch:1.0,knock:11.0},lifter:{launch:6.6,knock:2.2},
+ grappler:{launch:0,knock:.4},hammersaw:{launch:-1.5,knock:2.6},axe:{launch:-2.6,knock:3.2},
+ puncher:{launch:1.4,knock:7.2},flame:{launch:0,knock:0}};
 Object.keys(WPHYS).forEach(k=>Object.assign(WEAPONS[k],WPHYS[k]));
 const DIFFS=[{name:"😊 Mudah",dur:.72,skill:-.28,speed:.88,dmg:.65,reward:.6},{name:"😐 Normal",dur:1,skill:0,speed:1,dmg:1,reward:1},{name:"😤 Sulit",dur:1.28,skill:.16,speed:1.07,dmg:1.3,reward:1.6},{name:"👑 Legenda",dur:1.6,skill:.3,speed:1.14,dmg:1.55,reward:2.4}];
 const OPPONENTS=[
@@ -1286,6 +1299,121 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
    const spikeTop=new THREE.Mesh(new THREE.ConeGeometry(.1,.36,7),accMat);
    spikeTop.position.y=.5;ball.add(spikeTop);
    weaponMesh.add(ball);weaponPivot.add(weaponMesh);
+  }else if(weaponKey==="undercutter"){
+   /* v11.20 UNDERCUTTER: cakram horizontal sangat rendah di depan,
+      nyaris menyentuh lantai, menyapu roda lawan dari bawah. */
+   weaponPivot.position.set(1.0,.62,0);weaponMesh=new THREE.Group();
+   const r=.98;
+   const disc=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.08,36),bladeMat);
+   weaponMesh.add(disc);
+   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
+    const t=new THREE.Mesh(new THREE.BoxGeometry(.3,.09,.16),accMat);
+    t.position.set(Math.cos(a)*(r+.04),0,Math.sin(a)*(r+.04));
+    t.rotation.y=-a+.45;weaponMesh.add(t);}
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.26,.34,14),dark);
+   hub.position.y=.18;weaponMesh.add(hub);
+   weaponMesh.position.set(1.05,-.42,0); /* pusat lokal x=2,05 y=0,20: rendah sekali */
+   weaponPivot.add(weaponMesh);
+   const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,.14,.26),dark);
+   arm.position.set(.5,.14,0);arm.rotation.z=-.28;weaponPivot.add(arm);
+   const motor=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.4,14),accMat);
+   motor.position.set(1.05,.22,0);weaponPivot.add(motor);
+  }else if(weaponKey==="eggbeater"){
+   /* v11.20 EGGBEATER: bar vertikal terbuka (dua pelat + gigi) selebar
+      drum tapi berongga — spin-up cepat, gigitan besar. */
+   weaponMesh=new THREE.Group();
+   [-1,1].forEach(sd=>{const plate=new THREE.Mesh(
+     new THREE.BoxGeometry(.34,1.06,.1),bladeMat);
+    plate.position.z=sd*.52;weaponMesh.add(plate);});
+   for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+    const bar2=new THREE.Mesh(new THREE.BoxGeometry(.2,.18,1.14),accMat);
+    bar2.position.set(Math.cos(a)*.5,Math.sin(a)*.5,0);bar2.rotation.z=a;
+    weaponMesh.add(bar2);}
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1.2,14),dark);
+   hub.rotation.x=Math.PI/2;weaponMesh.add(hub);
+   weaponMesh.position.set(.88,.05,0);weaponPivot.add(weaponMesh);
+   const arm=new THREE.Mesh(new THREE.BoxGeometry(1.0,.18,.18),dark);
+   arm.position.set(.3,.02,0);weaponPivot.add(arm);
+   [-1,1].forEach(sd=>{const cheek=new THREE.Mesh(
+     new THREE.BoxGeometry(.66,.52,.08),dark);
+    cheek.position.set(.7,.05,sd*.66);weaponPivot.add(cheek);});
+  }else if(weaponKey==="shell"){
+   /* v11.20 SHELL SPINNER: ring/cangkang baja mengelilingi seluruh
+      bodi, berputar 360 derajat — semua sisi adalah senjata. */
+   weaponPivot.position.set(0,.78,0);weaponMesh=new THREE.Group();
+   const ring=new THREE.Mesh(new THREE.CylinderGeometry(2.02,2.02,.62,40,1,true),
+    new THREE.MeshLambertMaterial({color:cu.weaponColor,side:THREE.DoubleSide,
+     emissive:new THREE.Color(cu.weaponColor).multiplyScalar(.18)}));
+   weaponMesh.add(ring);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(2.02,.09,8,40),accMat);
+   lip.rotation.x=Math.PI/2;lip.position.y=.31;weaponMesh.add(lip);
+   const lip2=lip.clone();lip2.position.y=-.31;weaponMesh.add(lip2);
+   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;
+    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.34,.5,.22),accMat);
+    tooth.position.set(Math.cos(a)*2.1,0,Math.sin(a)*2.1);
+    tooth.rotation.y=-a+.5;weaponMesh.add(tooth);}
+   weaponPivot.add(weaponMesh);
+  }else if(weaponKey==="lifter"){
+   /* v11.20 LIFTER: dua garpu panjang rendah + lengan angkat. */
+   weaponPivot.position.set(1.15,.3,0);weaponMesh=new THREE.Group();
+   [-1,1].forEach(sd=>{
+    const fork=new THREE.Mesh(new THREE.BoxGeometry(1.85,.09,.2),bladeMat);
+    fork.position.set(.92,0,sd*.48);weaponMesh.add(fork);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,8),accMat);
+    tip.rotation.z=-Math.PI/2;tip.position.set(1.98,0,sd*.48);weaponMesh.add(tip);
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.14,.62,.14),dark);
+    post.position.set(.06,.3,sd*.48);weaponMesh.add(post);});
+   const cross=new THREE.Mesh(new THREE.BoxGeometry(.16,.14,1.1),accMat);
+   cross.position.set(.1,.58,0);weaponMesh.add(cross);
+   weaponPivot.add(weaponMesh);
+  }else if(weaponKey==="grappler"){
+   /* v11.20 GRAPPLER: lengan penjepit melengkung dari atas + garpu bawah. */
+   weaponPivot.position.set(.7,1.3,0);weaponMesh=new THREE.Group();
+   const jaw=new THREE.Mesh(new THREE.TorusGeometry(1.25,.15,10,22,Math.PI*.9),bladeMat);
+   jaw.rotation.z=-.35;weaponMesh.add(jaw);
+   [-1,1].forEach(sd=>{const claw=new THREE.Mesh(
+     new THREE.ConeGeometry(.14,.62,8),accMat);
+    claw.position.set(1.22,-.62,sd*.34);claw.rotation.z=Math.PI;weaponMesh.add(claw);
+    const fork=new THREE.Mesh(new THREE.BoxGeometry(1.5,.09,.18),dark);
+    fork.position.set(.75,-1.05,sd*.4);weaponMesh.add(fork);});
+   weaponPivot.add(weaponMesh);
+  }else if(weaponKey==="hammersaw"){
+   /* v11.20 HAMMER-SAW: lengan atas + gerinda berputar di ujungnya. */
+   weaponPivot.position.set(-.3,1.18,0);weaponMesh=new THREE.Group();
+   const arm=new THREE.Mesh(new THREE.BoxGeometry(2.45,.15,.3),bladeMat);
+   arm.position.x=1.12;weaponMesh.add(arm);
+   const sawG=new THREE.Group();sawG.name="hsDisc";sawG.position.set(2.32,-.18,0);
+   const discGeo=new THREE.CylinderGeometry(.55,.55,.1,28);discGeo.rotateX(Math.PI/2);
+   sawG.add(new THREE.Mesh(discGeo,accMat));
+   teeth(sawG,.55,14,bladeMat);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.2,12),dark);
+   hub.rotation.x=Math.PI/2;sawG.add(hub);
+   weaponMesh.add(sawG);
+   weaponMesh.rotation.z=.8;weaponPivot.add(weaponMesh);
+  }else if(weaponKey==="axe"){
+   /* v11.20 KAPAK: lengan ayun + mata kapak melengkung menusuk ke bawah. */
+   weaponPivot.position.set(-.25,1.12,0);weaponMesh=new THREE.Group();
+   const arm=new THREE.Mesh(new THREE.BoxGeometry(2.5,.13,.18),bladeMat);
+   arm.position.x=1.15;weaponMesh.add(arm);
+   const blade=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.12,20,1,false,0,Math.PI),accMat);
+   blade.rotation.x=Math.PI/2;blade.rotation.z=Math.PI;
+   blade.position.set(2.35,-.32,0);weaponMesh.add(blade);
+   const spike=new THREE.Mesh(new THREE.ConeGeometry(.11,.55,8),accMat);
+   spike.position.set(2.35,-.62,0);spike.rotation.z=Math.PI;weaponMesh.add(spike);
+   weaponMesh.rotation.z=.85;weaponPivot.add(weaponMesh);
+  }else if(weaponKey==="puncher"){
+   /* v11.20 PUNCHER: rumah piston + tinju baja di depan. */
+   weaponPivot.position.set(1.05,.72,0);weaponMesh=new THREE.Group();
+   const housing=new THREE.Mesh(new THREE.BoxGeometry(.95,.62,.72),dark);
+   housing.position.x=.1;weaponMesh.add(housing);
+   const rod=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.8,10),bladeMat);
+   rod.rotation.z=Math.PI/2;rod.position.x=.85;weaponMesh.add(rod);
+   const fist=new THREE.Mesh(new THREE.BoxGeometry(.5,.58,.66),accMat);
+   fist.position.x=1.35;weaponMesh.add(fist);
+   [-1,1].forEach(sd=>{const knuckle=new THREE.Mesh(
+     new THREE.BoxGeometry(.22,.18,.18),bladeMat);
+    knuckle.position.set(1.62,sd*.16,sd*.18);weaponMesh.add(knuckle);});
+   weaponPivot.add(weaponMesh);
   }
  if(weaponMesh)weaponMesh.scale.setScalar(cu.weaponSize);
  let flameNozzle=null;
@@ -1304,9 +1432,10 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  /* bounding untuk anti-tenggelam: pusat massa + setengah ukuran badan */
  const topY=CY+H/2+.55;
  const reach={disc:2.85,bar:.6,drum:2.55,saw:2.6,flipper:2.9,hammer:2.7,
-  crusher:2.3,spear:3.9,flatgrinder:3.15,electric:2.7,flail:2.45,flame:1.6}[weaponKey]||1.8;
+  crusher:2.3,spear:3.9,flatgrinder:3.15,electric:2.7,flail:2.45,undercutter:3.05,eggbeater:2.55,
+  shell:2.15,lifter:3.2,grappler:2.5,hammersaw:2.85,axe:2.7,puncher:2.75,flame:1.6}[weaponKey]||1.8;
  const hx=Math.min(2.0,Math.max(frontReach,reach*cu.weaponSize*.82)-.15);
- const hz=Math.min(1.9,Math.max(W/2+.28,weaponKey==="bar"?1.72*cu.weaponSize:0));
+ const hz=Math.min(2.15,Math.max(W/2+.28,weaponKey==="bar"?1.72*cu.weaponSize:weaponKey==="shell"?2.12*cu.weaponSize:0));
  return{group:g,body,wheels,weaponMesh,weaponPivot,flameNozzle,eye,bodyTex,zoneTex,allTex:Object.values(zoneTex),interiorParts,fanBlades,ledStrip,
   chassis,plates,battPack,antTip,custom:cu,scaleF,
   dims:{L,H,W,CY,frontReach,reach},
@@ -1483,6 +1612,14 @@ function weaponShape(bot){
   case "electric":return seg(1.5,0,2.75*ws,0,.22,.95);
   case "flail":{const a=bot.weaponAngle||0;
    return seg(0,0,Math.cos(a)*1.95*ws,-Math.sin(a)*1.95*ws,.34*ws,1.38)}
+  case "undercutter":return cir(2.05,0,1.06*ws,.22);
+  case "eggbeater":return seg(2.03+.5*ws,-.58*ws,2.03+.5*ws,.58*ws,.17,.77);
+  case "shell":return cir(0,0,2.12*ws,.78);
+  case "lifter":return seg(1.2,0,3.1*ws,0,.34,.3);
+  case "grappler":return seg(.85,0,2.05*ws,0,.3,.7);
+  case "hammersaw":return cir(2.0,0,.62*ws,.5);
+  case "axe":return cir(1.95,0,.55*ws,.45);
+  case "puncher":return seg(1.6,0,2.85*ws,0,.34,.72);
   case "flame":return seg(1.6,0,6.2,0,.75,.95);
   default:return cir(1.8,0,.5,.8)}}
 function weaponContact(bot,foe){
@@ -2040,6 +2177,20 @@ function tryWeapon(bot,foe,pressed){
    releaseElectric(bot,"manual");
   else fireElectric(bot,foe);
   return}
+ if(w.kind==="hammersaw"){
+  /* v11.20 HAMMER-SAW: tahan SENJATA spin-up gerinda; bila lengan
+     menyentuh lawan dan cooldown siap, lengan menghantam turun dan
+     gerinda menggerus armor ATAS. RPM terkuras tiap hantaman. */
+  if(bot.spin<=.3||bot.weaponCd>0||foe.y>.5||bot.y>.5)return;
+  const hit=weaponContact(bot,foe);if(!hit)return;
+  bot.weaponCd=1.05;bot.animT=1;
+  const wcond=.35+.65*weaponR(bot);
+  damage(foe,w.dmg*bot.weaponMul*wcond*bot.spin,bot,
+   {top:true,launch:w.launch,knock:w.knock,sparks:44,power:1.35,
+    x:hit.x,z:hit.z,zone:"atas",contactLocal:hit.local});
+  sfx("saw",.9);sfxClank(.7);
+  bot.spin=clamp(bot.spin-.38,0,1);
+  return}
  if(bot.weaponCd>0)return;
  const dx=foe.x-bot.x,dz=foe.z-bot.z,dist=Math.hypot(dx,dz);
  if(w.kind==="flail"){
@@ -2081,10 +2232,11 @@ function tryWeapon(bot,foe,pressed){
      cambuk (1,38), bukan dengan gerinda rata (0,48) yang menyapu di bawahnya */
   const clash=(_fk==="spin"||_fk==="saw"||_fk==="flail")&&foe.spin>.38&&
    !foe.dead&&Math.abs(weaponShape(foe).y-hit.shape.y)<.6&&!!weaponContact(foe,bot);
-  bot.hitCd=clash?.68:w.kind==="saw"?.38:(bot.weapon==="bar"||bot.weapon==="flatgrinder")?.58:.5;
+  bot.hitCd=clash?.68:w.kind==="saw"?.38:(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="shell"||bot.weapon==="undercutter")?.58:.5;
   const wcond=.35+.65*weaponR(bot);
   const base=w.dmg*bot.weaponMul*wcond*bot.spin*(w.kind==="saw"?.42:1)*(clash?.35:1);
-  damage(foe,base,bot,{knock:w.knock*bot.spin*wcond*(clash?.45:1),
+  damage(foe,base,bot,{comp:bot.weapon==="undercutter"?(hit.local&&hit.local.z>0?"driveR":"driveL"):undefined,
+   knock:w.knock*bot.spin*wcond*(clash?.45:1),
    launch:w.launch*bot.spin*wcond*(clash?.4:1),
    sparks:clash?26:w.kind==="saw"?36:46,power:clash?1.15:1.5,x:hit.x,z:hit.z,
    zone:contactZone(foe,hit,false),contactLocal:hit.local});
@@ -2094,19 +2246,24 @@ function tryWeapon(bot,foe,pressed){
      tidak langsung kontak lagi di sub-langkah berikutnya */
   const px=foe.x-bot.x,pz=foe.z-bot.z,pm=Math.hypot(px,pz)||1;
   foe.x+=px/pm*.3;foe.z+=pz/pm*.3;bot.x-=px/pm*.16;bot.z-=pz/pm*.16;
-  bot.spin=clamp(bot.spin-(bot.weapon==="bar"?.34:bot.weapon==="flatgrinder"?.26:.22)-(clash?.1:0),0,1);
-  if(bot.weapon==="bar"||bot.weapon==="flatgrinder"){
+  if(bot.weapon==="undercutter"&&!clash)
+   hurtComponent(foe,hit.local&&hit.local.z>0?"driveR":"driveL",
+    2.4*bot.spin*wcond,bot); /* v11.20 undercutter menggerus roda dari bawah */
+  bot.spin=clamp(bot.spin-(bot.weapon==="bar"?.34:bot.weapon==="shell"?.3:bot.weapon==="flatgrinder"||bot.weapon==="undercutter"?.26:.22)-(clash?.1:0),0,1);
+  if(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="undercutter"){
    /* v11.11 recoil nyata: penyerang ikut meluncur mundur sebentar */
    bot.vx-=Math.cos(bot.ang)*2.1;bot.vz+=Math.sin(bot.ang)*2.1;
    bot.knockT=Math.max(bot.knockT||0,.3)}
-  if(bot.weapon==="disc"||bot.weapon==="drum")bot.vy=Math.max(bot.vy,.9*bot.spin);
+  if(bot.weapon==="disc"||bot.weapon==="drum"||bot.weapon==="eggbeater")bot.vy=Math.max(bot.vy,.9*bot.spin);
   return}
  /* senjata sekali pukul: animasi jalan, damage hanya bila bentuk
     senjata benar-benar menyentuh OBB lawan (bukan jarak pusat). */
  bot.weaponCd=bot.weapon==="flipper"?.85:bot.weapon==="hammer"?1.15:
-  bot.weapon==="crusher"?1.5:.95;
+  bot.weapon==="crusher"?1.5:bot.weapon==="lifter"?1.6:
+  bot.weapon==="grappler"?2.2:bot.weapon==="axe"?1.0:
+  bot.weapon==="puncher"?.55:.95;
  bot.animT=1;
- if(bot.weapon==="hammer"){ /* v11.10: JANGAN cek kena sekarang — kepala
+ if(bot.weapon==="hammer"||bot.weapon==="axe"){ /* v11.10: JANGAN cek kena sekarang — kepala
    visual baru mendarat ±0,19 dtk lagi; hammerStep mengecek menyapu
    mengikuti busur kepala selama ayunan turun. Dulu cek sekejap di sini
    = palu terasa "gak kena mulu" karena lawan keburu bergeser dari
@@ -2128,11 +2285,21 @@ function tryWeapon(bot,foe,pressed){
  else if(bot.weapon==="hammer"){damage(foe,wp,bot,Object.assign(opts,
    {top:true,launch:w.launch,knock:w.knock,sparks:64,power:1.7}));
   sfx("hammer",1);sfxClank(1);puffSmoke(foe.x,.6,foe.z,false,false)}
- else if(bot.weapon==="crusher"){foe.grabT=1.5;
+ else if(bot.weapon==="crusher"){foe.grabT=1.5;foe.grabDmg=3.4;
   damage(foe,wp,bot,Object.assign(opts,{top:true,sparks:40}));
   sfx("crusher",.95);banner("🦷 RAHANG MENJEPIT!",1100)}
  else if(bot.weapon==="spear"){damage(foe,wp,bot,Object.assign(opts,
    {pierce:true,launch:w.launch,knock:w.knock,sparks:48}));}
+ else if(bot.weapon==="lifter"){foe.grabT=Math.max(foe.grabT,.7);foe.grabDmg=0;
+  damage(foe,wp,bot,Object.assign(opts,
+   {flip:true,launch:w.launch*wcond,knock:w.knock,sparks:22}));
+  sfx("flip",.7);banner("🍴 LAWAN DIANGKAT LIFTER!",1000)}
+ else if(bot.weapon==="grappler"){foe.grabT=2.6;foe.grabDmg=1.1;
+  damage(foe,wp,bot,Object.assign(opts,{top:true,sparks:26}));
+  sfx("crusher",.8);banner("🦀 LAWAN TERJEPIT GRAPPLER!",1200)}
+ else if(bot.weapon==="puncher"){damage(foe,wp,bot,Object.assign(opts,
+   {pierce:true,launch:w.launch,knock:w.knock,sparks:36,power:1.4}));
+  sfx("thud",.9);sfxClank(.8)}
 }
 function hammerStep(bot,foe,dt){
  /* v11.10 PALU MENYAPU VISUAL: posisi kepala dihitung dari rotasi animasi
@@ -2140,7 +2307,7 @@ function hammerStep(bot,foe,dt){
     lalu segmen posisi kepala sebelumnya->sekarang dicek ke OBB lawan
     selama ayunan TURUN (animT>=.38) dan kepala sudah serendah atap lawan.
     Satu ayunan maks satu hantaman. */
- if(bot.weapon!=="hammer"||bot.hammerWin<=0)return;
+ if((bot.weapon!=="hammer"&&bot.weapon!=="axe")||bot.hammerWin<=0)return;
  bot.hammerWin-=dt;
  if(bot.dead||bot.flipped||bot.hammerHit){bot.hammerWin=0;return}
  const sc=bot.mesh.scaleF,ws=bot.mesh.custom.weaponSize;
@@ -2155,9 +2322,10 @@ function hammerStep(bot,foe,dt){
  const hit=segmentVsBot(foe,prev.x,prev.z,head.x,head.z,.5*ws*sc);
  if(!hit){if(bot.hammerWin<=0)sfx("thud1",.3);return}
  bot.hammerHit=true;bot.hammerWin=0;
- const w=WEAPONS.hammer,wcond=.35+.65*weaponR(bot),wp=w.dmg*bot.weaponMul*wcond;
+ const w=WEAPONS[bot.weapon],wcond=.35+.65*weaponR(bot),wp=w.dmg*bot.weaponMul*wcond;
  damage(foe,wp,bot,{x:hit.x,z:hit.z,zone:"atas",contactLocal:hit.local,
-  top:true,launch:w.launch,knock:w.knock,sparks:64,power:1.7});
+  top:true,pierce:bot.weapon==="axe",launch:w.launch,knock:w.knock,
+  sparks:bot.weapon==="axe"?48:64,power:1.7});
  sfx("hammer",1);sfxClank(1);puffSmoke(foe.x,.6,foe.z,false,false);
 }
 function flameTick(bot,foe,dt){
@@ -2228,8 +2396,8 @@ function aiControl(bot,foe,dt){
  const foeFacingMe=foeFx*(-ux)+foeFz*(-uz);   /* 1 = lawan menghadap saya */
  const myKind=WEAPONS[bot.weapon].kind,foeKind=WEAPONS[foe.weapon].kind;
  const foeSpinThreat=(foeKind==="spin"||foeKind==="saw"||foeKind==="flail")&&foe.spin>.62;
- const foe360=foe.weapon==="bar"||foe.weapon==="flatgrinder"||foe.weapon==="flail"; /* v11.15: menyapu semua arah, arah hadap tidak relevan */
- const mySpinWeapon=myKind==="spin"||myKind==="saw"||myKind==="flail";
+ const foe360=foe.weapon==="bar"||foe.weapon==="flatgrinder"||foe.weapon==="flail"||foe.weapon==="shell"; /* v11.15: menyapu semua arah, arah hadap tidak relevan */
+ const mySpinWeapon=myKind==="spin"||myKind==="saw"||myKind==="flail"||myKind==="hammersaw";
  /* deteksi nyangkut: gas terus tapi badan tidak berpindah */
  bot.aiStuckT+=dt;
  if(bot.aiStuckT>.9){
@@ -2312,6 +2480,9 @@ function aiControl(bot,foe,dt){
     mode="sodok";tx=foe.x+hx/hm*2.2;tz=foe.z+hzz/hm*2.2;mag=1}
    else if(aligned>.3){mode="dorong";tx=foe.x+hx/hm*3;tz=foe.z+hzz/hm*3;mag=1}
    else{mode="kepung";tx=foe.x-hx/hm*3.4;tz=foe.z-hzz/hm*3.4;mag=.95}}
+  else if(bot.weapon==="shell"&&bot.spin>.55&&dist<6.5){
+   mode="orbit";                               /* shell 360: tempel & putari */
+   tx=foe.x+px*bot.aiDir*2.6-ux*.4;tz=foe.z+pz*bot.aiDir*2.6-uz*.4;mag=.92}
   else if(bot.weapon==="flail"&&dist<5.2&&!foeSpinThreat){
    mode="orbit";                               /* cambuk: putari lawan */
    tx=foe.x+px*bot.aiDir*2.9-ux*.6;tz=foe.z+pz*bot.aiDir*2.9-uz*.6;mag=.9}
@@ -2434,7 +2605,7 @@ function syncGyroBtn(){const b=$("gyroBtn");if(!b)return;
 function toggleGyro(){input.gyro=!input.gyro;save.gyroOn=input.gyro;persist();syncGyroBtn();
  banner(input.gyro?"🧭 GYRO AKTIF — robot stabil":"🧭 GYRO MATI — setir liar murni",1300);
  if(navigator.vibrate)navigator.vibrate(12)}
-const GYRO_VERT={disc:1,drum:.85,saw:.55}; /* bobot presesi per senjata vertikal */
+const GYRO_VERT={disc:1,drum:.85,saw:.55,eggbeater:.7,hammersaw:.35}; /* bobot presesi per senjata vertikal */
 function updateBot(bot,foe,ctrl,dt){
  if(bot.dead){bot.vx*=Math.pow(.12,dt);bot.vz*=Math.pow(.12,dt);bot.flaming=false;bot.weaponOn=false}
  else{
@@ -2442,7 +2613,7 @@ function updateBot(bot,foe,ctrl,dt){
   if(bot.glitchT>0){bot.glitchT-=dt;mx*=-.8;mz*=-.8;if(Math.random()<dt*14)burstSparks(bot.x,1.5,bot.z,4,.6)}
   if(bot.grabT>0&&Math.hypot(foe.x-bot.x,foe.z-bot.z)>3.4)bot.grabT=0;
   if(bot.grabT>0){bot.grabT-=dt;mx*=.12;mz*=.12;
-   hurtComponent(bot,"armor",3.4*dt,foe);
+   hurtComponent(bot,"armor",(bot.grabDmg==null?3.4:bot.grabDmg)*dt,foe); /* v11.20 crusher 3,4 / grappler 1,1 / lifter 0 */
    if(Math.random()<dt*10){burstSparks(bot.x,.9,bot.z,8,1);
     scratchBody((bot.mesh.zoneTex&&bot.mesh.zoneTex.atas)||bot.mesh.bodyTex,2,1.2,false);}} /* v11.18 jepitan crusher menggores panel atas saja */
   const mag=ctrl.mag;
@@ -2511,15 +2682,15 @@ function updateBot(bot,foe,ctrl,dt){
   }
   bot.weaponOn=!!ctrl.weapon&&(!bot.flipped||!!GYRO_VERT[bot.weapon]); /* v11.18 terbalik: senjata vertikal tetap bisa spin-up untuk gyro self-right (tryWeapon tetap terkunci saat terbalik) */
   const kind=WEAPONS[bot.weapon].kind;
-  if(kind==="spin"||kind==="saw"||kind==="flail"){
-   const up=(bot.weapon==="bar"?.34:bot.weapon==="drum"?.85:bot.weapon==="flail"?.5:.6)*powerOf(bot)*(.3+.7*weaponR(bot));
+  if(kind==="spin"||kind==="saw"||kind==="flail"||kind==="hammersaw"){
+   const up=(bot.weapon==="bar"?.34:bot.weapon==="shell"?.26:bot.weapon==="drum"?.85:bot.weapon==="eggbeater"?.78:bot.weapon==="undercutter"?.5:bot.weapon==="flail"?.5:bot.weapon==="hammersaw"?.68:.6)*powerOf(bot)*(.3+.7*weaponR(bot));
    const spinCap=weaponR(bot)<=0?0:.3+.7*weaponR(bot);
    bot.spin=clamp(bot.spin+(bot.weaponOn?up*dt:-.42*dt),0,spinCap);
   }else bot.spin=clamp(bot.spin-dt*2,0,1);
   bot.weaponCd=Math.max(0,bot.weaponCd-dt);bot.hitCd=Math.max(0,bot.hitCd-dt);
   bot.animT=Math.max(0,bot.animT-dt*2.6);
   if(kind==="spin"||kind==="saw"||kind==="flail")bot.weaponAngle=(bot.weaponAngle||0)+
-   bot.spin*(bot.weapon==="bar"?34:bot.weapon==="flatgrinder"?38:bot.weapon==="flail"?9.5:42)*dt;
+   bot.spin*(bot.weapon==="bar"?34:bot.weapon==="shell"?25:bot.weapon==="flatgrinder"||bot.weapon==="undercutter"?38:bot.weapon==="flail"?9.5:42)*dt;
   const pressed=!!ctrl.weapon&&!bot.weaponPrev;
   bot.weaponPrev=!!ctrl.weapon;
   if(ctrl.weapon)tryWeapon(bot,foe,pressed);
@@ -2613,7 +2784,7 @@ function updateBot(bot,foe,ctrl,dt){
  if(bot.flipped&&!bot.dead&&bot.y<=0){
   bot.flipCountT+=dt;
   const _gyroRight=!!GYRO_VERT[bot.weapon]&&bot.spin>.5&&weaponR(bot)>.08&&(!bot.isPlayer||input.gyro); /* v11.19 bangun gyro hanya bila tombol GYRO ON */ /* v11.18 gyro dance bangun sendiri ala Minotaur */
-  const canSelfRight=(["flipper","hammer","crusher"].includes(bot.weapon)&&weaponR(bot)>.08&&powerOf(bot)>.3)
+  const canSelfRight=(["flipper","hammer","crusher","lifter","grappler","axe","hammersaw"].includes(bot.weapon)&&weaponR(bot)>.08&&powerOf(bot)>.3)
    ||_gyroRight||Math.random()<dt*.12*powerOf(bot);
   if(canSelfRight&&bot.flipCountT>( _gyroRight?.45:1.1)){bot.flipped=false;bot.flipCountT=0;bot.vy=4.4;
    bot.pitch=Math.PI;bot.pitchVel=-8.2;bot.roll=0;bot.rollVel=0;
@@ -2693,12 +2864,16 @@ function syncMesh(bot,dt){
   w.scale.set(1,r<.2?.82:1,1);});
  const kind=WEAPONS[bot.weapon].kind;
  if(m.weaponMesh){
-   if(bot.weapon==="bar"||bot.weapon==="flail")m.weaponMesh.rotation.y=bot.weaponAngle||0;
-  else if(bot.weapon==="flatgrinder")m.weaponMesh.rotation.y=-(bot.weaponAngle||0);
+   if(bot.weapon==="bar"||bot.weapon==="flail"||bot.weapon==="shell")m.weaponMesh.rotation.y=bot.weaponAngle||0;
+  else if(bot.weapon==="flatgrinder"||bot.weapon==="undercutter")m.weaponMesh.rotation.y=-(bot.weaponAngle||0);
   else if(kind==="spin"||kind==="saw")m.weaponMesh.rotation.z+=bot.spin*42*dt;
   else if(bot.weapon==="flipper")m.weaponMesh.rotation.z=Math.sin(clamp(bot.animT,0,1)*Math.PI)*1.25;
-  else if(bot.weapon==="hammer")m.weaponMesh.rotation.z=.85-Math.sin(clamp(bot.animT,0,1)*Math.PI)*1.85;
-  else if(bot.weapon==="crusher")m.weaponMesh.rotation.z=-Math.sin(clamp(bot.animT,0,1)*Math.PI)*.5;
+  else if(bot.weapon==="lifter")m.weaponMesh.rotation.z=Math.sin(clamp(bot.animT,0,1)*Math.PI)*.95;
+  else if(bot.weapon==="hammer"||bot.weapon==="axe")m.weaponMesh.rotation.z=.85-Math.sin(clamp(bot.animT,0,1)*Math.PI)*1.85;
+  else if(bot.weapon==="hammersaw"){m.weaponMesh.rotation.z=.8-Math.sin(clamp(bot.animT,0,1)*Math.PI)*1.55;
+   const hs=m.weaponMesh.getObjectByName("hsDisc");if(hs)hs.rotation.z+=bot.spin*46*dt}
+  else if(bot.weapon==="crusher"||bot.weapon==="grappler")m.weaponMesh.rotation.z=-Math.sin(clamp(bot.animT,0,1)*Math.PI)*.5;
+  else if(bot.weapon==="puncher")m.weaponMesh.position.x=Math.sin(clamp(bot.animT,0,1)*Math.PI)*.72;
   else if(bot.weapon==="spear")m.weaponMesh.position.x=clamp(Math.min(
    Math.sin(clamp(bot.animT,0,1)*Math.PI)*.85,
    (bot.spearStop||99)-3.95),-2.3,.85); /* ujung berhenti/mundur di permukaan lawan, tidak tembus */
@@ -2722,12 +2897,12 @@ function weaponSolid(attacker,foe,dt){
     dibatasi per detik, hanya senjata fisik padat (api TIDAK padat),
     spinner yang berputar cepat ditangani damage/knock, bukan tembok. */
  if(attacker.dead||Math.abs(attacker.y-foe.y)>1.1)return;
- if(attacker.weapon==="flame"||attacker.weapon==="spear"||attacker.weapon==="electric"||attacker.weapon==="hammer")return; /* v11.10 palu di atas kepala bukan tembok: dulu lingkaran statisnya mendorong lawan menjauh terus dari zona pukul, jadi ayunan makin sering meleset */
+ if(attacker.weapon==="flame"||attacker.weapon==="spear"||attacker.weapon==="electric"||attacker.weapon==="hammer"||attacker.weapon==="axe"||attacker.weapon==="hammersaw")return; /* v11.10 palu di atas kepala bukan tembok: dulu lingkaran statisnya mendorong lawan menjauh terus dari zona pukul, jadi ayunan makin sering meleset */
  const kind=WEAPONS[attacker.weapon].kind;
  /* v10: senjata putar yang BELUM spin-up itu padat (cakram diam tidak
     boleh tembus body lawan); yang sudah berputar cepat ditangani
     damage+knockback di tryWeapon. */
- if((kind==="spin"||kind==="saw"||kind==="flail")&&attacker.spin>.38)return;
+ if((kind==="spin"||kind==="saw"||kind==="flail"||kind==="hammersaw")&&attacker.spin>.38)return;
  /* v11.8 SODOKAN BAWAH vs SENJATA PUTAR DIAM: segmen cakram/gergaji
     diam dulu jadi tombak tak terlihat setinggi badan yang menahan
     jarak pusat ~5,4 (terbukti probe per sub-langkah) — wedge/garpu
@@ -2737,6 +2912,7 @@ function weaponSolid(attacker,foe,dt){
     putar tidak menghalangi sodokan menyelip ke bawah badan (damage
     senjata berputar tetap ditangani tryWeapon). */
  if(kind==="spin"||kind==="saw"||kind==="flail"){
+  if(attacker.weapon==="shell")return; /* v11.20 ring shell: kontak = damage/knock, bukan tembok */
   const _wf=b=>b.mesh.custom&&(b.mesh.custom.front==="wedge"||b.mesh.custom.front==="forks");
   const _face=(b,o)=>{const dx=o.x-b.x,dz=o.z-b.z,m=Math.hypot(dx,dz)||1;
    return (Math.cos(b.ang)*dx-Math.sin(b.ang)*dz)/m>.45};
@@ -3080,7 +3256,7 @@ function updateHUD(){
   $("timer").textContent=mm+":"+String(ss).padStart(2,"0");}
  else $("timer").textContent="∞";
  const mini=b=>{const w=WEAPONS[b.weapon];
-  const l1=w.icon+" "+SHORT[b.weapon]+(w.kind==="spin"||w.kind==="saw"||w.kind==="flail"?" • RPM "+Math.round(b.spin*100)+"%":"");
+  const l1=w.icon+" "+SHORT[b.weapon]+(w.kind==="spin"||w.kind==="saw"||w.kind==="flail"||w.kind==="hammersaw"?" • RPM "+Math.round(b.spin*100)+"%":"");
   const bits=[];
   if(b.cfg.flame||b.weapon==="flame")bits.push("🔥 "+Math.round(b.fuel/b.maxFuel*100)+"%"+(b.overheated?" PANAS!":""));
   if(b.burnT>0)bits.push("🔥 TERBAKAR "+Math.round(b.battHeat)+"%"); /* v11.17 panas meresap kelihatan di HUD */
@@ -3224,8 +3400,11 @@ function buildGarage(){
   b.className="chip";b.textContent=SIZE_F[k].label;b._selFn=()=>save.custom.size===k;
   b.onclick=()=>applyCustom(()=>save.custom.size=k,"📏 "+SIZE_F[k].label);
   $("sizeRow").appendChild(b)});
+ const WPN_IMG={undercutter:"wpn-flatgrinder",eggbeater:"wpn-drum",shell:"wpn-bar",
+  lifter:"wpn-flipper",grappler:"wpn-crusher",hammersaw:"wpn-saw",axe:"wpn-hammer",
+  puncher:"wpn-spear"};
  Object.keys(WEAPONS).forEach(k=>{if(k==="flame")return;const w=WEAPONS[k];
-  optCard($("weaponGrid"),"wpn-"+k,w.icon+" "+w.name,w.desc+" Damage "+w.dmg,
+  optCard($("weaponGrid"),WPN_IMG[k]||"wpn-"+k,w.icon+" "+w.name,w.desc+" Damage "+w.dmg,
    ()=>save.weapon===k,()=>{save.weapon=k;persist();updateGarageSel();
     schedulePreview();toast(w.icon+" "+w.name+" terpasang")})});
  const bindPick=(id,get,set)=>{$(id).addEventListener("input",e=>{
