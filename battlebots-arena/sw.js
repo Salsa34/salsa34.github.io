@@ -1,4 +1,4 @@
-// BattleBots v11.3 PWA: cache STABIL (nama tidak ganti tiap update) — aset lama
+// BattleBots v11.13 PWA: cache STABIL (nama tidak ganti tiap update) — aset lama
 // tetap dipakai, hanya file baru yang diunduh. Update INKREMENTAL anti force-close.
 // - index.html: network-first (versi baru langsung kepakai, fallback cache offline)
 // - aset lain: cache-first, boleh dari cache versi lama lalu disalin ke cache
@@ -28,7 +28,9 @@ self.addEventListener("fetch", e => {
     if (old) { cache.put(e.request, old.clone()); return old; }
     try {
       const res = await fetch(e.request);
-      if (res.ok) cache.put(e.request, res.clone());
+      /* v11.13: fetch precache dari halaman sudah cache.put sendiri di sana;
+         jangan menulis dobel (beban storage+memori saat muat awal). */
+      if (res.ok && !e.request.headers.get("x-bb-precache")) cache.put(e.request, res.clone());
       return res;
     } catch (err) {
       throw err;
