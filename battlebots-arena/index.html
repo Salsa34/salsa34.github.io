@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.14 — Fix Force Close Sesudah KO Sebelum Hasil</title>
+<title>BattleBots Arena 3D v11.15 — Fix Lag Bar vs BARON BAR, Semua Robot</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -133,7 +133,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.14</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.15</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -146,6 +146,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.15</b> — FIX lag &amp; force close Bar Horizontal vs BARON BAR, berlaku untuk SEMUA robot: bar menyapu 360° dengan damage &amp; knock terbesar, dan BARON BAR juga memakai bar — dulu dua bar itu saling menghantam badan penuh bergantian tanpa henti, tiap hantaman meledakkan percikan besar + suara clank berlapis + goresan + panel penyok, lalu robot terlempar menabrak dinding dan kena damage lagi. Selama nempel beban itu bertumpuk terus sampai HP lag lalu force close. Sekarang ada adu senjata sungguhan: spinner melawan spinner yang sama-sama berputar kencang = senjata beradu (kedua RPM terkuras, damage badan jauh lebih kecil), percikan &amp; suara hantaman beruntun dibatasi anggaran global, robot terpisah lebih jauh sesudah hantaman spinner, dan kualitas grafis turun bertahap (partikel dulu) sebelum lag jadi parah.<br><br>
 <b>v11.14</b> — FIX force close sesudah hitungan KO sampai 0, sebelum halaman hasil: dulu di jeda 2,8 detik menuju hasil, unduhan offline yang jeda selama battle langsung lanjut (fetch + simpan cache bertubi-tubi) bersamaan render 3D penuh 30fps, confetti, asap baterai copot, dan decode gambar hasil — tumpukan beban itu membunuh aplikasi tepat sebelum hasil tampil. Sekarang unduhan offline tetap jeda sampai kamu keluar dari layar hasil, render jeda perayaan diturunkan 15fps, gambar hasil sudah di-decode sejak hitungan KO mulai, tombol/joystick HUD disembunyikan selama perayaan, asap+percik baterai copot berhenti, dan musik tidak mulai streaming di layar hasil.<br><br>
 <b>v11.13</b> — FIX berat &amp; force close sejak pertama main: dulu begitu halaman dibuka, game mengunduh 235 file (148,5 MB: foto ultra, sinematik, galeri, poster, musik) di latar belakang untuk mode offline — HP panas &amp; memori penuh sebelum sempat bertarung. Sekarang yang disiapkan otomatis hanya file inti ±5 MB, itu pun ditunda sampai menu santai dan jeda selama battle; gambar ultra/galeri/sinematik/musik baru dimuat saat kamu membukanya lalu tersimpan sendiri untuk offline. Tekstur lantai &amp; metal versi kecil, musik mulai belakangan, resolusi menu tidak lagi naik-turun.<br><br>
 <b>v11.12</b> — FIX force close pas hitungan KO 10 detik + physics lebih bagus: selama hitungan KO senjata/api kedua robot mati dan bahaya arena berhenti menyerang (dulu robot yang sudah down tetap digerus bar/api/palu arena/gerinda 10 detik penuh = beban puncak sampai HP force close), angka KO tidak lagi blur berat, gambar hasil tidak lagi foto 2560px. Robot lumpuh total yang digerus kini tetap mulai dihitung KO dan pukulan tidak membatalkan hitungan, tapi robot rusak yang masih bisa merayap sendiri tetap tidak dihitung (jaminan v11.10). Physics: tumbukan tidak di tengah kini memutar robot (torsi nyata), grip sesudah kepental kembali bertahap (tidak menyentak), tabrak dinding ada gesekan+putaran dan damage-nya tidak beruntun tiap sepersekian detik.<br><br>
@@ -468,7 +469,7 @@ let _clankLast=0,_clankVoices=0;
 function sfxClank(intensity,pan){
  if(muted||!audioStarted||!actx)return;
  const now=performance.now();
- if(now-_clankLast<65||_clankVoices>=5)return;
+ if(now-_clankLast<110||_clankVoices>=3)return; /* v11.15: maks 3 clank sintesis bersamaan */
  _clankLast=now;_clankVoices++;
  const I=clamp(intensity==null?.6:intensity,.08,1),t=actx.currentTime;
  try{
@@ -540,7 +541,7 @@ function adaptQuality(dt,costMs){
  quality.frameEma=quality.frameEma*.94+Math.min(100,dt*1000)*.06;
  if(costMs!=null)quality.costEma=quality.costEma*.9+Math.min(80,costMs)*.1;
  quality.fps=1000/Math.max(1,quality.frameEma);
- quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=1.4;
+ quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=screen==="battle"?.8:1.4; /* v11.15: reaksi lag lebih cepat di battle */
  /* v11.9 ANTI FORCE-CLOSE (temuan analisis mendalam): dulu kualitas boleh
     NAIK di tengah battle tiap 1,4 dtk — tiap naik renderer.setSize()
     me-realokasi framebuffer MSAA persis saat kontak/hantaman, lonjakan
@@ -548,10 +549,13 @@ function adaptQuality(dt,costMs){
     kualitas HANYA boleh turun; naik lagi hanya di menu/garasi (beban
     ringan, bukan saat hantaman), cap .85. */
  const maxPr=Math.min(window.devicePixelRatio||1,.72); /* v11.13: menu tidak naik ke .85 lagi (realokasi framebuffer + beban GPU saat unduhan/menu) */
- if((quality.frameEma>42||quality.costEma>26)&&quality.pixelRatio>.55){
-  quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
-  quality.particleScale=Math.max(.35,quality.particleScale-.2);
-  renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}
+ if(quality.frameEma>42||quality.costEma>24){
+  /* v11.15 BERTAHAP: partikel turun DULU tanpa realokasi framebuffer
+     (setSize di tengah kontak itu sendiri bikin stutter); resolusi
+     hanya turun bila partikel sudah minimum dan masih berat. */
+  if(quality.particleScale>.35)quality.particleScale=Math.max(.35,quality.particleScale-.2);
+  else if(quality.pixelRatio>.55){quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
+   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}}
  else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&quality.pixelRatio<maxPr){
   quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
   quality.particleScale=Math.min(1,quality.particleScale+.15);
@@ -692,7 +696,7 @@ function radialTex(inner,outer){const c=document.createElement("canvas");c.width
  const gr=g.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,inner);gr.addColorStop(1,outer);
  g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
 function initParticles(){
- const N=1400;sparkData={pos:new Float32Array(N*3),vel:new Float32Array(N*3),life:new Float32Array(N),col:new Float32Array(N*3),idx:0,N};
+ const N=900;sparkData= /* v11.15: 1400->900, dua lapis Points digambar tiap frame */{pos:new Float32Array(N*3),vel:new Float32Array(N*3),life:new Float32Array(N),col:new Float32Array(N*3),idx:0,N};
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(sparkData.pos,3));
  geo.setAttribute("color",new THREE.BufferAttribute(sparkData.col,3));
  sparkPts=new THREE.Points(geo,new THREE.PointsMaterial({size:.21,vertexColors:true,transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false,map:radialTex("rgba(255,255,255,1)","rgba(255,255,255,0)")}));
@@ -747,7 +751,7 @@ function spawnDebris(mesh,x,y,z,vx,vy,vz,kind){
     (geometri+material baru) menumpuk s.d. 100+ draw call & memori GPU
     bocor tiap battle, WebView dibunuh Android. Sekarang maks 36,
     yang tertua dibuang + di-dispose. */
- while(debris.length>=24){const old=debris.shift();scene.remove(old.mesh); /* v11.1: 36->24 anti force-close */
+ while(debris.length>=16) /* v11.15: 24->16 */{const old=debris.shift();scene.remove(old.mesh); /* v11.1: 36->24 anti force-close */
   disposeDebrisMesh(old.mesh)}
  mesh.position.set(x,y,z);scene.add(mesh);
  debris.push({mesh,vx,vy,vz,rx:(Math.random()-.5)*9,rz:(Math.random()-.5)*9,
@@ -1649,7 +1653,7 @@ function applyBodyDamage(bot,amount,opts){
  if(_scorch)bot._scorchT=clockT;
  /* v11.5: gambar goresan di canvas maks ~8x/dtk per robot (dulu tiap damage,
     termasuk 3 damage menumpuk dalam satu sub-langkah fisika) */
- if(!bot._scratchT||clockT-bot._scratchT>.12){bot._scratchT=clockT;
+ if(!bot._scratchT||clockT-bot._scratchT>.25) /* v11.15: .12->.25, goresan canvas tidak tiap hit beruntun */{bot._scratchT=clockT;
   scratchBody(bot.mesh.bodyTex,Math.min(6,Math.max(1,Math.round(amount*.55))),sev,_scorch);} /* v11.6 maks 6 goresan/hantaman */
  /* v8: panel armor per zona; HP panel habis -> panel copot -> LUBANG nyata
     ke interior (baterai/motor/kabel kelihatan). */
@@ -1670,7 +1674,7 @@ function applyBodyDamage(bot,amount,opts){
  else pl=cands[Math.floor(Math.random()*cands.length)];
  pl.userData.hp-=Math.min(amount,9)*.62*(zone==="atas"?.92:1); /* v11.1 anti body-hitam: panel tidak copot 1-2 pukulan */
  pl.userData.bend=clamp(pl.userData.bend+amount*.014,0,.9);
- if(amount>=7&&(!bot._dentT||clockT-bot._dentT>.22)){bot._dentT=clockT;dentPanel(pl,amount,zone)} /* v10 throttle: computeVertexNormals tidak tiap pukulan */
+ if(amount>=7&&(!bot._dentT||clockT-bot._dentT>.4)) /* v11.15: .22->.4 */{bot._dentT=clockT;dentPanel(pl,amount,zone)} /* v10 throttle: computeVertexNormals tidak tiap pukulan */
  const bend=pl.userData.bend;
  if(zone==="atas"){pl.rotation.x=bend*.55;pl.rotation.z=bend*.4;
   pl.position.y=pl.userData.home[1]-bend*.1}
@@ -1689,7 +1693,7 @@ function applyBodyDamage(bot,amount,opts){
   spawnDebris(fly,wp.x,Math.max(.5,wp.y),wp.z,
    bot.vx+ox/om*4.5+(Math.random()-.5)*3,4.5+Math.random()*3,
    bot.vz+oz/om*4.5+(Math.random()-.5)*3,"plate");
-  for(let i=0;i<3;i++){const shard=new THREE.Mesh(
+  for(let i=0;i<2;i++){const shard=new THREE.Mesh( /* v11.15: shard 3->2 */
     new THREE.BoxGeometry(.22,.05,.16),
     new THREE.MeshLambertMaterial({color:0x8fa0b8,emissive:0x1c232e}));
    spawnDebris(shard,wp.x,Math.max(.5,wp.y),wp.z,
@@ -1767,9 +1771,17 @@ function damage(target,amount,attacker,opts){
  applyBodyDamage(target,amount,{sideAng:side,top:opts.top,scorch:opts.scorch,
   zone:opts.zone,contactLocal:opts.contactLocal});
  const cx=opts.x==null?target.x:opts.x,cz=opts.z==null?target.z:opts.z;
- burstSparks(cx,.85+target.y,cz,opts.sparks==null?Math.round(14+amount*2.4):Math.round(opts.sparks*1.35),opts.power||1);
+ /* v11.15 ANGGARAN FX GLOBAL: dulu tiap damage meledakkan sparks x1.35
+    (bar 58->78) + clank + bigclang, tanpa peduli hit sebelumnya baru
+    .2 dtk lalu — pasangan spinner nempel = FX bertumpuk tanpa jeda.
+    Sekarang cap 46, hit beruntun rapat dipangkas bertahap, bigclang
+    hanya bila tidak rapat (clank sintesis tetap bunyi). */
+ const _fxGap=clockT-(B._fxT==null?-9:B._fxT);B._fxT=clockT;
+ const _fxScale=_fxGap<.18?.35:_fxGap<.4?.6:1;
+ burstSparks(cx,.85+target.y,cz,Math.max(4,Math.round(Math.min(46,
+  opts.sparks==null?14+amount*2.4:opts.sparks)*_fxScale)),opts.power||1);
  if(amount>4)sfxClank(clamp(amount/17,.22,1));
- if(amount>=16)sfx("bigclang",clamp(.3+amount/45,0,.8)); /* v11.5: cambuk 14 tidak lagi menumpuk bigclang+clank synth+clank sampel sekaligus */
+ if(amount>=16&&_fxGap>=.4)sfx("bigclang",clamp(.3+amount/45,0,.8));
  if(opts.knock){const a=opts.knockAng!=null?opts.knockAng:
    Math.atan2(-(target.z-(attacker?attacker.z:target.z)),target.x-(attacker?attacker.x:target.x-1));
   const k=opts.knock/target.mass;
@@ -1951,11 +1963,15 @@ function tryWeapon(bot,foe,pressed){
   const hit=circleVsBot(foe,sh.x2,sh.z2,.48*bot.mesh.scaleF*bot.mesh.custom.weaponSize);
   if(!hit)return;
   bot.hitCd=.7;
+  const _fk2=WEAPONS[foe.weapon].kind;
+  const clash2=(_fk2==="spin"||_fk2==="saw"||_fk2==="flail")&&foe.spin>.38&&
+   !foe.dead&&Math.abs(weaponShape(foe).y-1.38*bot.mesh.scaleF)<.6&&!!weaponContact(foe,bot);
+  if(clash2){bot.hitCd=.9;foe.spin=clamp(foe.spin-.14,0,1);foe.hitCd=Math.max(foe.hitCd,.3)}
   const wcond=.35+.65*weaponR(bot),a=bot.weaponAngle||0;
   const lx=-Math.sin(a),lz=-Math.cos(a),c=Math.cos(bot.ang),sn=Math.sin(bot.ang);
   const wx=lx*c+lz*sn,wz=-lx*sn+lz*c;
-  damage(foe,w.dmg*bot.weaponMul*wcond*bot.spin,bot,
-   {knock:w.knock*bot.spin*wcond,knockAng:Math.atan2(-wz,wx),
+  damage(foe,w.dmg*bot.weaponMul*wcond*bot.spin*(clash2?.45:1),bot,
+   {knock:w.knock*bot.spin*wcond*(clash2?.5:1),knockAng:Math.atan2(-wz,wx),
     launch:w.launch*bot.spin*wcond,sparks:22,power:1.15, /* v11.5: percikan hantaman cambuk diringankan */
     x:hit.x,z:hit.z,zone:contactZone(foe,hit,false),contactLocal:hit.local});
   bot.spin=clamp(bot.spin-.22,0,1); /* v11.5: clank sudah dibunyikan damage(), tidak dobel */
@@ -1964,17 +1980,34 @@ function tryWeapon(bot,foe,pressed){
   if(bot.spin<=.25||bot.hitCd>0||foe.y>.35||bot.y>.35)return;
   const hit=weaponContact(bot,foe); /* segmen/cakram vs OBB: anti-tembus */
   if(!hit)return;
-  bot.hitCd=w.kind==="saw"?.3:.42;
+  /* v11.15 ADU SENJATA (inti fix bar vs BARON BAR, semua robot): bila
+     senjata lawan juga berputar kencang DAN bentuk senjatanya menyentuh
+     badan penyerang, yang beradu adalah SENJATA vs SENJATA — bukan dua
+     hantaman body penuh bergantian. Dulu bar 360° dmg21/knock12,5 hitCd
+     .42 melawan bar yang sama = hit penuh ~tiap .21 dtk bergantian,
+     masing-masing 78 percikan+clank+bigclang+goresan+penyok+slam dinding
+     sampai HP lag/force close. Clash: damage body 35%, knock 45%,
+     kedua spin terkuras (yang RPM-nya lebih rendah kalah lebih banyak),
+     percikan kecil, cooldown lebih panjang. */
+  const _fk=WEAPONS[foe.weapon].kind;
+  /* tinggi senjata harus berdekatan juga: bar (y1,62) beradu dengan bar/
+     cambuk (1,38), bukan dengan gerinda rata (0,48) yang menyapu di bawahnya */
+  const clash=(_fk==="spin"||_fk==="saw"||_fk==="flail")&&foe.spin>.38&&
+   !foe.dead&&Math.abs(weaponShape(foe).y-hit.shape.y)<.6&&!!weaponContact(foe,bot);
+  bot.hitCd=clash?.68:w.kind==="saw"?.38:(bot.weapon==="bar"||bot.weapon==="flatgrinder")?.58:.5;
   const wcond=.35+.65*weaponR(bot);
-  const base=w.dmg*bot.weaponMul*wcond*bot.spin*(w.kind==="saw"?.42:1);
-  damage(foe,base,bot,{knock:w.knock*bot.spin*wcond,
-   launch:w.launch*bot.spin*wcond,
-   sparks:w.kind==="saw"?44:58,power:1.5,x:hit.x,z:hit.z,
+  const base=w.dmg*bot.weaponMul*wcond*bot.spin*(w.kind==="saw"?.42:1)*(clash?.35:1);
+  damage(foe,base,bot,{knock:w.knock*bot.spin*wcond*(clash?.45:1),
+   launch:w.launch*bot.spin*wcond*(clash?.4:1),
+   sparks:clash?26:w.kind==="saw"?36:46,power:clash?1.15:1.5,x:hit.x,z:hit.z,
    zone:contactZone(foe,hit,false),contactLocal:hit.local});
-  /* recoil + pisahkan di titik kontak supaya tidak saling menembus */
+  if(clash){foe.spin=clamp(foe.spin-.16-.14*Math.max(0,bot.spin-foe.spin),0,1);
+   foe.hitCd=Math.max(foe.hitCd,.3)} /* jangan balas hit penuh sekejap sesudahnya */
+  /* recoil + pisahkan: v11.15 lebih jauh (.3/.16, dulu .1/.05) supaya
+     tidak langsung kontak lagi di sub-langkah berikutnya */
   const px=foe.x-bot.x,pz=foe.z-bot.z,pm=Math.hypot(px,pz)||1;
-  foe.x+=px/pm*.1;foe.z+=pz/pm*.1;bot.x-=px/pm*.05;bot.z-=pz/pm*.05;
-  bot.spin=clamp(bot.spin-(bot.weapon==="bar"?.34:bot.weapon==="flatgrinder"?.26:.22),0,1);
+  foe.x+=px/pm*.3;foe.z+=pz/pm*.3;bot.x-=px/pm*.16;bot.z-=pz/pm*.16;
+  bot.spin=clamp(bot.spin-(bot.weapon==="bar"?.34:bot.weapon==="flatgrinder"?.26:.22)-(clash?.1:0),0,1);
   if(bot.weapon==="bar"||bot.weapon==="flatgrinder"){
    /* v11.11 recoil nyata: penyerang ikut meluncur mundur sebentar */
    bot.vx-=Math.cos(bot.ang)*2.1;bot.vz+=Math.sin(bot.ang)*2.1;
@@ -2078,6 +2111,7 @@ function aiControl(bot,foe,dt){
  const foeFacingMe=foeFx*(-ux)+foeFz*(-uz);   /* 1 = lawan menghadap saya */
  const myKind=WEAPONS[bot.weapon].kind,foeKind=WEAPONS[foe.weapon].kind;
  const foeSpinThreat=(foeKind==="spin"||foeKind==="saw"||foeKind==="flail")&&foe.spin>.62;
+ const foe360=foe.weapon==="bar"||foe.weapon==="flatgrinder"||foe.weapon==="flail"; /* v11.15: menyapu semua arah, arah hadap tidak relevan */
  const mySpinWeapon=myKind==="spin"||myKind==="saw"||myKind==="flail";
  /* deteksi nyangkut: gas terus tapi badan tidak berpindah */
  bot.aiStuckT+=dt;
@@ -2123,7 +2157,7 @@ function aiControl(bot,foe,dt){
       lalu detektor nyangkut ikut melepas (terbukti uji headless). */
    mode="spinup";tx=bot.x-ux*3.4+px*bot.aiDir*2.2;
    tz=bot.z-uz*3.4+pz*bot.aiDir*2.2;mag=.9}    /* mundur miring spin-up */
-  else if(foeSpinThreat&&foeFacingMe>.55&&dist<5.8&&skill>.48&&style!=="agresif"&&
+  else if(foeSpinThreat&&(foe360||foeFacingMe>.55)&&dist<5.8&&skill>.48&&style!=="agresif"&&
           !(bot.aiMode==="umpan"&&bot.aiModeAge>3.2)){
    /* UMPAN: jangan masuk spinner lawan; orbit di luar jangkauan,
       maju-mundur memancing, serang saat RPM-nya turun. */
@@ -2461,7 +2495,7 @@ function updateBot(bot,foe,ctrl,dt){
     (mobilityOf(bot)<.05||(Math.hypot(bot.vx,bot.vz)<.4&&bot._angRate<.4)))bot.immobileT+=dt;
  else bot.immobileT=Math.max(0,bot.immobileT-dt*2);
  bot.texUploadT-=dt;
- if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=.8; /* v11.5: upload tekstur maks 1,25x/dtk per robot */
+ if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=1.2; /* v11.15: upload tekstur maks ~0,8x/dtk per robot (dulu 1,25x) */
   bot.mesh.bodyTex.tex.needsUpdate=true;bot.mesh.bodyTex.dirty=false}
 }
 const _liftE=new THREE.Euler(),_liftV=new THREE.Vector3(),_liftC=new THREE.Vector3();
