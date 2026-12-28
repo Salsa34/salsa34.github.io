@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.13 — Main Pertama Ringan Anti Force Close</title>
+<title>BattleBots Arena 3D v11.14 — Fix Force Close Sesudah KO Sebelum Hasil</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -29,6 +29,7 @@ input[type=text]{width:100%;padding:13px;border-radius:12px;border:2px solid #39
 .bar{height:14px;background:#1a2238;border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#37d67a,#b6f09c)}
 #hud{position:fixed;inset:0;display:none;pointer-events:none}
 #hud.on{display:block}
+#hud.over .topbar,#hud.over .acts,#hud.over #joy,#hud.over #joyZone,#hud.over #telemetry{display:none} /* v11.14: jeda KO->hasil tanpa compositing kontrol HUD */
 .topbar{position:absolute;top:0;left:0;right:0;padding:8px;display:flex;gap:8px;align-items:flex-start}
 .fighter{flex:1;background:rgba(5,8,18,.72);border:1px solid #ffffff33;border-radius:12px;padding:7px 9px}
 .fighter b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -132,7 +133,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.13</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.14</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -145,6 +146,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.14</b> — FIX force close sesudah hitungan KO sampai 0, sebelum halaman hasil: dulu di jeda 2,8 detik menuju hasil, unduhan offline yang jeda selama battle langsung lanjut (fetch + simpan cache bertubi-tubi) bersamaan render 3D penuh 30fps, confetti, asap baterai copot, dan decode gambar hasil — tumpukan beban itu membunuh aplikasi tepat sebelum hasil tampil. Sekarang unduhan offline tetap jeda sampai kamu keluar dari layar hasil, render jeda perayaan diturunkan 15fps, gambar hasil sudah di-decode sejak hitungan KO mulai, tombol/joystick HUD disembunyikan selama perayaan, asap+percik baterai copot berhenti, dan musik tidak mulai streaming di layar hasil.<br><br>
 <b>v11.13</b> — FIX berat &amp; force close sejak pertama main: dulu begitu halaman dibuka, game mengunduh 235 file (148,5 MB: foto ultra, sinematik, galeri, poster, musik) di latar belakang untuk mode offline — HP panas &amp; memori penuh sebelum sempat bertarung. Sekarang yang disiapkan otomatis hanya file inti ±5 MB, itu pun ditunda sampai menu santai dan jeda selama battle; gambar ultra/galeri/sinematik/musik baru dimuat saat kamu membukanya lalu tersimpan sendiri untuk offline. Tekstur lantai &amp; metal versi kecil, musik mulai belakangan, resolusi menu tidak lagi naik-turun.<br><br>
 <b>v11.12</b> — FIX force close pas hitungan KO 10 detik + physics lebih bagus: selama hitungan KO senjata/api kedua robot mati dan bahaya arena berhenti menyerang (dulu robot yang sudah down tetap digerus bar/api/palu arena/gerinda 10 detik penuh = beban puncak sampai HP force close), angka KO tidak lagi blur berat, gambar hasil tidak lagi foto 2560px. Robot lumpuh total yang digerus kini tetap mulai dihitung KO dan pukulan tidak membatalkan hitungan, tapi robot rusak yang masih bisa merayap sendiri tetap tidak dihitung (jaminan v11.10). Physics: tumbukan tidak di tengah kini memutar robot (torsi nyata), grip sesudah kepental kembali bertahap (tidak menyentak), tabrak dinding ada gesekan+putaran dan damage-nya tidak beruntun tiap sepersekian detik.<br><br>
 <b>v11.11</b> — KEPENTAL JAUH REALISTIS: hantaman keras kini benar-benar melempar robot meluncur jauh (bar/cambuk/gerinda rata paling jauh, cakram/drum/flipper terlempar sambil melayang, palu/tombak mendorong mundur). Dulu kepental menyamping cuma geser ±0,8 m karena grip roda menghapus kecepatan samping seketika. Sekarang sesudah hantaman keras robot masuk mode meluncur: roda kehilangan grip sesaat, kontrol melemah, lalu grip kembali bertahap — menabrak dinding keras = damage + memantul kecil, bukan tembus arena. Analisis + ukur jarak di browser sebelum/sesudah, regresi KO/palu/force-close tetap aman.<br><br>
@@ -410,7 +412,7 @@ function startAudio(){if(muted)return;
      unduhan offline = HP megap-megap sejak pertama main. Sekarang musik
      mulai 6 dtk sesudahnya, saat beban awal sudah lewat. */
   const _musikNanti=()=>{if(muted)return;
-   if(screen==="battle"){setTimeout(_musikNanti,5000);return} /* jangan streaming 6,9MB di tengah battle pertama */
+   if(screen==="battle"||screen==="result"){setTimeout(_musikNanti,5000);return} /* v11.14: jangan streaming 6,9MB di tengah battle / tepat di transisi hasil */
    playLoop(loops.music)};
   setTimeout(_musikNanti,6000);
   /* v10 PRELOAD semua sfx kecil saat idle, bertahap: hantaman palu pertama
@@ -761,7 +763,7 @@ function updateDebris(dt){
      sfx("clang",.6);if(d.kind==="battery")puffSmoke(d.mesh.position.x,.5,d.mesh.position.z,true,true);}
     else{d.landed=true;d.mesh.rotation.x=Math.round(d.mesh.rotation.x/Math.PI)*Math.PI;
      d.mesh.rotation.z=Math.round(d.mesh.rotation.z/Math.PI)*Math.PI;}}}
-  if(d.kind==="battery"){d.smokeT-=dt; /* baterai copot terus berasap + percik */
+  if(d.kind==="battery"&&!(typeof B!=="undefined"&&B&&B.over)){d.smokeT-=dt; /* v11.14: berhenti berasap/percik sesudah battle selesai (jeda ke hasil) */
    if(d.smokeT<=0){d.smokeT=.16;puffSmoke(d.mesh.position.x,.45,d.mesh.position.z,true,true);
     if(Math.random()<.55)burstSparks(d.mesh.position.x,.4,d.mesh.position.z,7,.9);}}
   if(d.life<=0){scene.remove(d.mesh);disposeDebrisMesh(d.mesh);debris.splice(i,1);}}}
@@ -1538,7 +1540,7 @@ function startBattle(oppIdx,opts){
   u.warned=false;u.announced=false;d.position.y=-.8});killsawUp=0;
  input.x=input.z=0;input.weapon=input.fire=false;input.keys={};
  document.querySelectorAll(".screen").forEach(s2=>s2.classList.remove("on"));
- $("hud").classList.add("on");screen="battle";
+ $("hud").classList.add("on");$("hud").classList.remove("over");screen="battle";
  $("pauseBtn").textContent="⏸️ JEDA";
  $("pName").textContent="🤖 "+P.name;
  $("eName").textContent=E.name+" ⚔️"+(B.free?" • FREE":"");
@@ -1551,8 +1553,16 @@ function startBattle(oppIdx,opts){
  setTimeout(()=>{starting=false},400);
  updateHUD();
 }
+let _resultImgReady=null;
+function preloadResultImg(playerWon){ /* v11.14: decode gambar hasil LEBIH AWAL (sejak hitungan KO mulai, beban lagi ringan) supaya transisi ke halaman hasil tidak men-decode apa pun */
+ const src=thumbSrc(playerWon?"victory":"defeat");
+ if(_resultImgReady===src)return;_resultImgReady=src;
+ try{const im=new Image();im.decoding="async";im.src=src;
+  if(im.decode)im.decode().catch(()=>{})}catch(e){}}
 function endBattle(playerWon,reason){
  if(!B||B.over)return;B.over=true;hideKoCount();B.winner=playerWon?P:E;
+ preloadResultImg(playerWon);
+ $("hud").classList.add("over"); /* v11.14: kontrol HUD hilang, banner MENANG/KALAH tetap */
  try{localStorage.removeItem("bbBattleFlag")}catch(e){} /* v11.5: selesai normal */
  P.flaming=E.flaming=false;P.weaponOn=E.weaponOn=false;
  releaseElectric(P,"auto");releaseElectric(E,"auto");
@@ -2794,6 +2804,7 @@ function updateBattleStep(dt){
   const downBot=[P,E].filter(isDown)
    .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0))[0];
   if(downBot){B.koBot=downBot;B.koCount=10;B.koShown=-1;
+   preloadResultImg(downBot===E); /* v11.14: siapkan gambar hasil selama 10 dtk hitungan */
    downBot._koAnchorX=downBot.x;downBot._koAnchorZ=downBot.z; /* v11.10 titik acuan bukti bergerak */
    banner("⏱️ HITUNG MUNDUR KO: "+downBot.name+"!",1500);sfx("buzzer",.7);}}
  if(B.koBot){
@@ -3269,7 +3280,10 @@ function loopBody(ts,gen){
  let frameDt=rawDt;
  if(screen==="battle"&&!frozen){
   _battleAcc+=rawDt;
-  if(_battleAcc<1/30-.006){requestAnimationFrame(t=>loop(t,gen));return}
+  /* v11.14: sesudah battle selesai (jeda 2,8 dtk ke hasil) render cukup
+     15fps — GPU separuh beban persis di momen transisi yang dulu force close */
+  const _fpsCap=(B&&B.over)?1/15:1/30;
+  if(_battleAcc<_fpsCap-.006){requestAnimationFrame(t=>loop(t,gen));return}
   frameDt=_battleAcc;_battleAcc=0;}
  const _cost0=performance.now();
  const dt=frozen?0:clamp(frameDt,0,screen==="battle"?1/24:.05);clockT+=dt;_frame++;
@@ -3314,7 +3328,7 @@ window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,dr
  botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,
  input,quality,updateBattle,syncMesh,get camPos(){return camPos},get camLook(){return camLook},
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
- get P(){return P},get E(){return E},get B(){return B},get debris(){return debris},launchBot,loops,get audioStarted(){return audioStarted},
+ get P(){return P},get E(){return E},get B(){return B},get screen(){return screen},get debris(){return debris},launchBot,loops,get audioStarted(){return audioStarted},
  setCam:m=>{camMode=m},WEAPONS,OPPONENTS,DIFFS,get save(){return save}};
 try{
  initThree();show("menu");
@@ -3387,8 +3401,13 @@ try{
    for(var j=0;j<missing.length;j++){
      /* Unduhan JEDA selama battle (v11.1) + saat tab/aplikasi tersembunyi
         (v11.13): jalan bareng WebGL = HP panas/force close. */
-     while((window.__BB&&window.__BB.B&&!window.__BB.B.over)||document.hidden){
-       show("⏸️ Unduhan offline jeda selama bertarung — lanjut sesudah battle…",
+     /* v11.14 INTI FIX: dulu syarat jeda hanya !B.over, jadi unduhan
+        langsung LANJUT di jeda 2,8 dtk KO->hasil (fetch+cache.put
+        bertubi-tubi + render penuh + decode gambar hasil = force close
+        sebelum halaman hasil). Sekarang jeda sampai hasil tampil DAN
+        pemain keluar dari layar hasil (ke menu/rematch jeda lagi). */
+     while((window.__BB&&((window.__BB.B&&!window.__BB.B.resultShown)||window.__BB.screen==="result"))||document.hidden){
+       show("⏸️ Unduhan offline jeda selama bertarung — lanjut sesudah layar hasil…",
             Math.round(done/missing.length*100));
        await new Promise(function(r){setTimeout(r,1500)});}
      var u=new URL(FILES[missing[j]],location.href).href;
