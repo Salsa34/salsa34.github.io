@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.18 — Fix Body Hitam, Gyroscope Manuver</title>
+<title>BattleBots Arena 3D v11.19 — Fix Force Close Tombol Api + Tombol GYRO</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -29,7 +29,7 @@ input[type=text]{width:100%;padding:13px;border-radius:12px;border:2px solid #39
 .bar{height:14px;background:#1a2238;border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#37d67a,#b6f09c)}
 #hud{position:fixed;inset:0;display:none;pointer-events:none}
 #hud.on{display:block}
-#hud.over .topbar,#hud.over .acts,#hud.over #joy,#hud.over #joyZone,#hud.over #telemetry{display:none} /* v11.14: jeda KO->hasil tanpa compositing kontrol HUD */
+#hud.over .topbar,#hud.over .acts,#hud.over #joy,#hud.over #joyZone,#hud.over #telemetry,#hud.over #gyroBtn{display:none} /* v11.14: jeda KO->hasil tanpa compositing kontrol HUD */
 .topbar{position:absolute;top:0;left:0;right:0;padding:8px;display:flex;gap:8px;align-items:flex-start}
 .fighter{flex:1;background:rgba(5,8,18,.72);border:1px solid #ffffff33;border-radius:12px;padding:7px 9px}
 .fighter b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
@@ -63,6 +63,11 @@ input[type=text]{width:100%;padding:13px;border-radius:12px;border:2px solid #39
 .acts{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;pointer-events:auto;z-index:5}
 .act{width:114px;height:64px;padding:0 6px;border-radius:18px;border:2px solid #ffffff55;color:#fff;font-weight:1000;font-size:15px;line-height:1;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#3fa9f5,#1668c4);touch-action:none;user-select:none;-webkit-user-select:none}
 .act.fireb{background:linear-gradient(180deg,#ffb03a,#c81e1e)}
+/* v11.19 tombol GYRO di atas joystick (kolom kanan sudah penuh 5 tombol,
+   ditambah satu lagi meluber di layar landscape pendek) */
+#gyroBtn{position:absolute;left:18px;bottom:calc(184px + env(safe-area-inset-bottom));width:128px;height:48px;z-index:5;pointer-events:auto;
+ background:linear-gradient(180deg,#22c55e,#15803d)}
+#gyroBtn.off{background:rgba(20,28,48,.85);color:#cbd5e1}
 .act.small{height:48px;font-size:14px;background:rgba(20,28,48,.85)}
 .act:active{filter:brightness(1.35)}
 #loading{position:fixed;inset:0;background:#070a18;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;text-align:center;padding:20px}
@@ -133,7 +138,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.18</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.19</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -146,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.19</b> — FIX FORCE CLOSE PENCET TOMBOL API + TOMBOL GYRO: laporan Nabilla, pencet API langsung force close. Analisa mendalam: bukan satu penyebab, tapi LONJAKAN BEBAN yang menumpuk persis di pencetan pertama — (1) shader partikel api + sprite asap baru di-compile GPU saat pertama tampil, (2) loop suara api (flame.mp3 1,5MB, preload mati) baru diunduh/di-decode saat itu juga, (3) 110 partikel additive ukuran besar + DUA lampu titik api (tiap robot satu) yang membebani tiap piksel layar walau api mati, (4) robot terbakar menyemburkan ±11 sprite asap besar per detik. Sekarang semua dihangatkan duluan saat hitungan mundur (shader + buffer partikel + asap + audio api di-preload), partikel api 110→72 dan lebih kecil, lampu api jadi SATU bersama, asap bakar dipangkas jadi ±4/detik, dan di mode hemat (battle sebelumnya force close) loop suara api dimatikan total supaya decoder tidak ikut menekan memori. Damage api tidak berubah. TOMBOL GYRO BARU 🧭 di atas joystick: ketuk untuk GYRO ON/OFF (tersimpan, keyboard G). GYRO ON = heading-hold meluruskan oleng/roda rusak + meredam putaran liar + bisa bangun sendiri pakai gyro saat terbalik (tahan SENJATA sampai RPM naik lalu setir); GYRO OFF = robot liar murni skill setir, tidak bisa bangun pakai gyro. Presesi senjata vertikal (gyro dance roda terangkat) tetap fisika senjata, tidak ikut mati.<br><br>
 <b>v11.18</b> — FIX BODY SEMUA HITAM + GYROSCOPE MANUVER: penyebab body hitam ketemu — dulu SATU tekstur dipakai semua panel (atas/samping/depan/belakang) dan tiap hantaman besar menambah noda penyok/gosong gelap PERMANEN tanpa batas, jadi kena spinner belasan kali saja seluruh bodi menghitam walau yang kena cuma satu sisi. Sekarang tiap zona panel punya tekstur sendiri (kena kanan, yang lecet cuma kanan), noda gelap dibatasi anggarannya per zona dan jauh lebih tipis, goresan kebanyakan kilau logam terang, dan warna dasar robot selalu kelihatan sampai akhir battle. GYROSCOPE kini benar-benar bekerja untuk manuver seperti BattleBots asli, dua lapis: (1) gyro heading-hold — robot jalan lurus stabil, belokan mulus, oleng karena roda rusak sebelah dikoreksi otomatis, dan putaran liar habis kena hantaman cepat diredam saat kamu menyetir (gyro ikut melemah bila elektronik rusak, dan mati sendiri saat robot terbalik supaya tidak death-spin); (2) efek giroskopik senjata vertikal — cakram/drum/gerinda tegak yang berputar kencang itu giroskop raksasa: belok tajam saat RPM tinggi membuat bodi miring dan satu roda terangkat ("gyro dance" seperti Minotaur/Copperhead), traksi dan kecepatan belok turun, jadi belok lebar atau turunkan RPM dulu untuk belok sempit. Bar horizontal/gerinda rata sumbunya tegak, jadi tidak kena efek ini dan tetap lincah belok. Bonusnya: robot senjata vertikal yang terbalik bisa bangun sendiri pakai gyro — tahan SENJATA sampai RPM naik lalu setir tajam, bodi akan terguling bangun lebih cepat.<br><br>
 <b>v11.17</b> — SEMBURAN API BUKAN PAJANGAN + BATERAI DI DALAM ROBOT: api kini benar-benar menggigit — semburan dicek sebagai kerucut api yang mengenai bodi lawan (bukan cuma jarak pusat), damage-nya pasti tiap 0,25 detik selama api menyentuh lawan (makin dekat makin sakit, panel ikut meleleh/copot, gosong + asap di titik kena), lawan TERBAKAR lanjut 3,5 detik sesudah lepas dari api, geraknya melambat, dan panas yang meresap merusak elektronik/roda/senjata bila disembur terus. Baterai kini dipastikan DI DALAM bodi semua tipe robot (dulu di bodi rendah/wedge baterai nongol menembus panel atas) di dalam kotak pelindung berstrap di tengah bodi: jauh lebih sulit kena — pukulan biasa tidak lagi menembus ke baterai sebelum armor benar-benar jebol, listrik harpoon dan api tidak lagi langsung menggerus baterai, dan baterai hampir tidak bisa terlempar keluar lagi kecuali crash sangat parah saat armor sudah hancur.<br><br>
 <b>v11.16</b> — HITUNGAN KO 10–0 MASIH BISA MENYERANG + angka tanpa blur: selama hitungan mundur KO pertandingan TIDAK berhenti — senjata, api, AI lawan, palu arena, dan gerinda lantai tetap menyerang seperti biasa (dulu sejak v11.12 semua dimatikan dan AI mundur, jadi 10 detik itu cuma menunggu). Robot yang dihitung pun tetap boleh membela diri pakai senjatanya bila masih bisa, dan kalau penyerang malah mati kena serangan balik, hitungan BERBALIK ke penyerang. Pukulan yang menggeser robot down tidak membatalkan hitungan palsu — batal hanya bila robot benar-benar bangun/bergerak sendiri lagi. Angka hitungan besar kini tajam tanpa blur sama sekali (bayangan blur dihapus, diganti garis tepi keras). Beban tetap dijaga anggaran FX v11.15 + percikan diringankan selama hitungan supaya tidak force close lagi.<br><br>
@@ -232,6 +238,7 @@ h2{margin:18px 0 8px}
 <b>🧠 Musuh berstrategi (v11):</b> lawan tidak lagi cuma mengejar lurus. Mereka memotong arah gerakanmu, menyerang dari sisi roda yang lebih rusak, mengumpan spinner-mu dari luar jangkauan, mendorongmu ke gerinda lantai/dinding/palu pojok, menjaga jarak sesuai senjatanya, mundur spin-up, dan bertahan bila rusak berat. Mode taktiknya tampil di panel lawan (🧠 …). Kesulitan lebih tinggi = reaksi & taktik lebih pintar. Spinner butuh waktu spin-up — jangan tabrak sebelum RPM penuh!<br>
 <b>🛸 Gerinda Rata:</b> cakram berbaring rata sejajar lantai (seperti undercutter), bukan tegak seperti kipas — menyapu kaki &amp; roda lawan menyamping.<br>
 <b>⚡ Harpoon Listrik:</b> ketuk SENJATA untuk menembakkan harpoon berkabel. Kalau tertancap, listrik mengalir terus: elektronik &amp; baterai lawan rusak, geraknya tersengat melambat, dan kabel menahan lawan. Ketuk SENJATA sekali lagi untuk <b>melepas &amp; menarik kembali</b> harpoonnya. Lepas otomatis setelah ±5 detik atau kabel terlalu tegang.<br>
+<b>🧭 GYRO (tombol di atas joystick):</b> ketuk untuk ON/OFF, pilihan tersimpan (keyboard G). ON = robot stabil heading-hold, oleng roda rusak diluruskan, putaran liar diredam, dan robot senjata vertikal yang terbalik bisa bangun sendiri pakai gyro (tahan SENJATA sampai RPM naik, lalu setir tajam). OFF = liar murni, tanpa bantuan dan tanpa bangun gyro. Gyro dance (roda terangkat saat belok tajam RPM tinggi) adalah fisika senjata vertikal, tetap ada di kedua mode.<br>
 <b>🔥 API:</b> tahan untuk menyembur. Api membakar lawan (damage lanjut + asap), tapi tangki habis &amp; nozzle bisa overheat — lepas sebentar untuk mendingin.<br>
 <b>KAMERA:</b> Arena → Chase → Atas → Sinematik.<br>
 <b>Bahaya arena:</b> gerinda lantai (killsaw) yang tenggelam di lantai lalu naik berkala setelah slot berkedip kuning, sekrup dinding, palu pulverizer di pojok.<br>
@@ -272,6 +279,7 @@ h2{margin:18px 0 8px}
   <button class="act fireb" id="fireBtn">🔥 API</button>
   <button class="act" id="weaponBtn">⚔️ SENJATA</button>
  </div>
+ <button class="act" id="gyroBtn">🧭 GYRO ON</button>
 </div>
 <div class="toast" id="toast"></div>
 <div id="viewer" onclick="closeViewer()"><img id="viewerImg" alt=""><p id="viewerCap"></p><button class="btn dark" style="max-width:320px">✖️ Tutup</button></div>
@@ -434,6 +442,13 @@ function ensureBattleLoops(){if(!audioStarted)startAudio();
  try{if(!loops.engine){loops.engine=mkAudio("engine",true,0);
    loops.spinner=mkAudio("spinner",true,0);loops.flame=mkAudio("flame",true,0);
    loops.killsaw=mkAudio("killsaw",true,0)}
+  /* v11.19 ANTI FORCE-CLOSE API: flame.mp3 1,5MB dulu preload=none, jadi
+     unduh+decode decoder baru terjadi persis saat tombol API pertama
+     ditekan, menumpuk bareng shader partikel pertama + asap pertama.
+     Sekarang di-preload saat battle mulai (hitungan mundur, beban
+     ringan). Di mode hemat loop api tidak diputar sama sekali. */
+  if(loops.flame&&!loops.flame._warmed){loops.flame._warmed=true;
+   loops.flame.preload="auto";try{loops.flame.load()}catch(e){}}
   playLoop(loops.engine);playLoop(loops.spinner);
   /* flame & killsaw diputar hanya saat benar-benar bunyi (hemat decoder) */
   }catch(e){}}
@@ -1299,29 +1314,50 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   center:new THREE.Vector3(.15,topY/2,0),extents:[hx,topY/2,hz]};
 }
 /* semburan api per robot */
-let _flameTex=null;
+let _flameTex=null,_flameLight=null;
 function makeFlameFX(){
- /* v1.7: 190 titik ukuran .5 additive = overdraw raksasa di GPU HP
-    (apalagi dua robot menyembur + asap + percikan) -> renderer WebView
-    kehabisan memori & aplikasi force close. Sekarang 110 titik .34,
-    tekstur radial BERSAMA (dulu canvas+tekstur baru tiap robot/preview). */
- const N=110,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+ /* v11.19 ANTI FORCE-CLOSE PENCET API (laporan Nabilla): 110 titik .34
+    additive + PointLight PER ROBOT. Dua lampu api membebani shader
+    SEMUA material Lambert di tiap piksel walau api mati, dan partikel
+    additive besar = overdraw. Sekarang 72 titik .27, SATU lampu api
+    bersama untuk kedua robot (prioritas pemain), posisi awal di bawah
+    lantai supaya bisa dihangatkan saat countdown tanpa terlihat. */
+ const N=72,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+ for(let i=0;i<N;i++)pos[i*3+1]=-50;
  const geo=new THREE.BufferGeometry();
  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
  geo.setAttribute("color",new THREE.BufferAttribute(col,3));
  if(!_flameTex)_flameTex=radialTex("rgba(255,255,255,1)","rgba(255,255,255,0)");
- const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.34,vertexColors:true,transparent:true,opacity:.92,
+ const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.27,vertexColors:true,transparent:true,opacity:.88,
   blending:THREE.AdditiveBlending,depthWrite:false,map:_flameTex}));
  pts.frustumCulled=false;pts.visible=false;scene.add(pts);
- const light=new THREE.PointLight(0xff7a1a,0,9,1.6);scene.add(light);
- return{pts,pos,col,light,N,acc:0};
+ if(!_flameLight){_flameLight=new THREE.PointLight(0xff7a1a,0,8,1.6);scene.add(_flameLight)}
+ return{pts,pos,col,light:_flameLight,N,acc:0,warm:0};
 }
+/* v11.19 hangatkan shader+buffer partikel api & sprite asap saat
+   hitungan mundur: dulu keduanya baru tampil (compile shader GPU +
+   upload buffer) persis di pencetan API pertama = lonjakan yang
+   membunuh renderer HP lemah. Partikel digambar 3 frame di bawah
+   lantai (tidak terlihat), sesudah itu pencet API tinggal menyalakan. */
+function prewarmFlameFX(){[P,E].forEach(b=>{if(b)b.fx.warm=3});
+ if(smokePool.length){const sp=smokePool[0];
+  if(sp.userData.life<=0){sp.position.set(0,-50,0);sp.scale.setScalar(.1);
+   sp.material.opacity=0;sp.visible=true;sp.userData.warm=true}}}
 function updateFlameFX(bot,dt){
  const fx=bot.fx,on=bot.flaming&&!bot.dead;
- fx.pts.visible=on;fx.light.intensity=on?1.7+Math.random()*.9:0;
+ if(fx.warm>0){fx.warm--;fx.pts.visible=true; /* v11.19 prewarm di bawah lantai */
+  if(fx.warm===0){fx.pts.visible=on;
+   if(smokePool.length&&smokePool[0].userData.warm&&smokePool[0].userData.life<=0){
+    smokePool[0].visible=false;smokePool[0].userData.warm=false}}
+  if(!on)return}
+ else fx.pts.visible=on;
+ /* v11.19 satu lampu bersama: pemain prioritas, lawan hanya bila pemain tidak menyembur */
+ const _prio=bot.isPlayer||!(typeof P!=="undefined"&&P&&P.flaming&&!P.dead);
+ if(on&&_prio)fx.light.intensity=(_hematFc?.9:1.45)+Math.random()*.7;
+ else if(!on&&(bot.isPlayer||!(typeof E!=="undefined"&&E&&E.flaming)))fx.light.intensity=0;
  if(!on)return;
- fx.acc=(fx.acc||0)+dt;if(fx.acc<1/20)return;fx.acc=0; /* v1.7 api 20Hz: cukup halus, jauh lebih hemat */
- const drawN=Math.max(36,Math.round(fx.N*quality.particleScale));
+ fx.acc=(fx.acc||0)+dt;if(fx.acc<1/15)return;fx.acc=0; /* v11.19 api 15Hz, cukup halus jauh lebih hemat */
+ const drawN=Math.min(_hematFc?30:fx.N,Math.max(24,Math.round(fx.N*quality.particleScale)));
  fx.pts.geometry.setDrawRange(0,drawN); /* HP lemah: partikel api ikut dikurangi */
  const dirx=Math.cos(bot.ang),dirz=-Math.sin(bot.ang);
  const ox=bot.x+dirx*1.6,oz=bot.z+dirz*1.6,oy=.95+bot.y;
@@ -1492,7 +1528,7 @@ function sfxElectric(){
 
 /* ---------- Keadaan pertandingan ---------- */
 let screen="menu",P=null,E=null,B=null,previewBot=null,starting=false;
-const input={x:0,z:0,weapon:false,fire:false,keys:{}};
+const input={x:0,z:0,weapon:false,fire:false,gyro:true,keys:{}}; /* v11.19 gyro dikontrol tombol GYRO */
 const KILLSAWS=[[-8.5,-8.5],[8.5,0],[0,0]]; /* v10: satu di tengah arena */
 let killsawUp=0; /* 0..1 tinggi gerinda tertinggi, untuk suara & AI */
 let _physAcc=0;
@@ -1524,7 +1560,7 @@ function makeBot(cfg,isPlayer){
    local:null,cableLen:0,charge:100}};
 }
 function clearBots(){clearDebris();[P,E,previewBot].forEach(b=>{if(!b)return;
-  scene.remove(b.mesh.group);scene.remove(b.fx.pts);scene.remove(b.fx.light);
+  scene.remove(b.mesh.group);scene.remove(b.fx.pts); /* v11.19 lampu api bersama tidak dibuang */
   if(b.fxElectric){scene.remove(b.fxElectric.group);scene.remove(b.fxElectric.cable);
    scene.remove(b.fxElectric.arc);
    [b.fxElectric.group,b.fxElectric.cable,b.fxElectric.arc].forEach(o=>o.traverse(x=>{
@@ -1584,6 +1620,8 @@ function startBattle(oppIdx,opts){
  $("pName").textContent="🤖 "+P.name;
  $("eName").textContent=E.name+" ⚔️"+(B.free?" • FREE":"");
  $("fireBtn").style.display=(save.flameMod||save.weapon==="flame")?"flex":"none";
+ input.gyro=save.gyroOn!==false;syncGyroBtn(); /* v11.19 tombol GYRO, pilihan tersimpan */
+ prewarmFlameFX(); /* v11.19 shader api/asap dihangatkan saat countdown, bukan saat API ditekan */
  $("weaponBtn").textContent=save.weapon==="electric"?"⚡ TEMBAK LISTRIK":
   WEAPONS[save.weapon].icon+" SENJATA";
  banner("SIAP…",1100);sfx("horn",.7);hideKoCount();_physAcc=0;
@@ -2162,9 +2200,10 @@ function flameTick(bot,foe,dt){
    bot._flameTickT=(bot._flameTickT||0)+dt;
    if(bot._flameTickT>=.25){bot._flameTickT=0;
     damage(foe,(1.2+2.2*intensity)*bot.weaponMul,bot,
-     {sparks:8,power:.7,scorch:true,x:hit.x,z:hit.z,contactLocal:hit.local,
+     {sparks:5,power:.7,scorch:true,x:hit.x,z:hit.z,contactLocal:hit.local,
       battery:foe.battHeat>78}); /* battery tetap digerbang damage(): armor jebol dulu */
-    puffSmoke(hit.x,1.15+foe.y,hit.z,false,true);}
+    bot._flameFxFlip=!bot._flameFxFlip; /* v11.19 asap tick api selang-seling, bukan tiap 0,25dtk */
+    if(bot._flameFxFlip)puffSmoke(hit.x,1.15+foe.y,hit.z,false,true);}
    if(!wasBurning&&bot.isPlayer&&clockT-(bot._flameBannerT||-9)>6){
     bot._flameBannerT=clockT;banner("🔥 "+foe.name+" TERBAKAR!",1300);sfx("buzzer",.35)}
   }else bot._flameTickT=0;
@@ -2384,7 +2423,17 @@ function playerControl(){
       tegak, belok tidak mengubah arah sumbu -> tidak kena efek ini. */
 function gyroFactor(bot){
  if(bot.dead||bot.flipped||bot.glitchT>0||bot.electricShockT>0)return 0;
+ if(bot.isPlayer&&!input.gyro)return 0; /* v11.19 gyro pemain dikontrol tombol GYRO */
  return .25+.75*condR(bot,"electronics");}
+/* v11.19 tombol GYRO: ketuk ON/OFF, tersimpan di save.gyroOn.
+   ON = heading-hold + redam putaran liar + gyro self-right.
+   OFF = liar murni. Presesi senjata vertikal tetap fisika. */
+function syncGyroBtn(){const b=$("gyroBtn");if(!b)return;
+ b.textContent=input.gyro?"🧭 GYRO ON":"🧭 GYRO OFF";
+ b.classList.toggle("off",!input.gyro)}
+function toggleGyro(){input.gyro=!input.gyro;save.gyroOn=input.gyro;persist();syncGyroBtn();
+ banner(input.gyro?"🧭 GYRO AKTIF — robot stabil":"🧭 GYRO MATI — setir liar murni",1300);
+ if(navigator.vibrate)navigator.vibrate(12)}
 const GYRO_VERT={disc:1,drum:.85,saw:.55}; /* bobot presesi per senjata vertikal */
 function updateBot(bot,foe,ctrl,dt){
  if(bot.dead){bot.vx*=Math.pow(.12,dt);bot.vz*=Math.pow(.12,dt);bot.flaming=false;bot.weaponOn=false}
@@ -2491,7 +2540,8 @@ function updateBot(bot,foe,ctrl,dt){
   if(bot.battHeat>78&&(condR(bot,"armor")<.3||
      (bot.mesh.holes&&bot.mesh.holes()>=2)))
    hurtComponent(bot,"battery",.5*dt,_by);
-  if(Math.random()<dt*11){puffSmoke(bot.x,1.25,bot.z,false,true);burstSparks(bot.x,1,bot.z,4,.7)}}
+  bot._burnFxT=(bot._burnFxT||0)-dt; /* v11.19 dulu ~11 sprite asap besar/detik (overdraw raksasa saat api kena), sekarang ~4/detik */
+   if(bot._burnFxT<=0){bot._burnFxT=.24;puffSmoke(bot.x,1.25,bot.z,false,true);burstSparks(bot.x,1,bot.z,3,.7)}}
  bot.battHeat=clamp(bot.battHeat-dt*(bot.burnT>0?1.2:5),0,100);
  if(ctrl.mag<=.03||bot.dead){bot.gyroLift=Math.max(0,(bot.gyroLift||0)-dt*2.2);bot.gyroRoll=(bot.gyroRoll||0)*Math.pow(.02,dt)} /* v11.18 presesi reda saat setir dilepas */
  /* gerak & gesekan */
@@ -2562,7 +2612,7 @@ function updateBot(bot,foe,ctrl,dt){
  /* terbalik: coba bangun sendiri */
  if(bot.flipped&&!bot.dead&&bot.y<=0){
   bot.flipCountT+=dt;
-  const _gyroRight=!!GYRO_VERT[bot.weapon]&&bot.spin>.5&&weaponR(bot)>.08; /* v11.18 gyro dance bangun sendiri ala Minotaur */
+  const _gyroRight=!!GYRO_VERT[bot.weapon]&&bot.spin>.5&&weaponR(bot)>.08&&(!bot.isPlayer||input.gyro); /* v11.19 bangun gyro hanya bila tombol GYRO ON */ /* v11.18 gyro dance bangun sendiri ala Minotaur */
   const canSelfRight=(["flipper","hammer","crusher"].includes(bot.weapon)&&weaponR(bot)>.08&&powerOf(bot)>.3)
    ||_gyroRight||Math.random()<dt*.12*powerOf(bot);
   if(canSelfRight&&bot.flipCountT>( _gyroRight?.45:1.1)){bot.flipped=false;bot.flipCountT=0;bot.vy=4.4;
@@ -2994,7 +3044,7 @@ function updateBattleStep(dt){
   const lv=(a,t)=>{if(a)a.volume+=(clamp(t,0,1)-a.volume)*Math.min(1,dt*5)};
   lv(loops.engine,.02+clamp(Math.hypot(P.vx,P.vz)/9,0,1)*.06);
   lv(loops.spinner,Math.max(P.spin,E.spin)*.09);
-  const _flaming=P.flaming||E.flaming;
+  const _flaming=(P.flaming||E.flaming)&&!_hematFc; /* v11.19 mode hemat: tanpa decoder api */
   if(loops.flame){if(_flaming&&loops.flame.paused)playLoop(loops.flame);
    else if(!_flaming&&!loops.flame.paused&&loops.flame.volume<.01)loops.flame.pause()}
   lv(loops.flame,_flaming?.16:0); /* v1.7: decoder loop api mati saat tidak menyembur */
@@ -3042,7 +3092,7 @@ function updateHUD(){
   if(b.mesh.holes&&b.mesh.holes()>0)bits.push("🕳️ Bolong "+b.mesh.holes());
   if(b.flipped)bits.push("TERBALIK");
   if((b.gyroLift||0)>.45)bits.push("🌀 GYRO DANCE — roda terangkat!"); /* v11.18 presesi kelihatan di HUD */
-  else if(b.isPlayer&&gyroFactor(b)>.5)bits.push("🧭 GYRO");
+  else if(b.isPlayer)bits.push(input.gyro?"🧭 GYRO ON":"🧭 GYRO OFF"); /* v11.19 status tombol GYRO */
   if(b.y>.4)bits.push("MELAYANG "+b.y.toFixed(1)+"m");
   bits.push(statusText(b));
   if(!b.isPlayer)bits.push(B.diff.name,"🧠 "+(b.aiModeLabel||"mengejar"));
@@ -3329,6 +3379,8 @@ function bindHold(el,prop){let pid=null;
  el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);
  el.addEventListener("contextmenu",e=>e.preventDefault());}
 bindHold($("weaponBtn"),"weapon");bindHold($("fireBtn"),"fire");
+$("gyroBtn").addEventListener("pointerdown",e=>{e.preventDefault();startAudio();toggleGyro()}); /* v11.19 */
+$("gyroBtn").addEventListener("contextmenu",e=>e.preventDefault());
 $("camBtn").addEventListener("click",()=>{camMode=(camMode+1)%4;toast("🎥 Kamera: "+CAMNAMES[camMode])});
 let _quitArm=0;
 $("quitBtn").addEventListener("click",()=>{
@@ -3389,7 +3441,8 @@ $("pauseBtn").addEventListener("click",()=>{if(!B||B.over)return;setPaused(!B.pa
 addEventListener("keydown",e=>{input.keys[e.key.toLowerCase()]=true;
  if(e.key===" "){input.weapon=true;e.preventDefault()}
  if(e.key.toLowerCase()==="f")input.fire=true;
- if(e.key.toLowerCase()==="c")$("camBtn").click();});
+ if(e.key.toLowerCase()==="c")$("camBtn").click();
+ if(e.key.toLowerCase()==="g"&&!e.repeat)toggleGyro();}); /* v11.19 */
 addEventListener("keyup",e=>{input.keys[e.key.toLowerCase()]=false;
  if(e.key===" "){input.weapon=false;e.preventDefault()}if(e.key.toLowerCase()==="f")input.fire=false;});
 addEventListener("blur",()=>{input.keys={};input.weapon=input.fire=false;input.x=input.z=0});
@@ -3486,7 +3539,7 @@ function loopBody(ts,gen){
   const v=$("cineVid");if(!v.src)v.src=ASSETS.cinematic;
   v.play().catch(()=>{});});})();
 window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,driveR,weaponR,powerOf,mobilityOf,statusText,bodyLift,normCustom,thumbSrc,sfx,openViewer,
- playerControl,collideBots,weaponContact,gyroFactor,scratchBody,weaponShape,segmentVsBot,circleVsBot,obbPenetration,hammerStep,updateBot,aiControl,
+ playerControl,collideBots,weaponContact,gyroFactor,toggleGyro,syncGyroBtn,prewarmFlameFX,scratchBody,weaponShape,segmentVsBot,circleVsBot,obbPenetration,hammerStep,updateBot,aiControl,
  botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,flameTick,
  input,quality,updateBattle,syncMesh,get camPos(){return camPos},get camLook(){return camLook},
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
