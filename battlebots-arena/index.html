@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.22 — Audit Stabilitas APK + Web</title>
+<title>BattleBots Arena 3D v11.23 — Gabung Mesh Statis, Draw Call Turun Lagi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -138,7 +138,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.22</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.23</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.23</b> — ANALISIS STABILITAS LANJUTAN (permintaan Nabilla di Terramus, lapisan di atas v11.22 Farmterra). Temuan: vertex battle sebenarnya kecil (±17 ribu), yang berat adalah JUMLAH mesh — ±180 mesh per robot (gigi senjata, lug roda, rangka, panel depan, interior) = ratusan draw call per frame yang membebani CPU/GPU HP walau resolusi sudah diturunkan. Sekarang semua mesh STATIS digabung per material jadi satu geometri (bodi, interior, baterai, kipas, lug tiap roda, gigi senjata, dinding arena): tampilan sama persis, mesh bergerak (panel copot/bengkok, roda, senjata, kipas, LED, mata) tetap terpisah. Draw call battle turun jauh lagi di atas penghematan interior v11.22. Plus: aplikasi disembunyikan (pindah aplikasi/layar mati) kini men-jeda AudioContext + musik (decoder tidak jalan di latar), konteks audio 'interrupted' sesudah telepon ikut dipulihkan, dan di mode hemat loop mesin/spinner tidak lagi di-decode selama battle.<br><br>
 <b>v11.22</b> — AUDIT STABILITAS MENYELURUH (permintaan Nabilla: analisis APK agar lebih stabil, bug langsung diperbaiki). Temuan + perbaikan: (1) INTERIOR ROBOT (±70 mesh per robot: baterai, motor, ESC, kabel, kipas) dulu ikut digambar tiap frame walau tertutup panel armor — sekarang interior hanya digambar bila X-ray nyala atau ada panel copot (lubang nyata), draw call battle turun ±390→±250, GPU HP jauh lebih lega. (2) Musik menu 6,9MB yang sudah mulai di menu dulu TERUS streaming/decode selama battle — sekarang jeda saat battle, lanjut lagi di menu/hasil. (3) Tombol mute→unmute dulu memutar SEMUA loop (api/gerinda/mesin) walau di menu — sekarang hanya yang sesuai layar. (4) Resize layar (rotasi/bilah) dulu realokasi framebuffer tiap event — sekarang digabung + diabaikan bila ukuran sama. (5) Konteks WebGL hilang kini menandai mode hemat untuk muatan berikutnya + pulih saat konteks kembali. (6) SFX: file gagal unduh tidak di-fetch berulang tiap hantaman, penghitung suara aktif tidak bocor bila start gagal. (7) Foto penuh galeri yang belum terunduh offline kini jatuh ke thumbnail, bukan gambar rusak. Pasangannya APK v1.9.4: unduhan offline dipangkas ±122MB→±48MB (foto ultra/galeri penuh tidak lagi wajib), cek update tidak dobel, dialog tidak muncul sesudah aplikasi ditutup.<br><br>
 <b>v11.21</b> — FIX FORCE CLOSE SHELL SPINNER + AUDIT SEMUA SENJATA BARU: laporan Nabilla, pakai shell spinner langsung force close. Analisa mendalam: (1) ring shell satu-satunya material DoubleSide di game — dinding ring digambar dua sisi (fill GPU dua kali lipat persis mengelilingi bodi) dengan program shader sendiri yang baru di-compile saat shell pertama tampil; sekarang ring satu sisi memakai material senjata bersama yang sudah hangat, segmen 40→28, gigi 12→10. (2) Kontak shell lingkaran penuh radius 2,12 menghantam tiap 0,58 detik dengan 46 percikan + knock 11 + clank, dan spin-nya terkuras adu senjata sampai mati sehingga lawan bebas menggerus bodi di dalam ring (terukur: lawan cakram menghantam 41x/30 detik, armor shell turun 105, shell cuma membalas 8). Sekarang hit shell tiap 0,70 detik, percikan 30, knock 9,5, kurasan spin adu senjata untuk shell dipangkas (ring = armor berputar), spin shell tidak lagi gampang mati. (3) AUDIT senjata baru lain menemukan jebakan yang sama seperti api kemarin: hammer-saw memutar saw.mp3 yang ternyata file LOOP 62 detik — decode pertamanya ±24MB PCM persis di hantaman pertama; sekarang bunyinya clank+gesekan sintesis dan sfx() dilarang men-decode file loop (saw/flame/spinner/engine/music/killsaw) sebagai bunyi sekali. (4) Percikan senjata menyapu 360° (bar/gerinda rata/undercutter/shell) 46→30, goresan canvas jepitan grappler/crusher dari tiap ±0,1 detik jadi maks tiap 0,35 detik, puncher/kapak percikannya dipangkas, dan battle dengan senjata berat mulai di resolusi maks ×0,62. Damage shell tetap besar, mekanik 8 senjata baru tidak berubah.<br><br>
 <b>v11.20</b> — SENJATA LENGKAP SEPERTI BATTLEBOTS ASLI (19 senjata utama + modul api): hasil analisis daftar tipe senjata robot tempur asli (spinner vertikal/horizontal, drum, flipper, hammer, crusher, saw, lifter, grappler, shell, undercutter, hammer-saw, axe, puncher) dibandingkan isi game — 8 tipe asli yang belum ada sekarang dipasang semua dengan mekanik beda-beda, bukan ganti nama: 🦷 UNDERCUTTER (cakram horizontal sangat rendah menyapu roda &amp; kaki lawan, roda lawan rusak ekstra), 🥚 EGGBEATER/BEATER BAR (bar vertikal terbuka di antara drum dan cakram, spin-up cepat), 🐚 SHELL SPINNER (cangkang/ring berputar mengelilingi seluruh bodi 360° — disentuh dari arah mana pun kena, tapi spin-up paling lambat), 🍴 LIFTER GARPU (angkat lawan pelan terkendali lalu jungkirkan, bisa bangun sendiri), 🦀 GRAPPLER PENJEPIT (jepit &amp; tahan lawan 2,6 detik untuk didorong ke bahaya arena, damage kecil), 🪚 HAMMER-SAW (gerinda di ujung lengan atas ala SawBlaze: tahan SENJATA spin-up, lengan menghantam turun menggerus armor atas), 🪓 KAPAK (ayunan overhead menusuk armor atas, tembus sebagian), 👊 PUNCHER (tinju piston cepat beruntun ala Tantrum, knock besar jarak dekat). Semua bisa dipilih di Garasi dan jadi senjata lawan di Free Battle; AI tahu cara memakainya (shell dianggap ancaman 360°, hammer-saw spin-up dulu). Senjata lama tidak berubah.<br><br>
@@ -435,7 +436,7 @@ function mkAudio(name,loop,vol){const a=new Audio();a.preload="none";a.src=ASSET
  a.loop=!!loop;a.volume=vol;return a}
 function playLoop(a){if(!a||muted)return;const p=a.play();if(p)p.catch(()=>{})}
 function startAudio(){if(muted)return;
- if(ensureCtx()&&actx.state==="suspended"){const _rp=actx.resume();if(_rp)_rp.catch(()=>{})} /* v11.22: resume ditolak browser tidak jadi unhandled rejection */
+ if(ensureCtx()&&(actx.state==="suspended"||actx.state==="interrupted")){const _rp=actx.resume();if(_rp)_rp.catch(()=>{})} /* v11.22+v11.23: resume ditolak tidak jadi unhandled rejection; interrupted (sesudah telepon) ikut dipulihkan */
  if(audioStarted)return;audioStarted=true;
  try{loops.music=mkAudio("music",true,.11); /* v11.2: loop suara penonton dihapus */
   /* v11.13 ANTI BERAT AWAL: musik 6,9MB dulu langsung streaming+decode
@@ -468,8 +469,10 @@ function ensureBattleLoops(){if(!audioStarted)startAudio();
      ringan). Di mode hemat loop api tidak diputar sama sekali. */
   if(loops.flame&&!loops.flame._warmed){loops.flame._warmed=true;
    loops.flame.preload="auto";try{loops.flame.load()}catch(e){}}
-  playLoop(loops.engine);playLoop(loops.spinner);
-  /* flame & killsaw diputar hanya saat benar-benar bunyi (hemat decoder) */
+  if(!_hematFc){playLoop(loops.engine);playLoop(loops.spinner)}
+  /* v11.23 mode hemat: loop mesin/spinner (62 dtk, volume nyaris nol)
+     tidak di-decode sama sekali selama battle — decoder bebas.
+     flame & killsaw diputar hanya saat benar-benar bunyi (hemat decoder) */
   }catch(e){}}
 function pauseBattleLoops(){["engine","spinner","flame","killsaw"].forEach(k=>{
  if(loops[k]){loops[k].pause();loops[k].volume=0}})}
@@ -562,7 +565,7 @@ function toggleMute(){muted=!muted;$("muteBtn").textContent=muted?"🔇 Suara: M
     walau sedang di menu = 4 decoder MP3 hidup sia-sia. Sekarang hanya
     loop yang sesuai layar: battle=mesin+spinner, selain itu musik. */
  if(muted)Object.values(loops).forEach(a=>a.pause());
- else if(screen==="battle"){playLoop(loops.engine);playLoop(loops.spinner)}
+ else if(screen==="battle"&&!_hematFc){playLoop(loops.engine);playLoop(loops.spinner)} /* v11.23 hemat: tanpa decoder mesin/spinner */
  else playLoop(loops.music);
  if(masterGain)masterGain.gain.value=muted?0:.9;
  if(!muted)startAudio();}
@@ -724,7 +727,7 @@ function initThree(){
   const disc=new THREE.Mesh(ksGeo,
    new THREE.MeshLambertMaterial({color:0xd7e2f0,emissive:0x39434f}));
   disc.position.set(p[0],-.8,p[1]);scene.add(disc);
-  disc.userData={x:p[0],z:p[1],h:0,slotMat,idx:i,warned:false};
+  disc.userData={x:p[0],z:p[1],h:0,slotMat,idx:i,warned:false,slot}; /* v11.23 slot disimpan: jangan ikut gabung arena */
   sawDiscs.push(disc);});
  // sekrup dinding (screws) 2 sisi
  [-1,1].forEach(side=>{const sc=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,18,16),
@@ -739,6 +742,10 @@ function initThree(){
  const head=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.1,1.5),steel);head.position.set(4.5,-.5,0);arm.add(head);
  pulverizer.add(arm);pulverizer.userData.arm=arm;pulverizer.rotation.y=-Math.PI/4;scene.add(pulverizer);
  initParticles();
+ /* v11.23: dinding/trim/papan LED/tiang arena statis digabung per
+    material; cakram+slot gerinda (naik/berkedip) & pulverizer dilewati. */
+ mergeStatic(scene,new Set([...sawDiscs,
+  ...sawDiscs.map(d=>d.userData.slot),pulverizer]));
  let _rzT=0,_rzW=innerWidth,_rzH=innerHeight;
  addEventListener("resize",()=>{ /* v11.22: rotasi/bilah Android menembak resize berkali-kali;
    dulu tiap event = realokasi framebuffer MSAA (lonjakan GPU). Gabung 180ms + abaikan ukuran sama. */
@@ -931,6 +938,63 @@ function scratchBody(bt,n,severity,scorch){
   g.addColorStop(0,"rgba(5,5,8,.15)");g.addColorStop(.7,"rgba(20,14,10,.07)");g.addColorStop(1,"rgba(0,0,0,0)");
   x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
  bt.dirty=true;}
+/* v11.23 GABUNG MESH STATIS (analisis stabilitas lanjutan): battle dulu
+   menggambar ±180 mesh per robot + ±50 mesh arena tiap frame padahal
+   vertex-nya kecil — biayanya draw call + ganti state material di CPU/GPU
+   HP, bukan resolusi. Mesh yang tidak pernah bergerak sendiri sekarang
+   digabung per material (tanda tangan material sama = satu grup) jadi
+   SATU geometri: tampilan identik, draw call turun jauh. Yang bergerak/
+   berubah sendiri (panel, roda, senjata, kipas, LED, mata, baterai)
+   dilewati lewat skip dan tetap mesh terpisah. */
+function mergeStatic(root,skip){
+ if(!root)return;
+ root.updateMatrixWorld(true);
+ const inv=new THREE.Matrix4().copy(root.matrixWorld).invert();
+ const groups=new Map();
+ const collect=o=>{
+  if(o!==root&&skip&&skip.has(o))return;
+  if(o!==root&&o.isMesh&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material)){
+   const m=o.material;
+   const key=[m.type,m.color?m.color.getHexString():"",
+    m.emissive?m.emissive.getHexString():"",m.map?m.map.uuid:"",
+    m.transparent?1:0,m.opacity,m.side,m.depthWrite?1:0].join("|");
+   if(!groups.has(key))groups.set(key,{mat:m,items:[]});
+   groups.get(key).items.push(o);}
+  (o.children||[]).slice().forEach(collect);};
+ collect(root);
+ groups.forEach(gr=>{
+  if(gr.items.length<2)return;
+  let vTotal=0,iTotal=0;
+  const parts=gr.items.map(o=>{
+   const geo=o.geometry,pos=geo.attributes.position;
+   const idx=geo.index?geo.index.array:null;
+   vTotal+=pos.count;iTotal+=idx?idx.length:pos.count;
+   return{o,geo,pos,idx,m4:new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld)};});
+  const P=new Float32Array(vTotal*3),N=new Float32Array(vTotal*3),U=new Float32Array(vTotal*2);
+  const I=vTotal>65535?new Uint32Array(iTotal):new Uint16Array(iTotal);
+  let vo=0,io=0;const v=new THREE.Vector3(),nm=new THREE.Matrix3();
+  parts.forEach(pt=>{
+   nm.getNormalMatrix(pt.m4);
+   const nor=pt.geo.attributes.normal,uv=pt.geo.attributes.uv;
+   for(let i=0;i<pt.pos.count;i++){
+    v.fromBufferAttribute(pt.pos,i).applyMatrix4(pt.m4);
+    P[(vo+i)*3]=v.x;P[(vo+i)*3+1]=v.y;P[(vo+i)*3+2]=v.z;
+    if(nor){v.fromBufferAttribute(nor,i).applyMatrix3(nm).normalize();
+     N[(vo+i)*3]=v.x;N[(vo+i)*3+1]=v.y;N[(vo+i)*3+2]=v.z;}
+    if(uv){U[(vo+i)*2]=uv.getX(i);U[(vo+i)*2+1]=uv.getY(i);}}
+   if(pt.idx)for(let i=0;i<pt.idx.length;i++)I[io+i]=pt.idx[i]+vo;
+   else for(let i=0;i<pt.pos.count;i++)I[io+i]=i+vo;
+   io+=pt.idx?pt.idx.length:pt.pos.count;vo+=pt.pos.count;});
+  const g2=new THREE.BufferGeometry();
+  g2.setAttribute("position",new THREE.BufferAttribute(P,3));
+  g2.setAttribute("normal",new THREE.BufferAttribute(N,3));
+  g2.setAttribute("uv",new THREE.BufferAttribute(U,2));
+  g2.setIndex(new THREE.BufferAttribute(I,1));
+  g2.computeBoundingSphere();
+  parts.forEach(pt=>{if(pt.o.parent)pt.o.parent.remove(pt.o);pt.geo.dispose();});
+  const merged=new THREE.Mesh(g2,gr.mat);merged.frustumCulled=false;
+  root.add(merged);});
+}
 function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  const cu=normCustom(custom);
  const g=new THREE.Group();const body=new THREE.Group();g.add(body);
@@ -1461,6 +1525,22 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   const cone=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,12),dark);
   cone.rotation.z=-Math.PI/2;flameNozzle.add(cone);body.add(flameNozzle);
  }
+ /* v11.23: gabung mesh statis per material (lihat mergeStatic).
+    Dilewati: panel (bengkok/copot), roda+senjata (berputar), interior
+    digabung di grupnya sendiri, baterai/kipas/LED/mata tetap terpisah. */
+ mergeStatic(interiorGroup,new Set([battPack,fanBlades,ledStrip]));
+ mergeStatic(battPack,null);
+ mergeStatic(fanBlades,null);
+ wheels.forEach(w=>mergeStatic(w,null)); /* lug roda jadi 1-2 mesh */
+ if(weaponMesh){
+  const _hs=weaponMesh.getObjectByName("hsDisc");
+  const _ld=weaponMesh.getObjectByName("loadedHarpoon");
+  if(_hs)mergeStatic(_hs,null);
+  if(_ld)mergeStatic(_ld,null);
+  mergeStatic(weaponMesh,new Set([_hs,_ld].filter(Boolean)));}
+ mergeStatic(weaponPivot,new Set(weaponMesh?[weaponMesh]:[]));
+ mergeStatic(body,new Set([interiorGroup,weaponPivot,eye,flameNozzle,
+  ...plates,...wheels].filter(Boolean)));
  interiorGroup.visible=!!cu.xray; /* v11.22 ANTI BERAT: interior ±70 mesh/robot TIDAK digambar
     selama panel armor utuh (tertutup bodi, murni buang draw call GPU tiap frame);
     tampil lagi saat X-ray atau panel pertama copot (lubang nyata ke interior). */
@@ -3690,8 +3770,14 @@ addEventListener("keyup",e=>{input.keys[e.key.toLowerCase()]=false;
  if(e.key===" "){input.weapon=false;e.preventDefault()}if(e.key.toLowerCase()==="f")input.fire=false;});
 addEventListener("blur",()=>{input.keys={};input.weapon=input.fire=false;input.x=input.z=0});
 document.addEventListener("visibilitychange",()=>{
- if(document.hidden&&B&&!B.over&&screen==="battle")setPaused(true);
- else if(!document.hidden){lastTs=0;_physAcc=0; /* v9: frame pertama sesudah tab tampil dibuang */}});
+ if(document.hidden){
+  if(B&&!B.over&&screen==="battle")setPaused(true);
+  /* v11.23: aplikasi tersembunyi = decoder musik + AudioContext jeda,
+     tidak menguras baterai/CPU di latar (dulu musik tetap jalan). */
+  pauseMusic();
+  if(actx&&actx.state==="running"){const _sp=actx.suspend();if(_sp)_sp.catch(()=>{})}}
+ else{lastTs=0;_physAcc=0; /* v9: frame pertama sesudah tab tampil dibuang */
+  if(!muted)startAudio();resumeMusic();}});
 /* ---------- Kamera & loop utama (satu RAF saja) ---------- */
 const camPos=new THREE.Vector3(0,20,32),camLook=new THREE.Vector3();
 const _tp=new THREE.Vector3(),_tl=new THREE.Vector3();
@@ -3786,7 +3872,7 @@ window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,dr
  botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,flameTick,
  input,quality,updateBattle,syncMesh,get camPos(){return camPos},get camLook(){return camLook},
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
- get P(){return P},get E(){return E},get B(){return B},get screen(){return screen},get debris(){return debris},launchBot,loops,get audioStarted(){return audioStarted},
+ get P(){return P},get E(){return E},get B(){return B},get renderer(){return renderer},get scene(){return scene},get screen(){return screen},get debris(){return debris},launchBot,loops,get audioStarted(){return audioStarted},
  setCam:m=>{camMode=m},WEAPONS,OPPONENTS,DIFFS,get save(){return save}};
 try{
  initThree();show("menu");
