@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.21 — Fix Force Close Shell Spinner + Audit Senjata Baru</title>
+<title>BattleBots Arena 3D v11.22 — Audit Stabilitas APK + Web</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -138,7 +138,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.21</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.22</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.22</b> — AUDIT STABILITAS MENYELURUH (permintaan Nabilla: analisis APK agar lebih stabil, bug langsung diperbaiki). Temuan + perbaikan: (1) INTERIOR ROBOT (±70 mesh per robot: baterai, motor, ESC, kabel, kipas) dulu ikut digambar tiap frame walau tertutup panel armor — sekarang interior hanya digambar bila X-ray nyala atau ada panel copot (lubang nyata), draw call battle turun ±390→±250, GPU HP jauh lebih lega. (2) Musik menu 6,9MB yang sudah mulai di menu dulu TERUS streaming/decode selama battle — sekarang jeda saat battle, lanjut lagi di menu/hasil. (3) Tombol mute→unmute dulu memutar SEMUA loop (api/gerinda/mesin) walau di menu — sekarang hanya yang sesuai layar. (4) Resize layar (rotasi/bilah) dulu realokasi framebuffer tiap event — sekarang digabung + diabaikan bila ukuran sama. (5) Konteks WebGL hilang kini menandai mode hemat untuk muatan berikutnya + pulih saat konteks kembali. (6) SFX: file gagal unduh tidak di-fetch berulang tiap hantaman, penghitung suara aktif tidak bocor bila start gagal. (7) Foto penuh galeri yang belum terunduh offline kini jatuh ke thumbnail, bukan gambar rusak. Pasangannya APK v1.9.4: unduhan offline dipangkas ±122MB→±48MB (foto ultra/galeri penuh tidak lagi wajib), cek update tidak dobel, dialog tidak muncul sesudah aplikasi ditutup.<br><br>
 <b>v11.21</b> — FIX FORCE CLOSE SHELL SPINNER + AUDIT SEMUA SENJATA BARU: laporan Nabilla, pakai shell spinner langsung force close. Analisa mendalam: (1) ring shell satu-satunya material DoubleSide di game — dinding ring digambar dua sisi (fill GPU dua kali lipat persis mengelilingi bodi) dengan program shader sendiri yang baru di-compile saat shell pertama tampil; sekarang ring satu sisi memakai material senjata bersama yang sudah hangat, segmen 40→28, gigi 12→10. (2) Kontak shell lingkaran penuh radius 2,12 menghantam tiap 0,58 detik dengan 46 percikan + knock 11 + clank, dan spin-nya terkuras adu senjata sampai mati sehingga lawan bebas menggerus bodi di dalam ring (terukur: lawan cakram menghantam 41x/30 detik, armor shell turun 105, shell cuma membalas 8). Sekarang hit shell tiap 0,70 detik, percikan 30, knock 9,5, kurasan spin adu senjata untuk shell dipangkas (ring = armor berputar), spin shell tidak lagi gampang mati. (3) AUDIT senjata baru lain menemukan jebakan yang sama seperti api kemarin: hammer-saw memutar saw.mp3 yang ternyata file LOOP 62 detik — decode pertamanya ±24MB PCM persis di hantaman pertama; sekarang bunyinya clank+gesekan sintesis dan sfx() dilarang men-decode file loop (saw/flame/spinner/engine/music/killsaw) sebagai bunyi sekali. (4) Percikan senjata menyapu 360° (bar/gerinda rata/undercutter/shell) 46→30, goresan canvas jepitan grappler/crusher dari tiap ±0,1 detik jadi maks tiap 0,35 detik, puncher/kapak percikannya dipangkas, dan battle dengan senjata berat mulai di resolusi maks ×0,62. Damage shell tetap besar, mekanik 8 senjata baru tidak berubah.<br><br>
 <b>v11.20</b> — SENJATA LENGKAP SEPERTI BATTLEBOTS ASLI (19 senjata utama + modul api): hasil analisis daftar tipe senjata robot tempur asli (spinner vertikal/horizontal, drum, flipper, hammer, crusher, saw, lifter, grappler, shell, undercutter, hammer-saw, axe, puncher) dibandingkan isi game — 8 tipe asli yang belum ada sekarang dipasang semua dengan mekanik beda-beda, bukan ganti nama: 🦷 UNDERCUTTER (cakram horizontal sangat rendah menyapu roda &amp; kaki lawan, roda lawan rusak ekstra), 🥚 EGGBEATER/BEATER BAR (bar vertikal terbuka di antara drum dan cakram, spin-up cepat), 🐚 SHELL SPINNER (cangkang/ring berputar mengelilingi seluruh bodi 360° — disentuh dari arah mana pun kena, tapi spin-up paling lambat), 🍴 LIFTER GARPU (angkat lawan pelan terkendali lalu jungkirkan, bisa bangun sendiri), 🦀 GRAPPLER PENJEPIT (jepit &amp; tahan lawan 2,6 detik untuk didorong ke bahaya arena, damage kecil), 🪚 HAMMER-SAW (gerinda di ujung lengan atas ala SawBlaze: tahan SENJATA spin-up, lengan menghantam turun menggerus armor atas), 🪓 KAPAK (ayunan overhead menusuk armor atas, tembus sebagian), 👊 PUNCHER (tinju piston cepat beruntun ala Tantrum, knock besar jarak dekat). Semua bisa dipilih di Garasi dan jadi senjata lawan di Free Battle; AI tahu cara memakainya (shell dianggap ancaman 360°, hammer-saw spin-up dulu). Senjata lama tidak berubah.<br><br>
 <b>v11.19</b> — FIX FORCE CLOSE PENCET TOMBOL API + TOMBOL GYRO: laporan Nabilla, pencet API langsung force close. Analisa mendalam: bukan satu penyebab, tapi LONJAKAN BEBAN yang menumpuk persis di pencetan pertama — (1) shader partikel api + sprite asap baru di-compile GPU saat pertama tampil, (2) loop suara api (flame.mp3 1,5MB, preload mati) baru diunduh/di-decode saat itu juga, (3) 110 partikel additive ukuran besar + DUA lampu titik api (tiap robot satu) yang membebani tiap piksel layar walau api mati, (4) robot terbakar menyemburkan ±11 sprite asap besar per detik. Sekarang semua dihangatkan duluan saat hitungan mundur (shader + buffer partikel + asap + audio api di-preload), partikel api 110→72 dan lebih kecil, lampu api jadi SATU bersama, asap bakar dipangkas jadi ±4/detik, dan di mode hemat (battle sebelumnya force close) loop suara api dimatikan total supaya decoder tidak ikut menekan memori. Damage api tidak berubah. TOMBOL GYRO BARU 🧭 di atas joystick: ketuk untuk GYRO ON/OFF (tersimpan, keyboard G). GYRO ON = heading-hold meluruskan oleng/roda rusak + meredam putaran liar + bisa bangun sendiri pakai gyro saat terbalik (tahan SENJATA sampai RPM naik lalu setir); GYRO OFF = robot liar murni skill setir, tidak bisa bangun pakai gyro. Presesi senjata vertikal (gyro dance roda terangkat) tetap fisika senjata, tidak ikut mati.<br><br>
@@ -420,17 +421,21 @@ function ensureCtx(){if(actx)return true;
    for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;_noiseBuf=nb;}catch(e){}
   return true}
  catch(e){return false}}
+const _bufFail={};
 function loadBuf(name){if(bufCache[name]||bufWait[name]||!ASSETS[name])return;
+ /* v11.22: file gagal (offline/404) jangan di-fetch ulang tiap hantaman —
+    jeda 30 dtk sebelum coba lagi, hemat jaringan/CPU di tengah battle. */
+ if(_bufFail[name]&&performance.now()-_bufFail[name]<30000)return;
  bufWait[name]=true;
- fetch(ASSETS[name]).then(r=>r.arrayBuffer()).then(ab=>
+ fetch(ASSETS[name]).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(ab=>
   actx.decodeAudioData(ab,
    b=>{bufCache[name]=b;delete bufWait[name]},
-   ()=>{delete bufWait[name]})).catch(()=>{delete bufWait[name]});}
+   ()=>{delete bufWait[name];_bufFail[name]=performance.now()})).catch(()=>{delete bufWait[name];_bufFail[name]=performance.now()});}
 function mkAudio(name,loop,vol){const a=new Audio();a.preload="none";a.src=ASSETS[name];
  a.loop=!!loop;a.volume=vol;return a}
 function playLoop(a){if(!a||muted)return;const p=a.play();if(p)p.catch(()=>{})}
 function startAudio(){if(muted)return;
- if(ensureCtx()&&actx.state==="suspended")actx.resume();
+ if(ensureCtx()&&actx.state==="suspended"){const _rp=actx.resume();if(_rp)_rp.catch(()=>{})} /* v11.22: resume ditolak browser tidak jadi unhandled rejection */
  if(audioStarted)return;audioStarted=true;
  try{loops.music=mkAudio("music",true,.11); /* v11.2: loop suara penonton dihapus */
   /* v11.13 ANTI BERAT AWAL: musik 6,9MB dulu langsung streaming+decode
@@ -497,9 +502,9 @@ function sfx(name,vol){if(muted||!audioStarted||!actx)return;
   let node=g;
   if(actx.createStereoPanner){const pan=actx.createStereoPanner();
    pan.pan.value=(Math.random()-.5)*.7;g.connect(pan);node=pan}
-  _sfxActive++;src.onended=()=>{_sfxActive=Math.max(0,_sfxActive-1)};
+  src.onended=()=>{_sfxActive=Math.max(0,_sfxActive-1)};
   src.connect(g);node.connect(masterGain);
-  if(reverbIn)node.connect(reverbIn);src.start();}catch(e){}}
+  if(reverbIn)node.connect(reverbIn);src.start();_sfxActive++;}catch(e){}} /* v11.22: hitung sesudah start sukses — dulu start gagal membocorkan penghitung sampai SFX terblokir */
 /* v10 SUARA "CTAKK" BODY BAJA: seperti hentakan keras ke rangka/body
    sepeda baja — transien ctak tajam + dengung partial logam (bukan bel)
    + thump body rendah + desis gesekan, semuanya bergema di arena.
@@ -553,9 +558,16 @@ function sfxClank(intensity,pan){
  /* lapisi varian sampel hi-fi untuk hantaman sedang-keras */
  if(I>.42)sfx("clank",clamp(.35+.6*I,0,1));}
 function toggleMute(){muted=!muted;$("muteBtn").textContent=muted?"🔇 Suara: MATI":"🔊 Suara: NYALA";
- Object.values(loops).forEach(a=>{if(muted)a.pause();else playLoop(a)});
- if(masterGain)masterGain.gain.value=muted?0:.8;
+ /* v11.22: unmute dulu memutar SEMUA loop (api/gerinda/mesin/spinner)
+    walau sedang di menu = 4 decoder MP3 hidup sia-sia. Sekarang hanya
+    loop yang sesuai layar: battle=mesin+spinner, selain itu musik. */
+ if(muted)Object.values(loops).forEach(a=>a.pause());
+ else if(screen==="battle"){playLoop(loops.engine);playLoop(loops.spinner)}
+ else playLoop(loops.music);
+ if(masterGain)masterGain.gain.value=muted?0:.9;
  if(!muted)startAudio();}
+function pauseMusic(){if(loops.music&&!loops.music.paused)loops.music.pause()} /* v11.22 */
+function resumeMusic(){if(!muted&&screen!=="battle")playLoop(loops.music)} /* v11.22 */
 document.addEventListener("pointerdown",startAudio,{once:false});
 
 /* ---------- Three.js scene ---------- */
@@ -570,8 +582,8 @@ const quality={pixelRatio:Math.min(window.devicePixelRatio||1,.72),particleScale
    masih ada, battle sebelumnya berakhir tidak normal (force close) ->
    mulai di mode hemat supaya tidak berulang di HP yg sama. */
 let _hematFc=false;
-try{if(localStorage.getItem("bbBattleFlag")){_hematFc=true;
- quality.pixelRatio=.62;quality.particleScale=.45;}}catch(e){}
+try{if(localStorage.getItem("bbBattleFlag")||localStorage.getItem("bbGlHemat")){_hematFc=true;
+ quality.pixelRatio=.62;quality.particleScale=.45;}}catch(e){} /* v11.22: +bbGlHemat (konteks WebGL pernah hilang) */
 function adaptQuality(dt,costMs){
  /* target 30fps stabil: frameEma = interval render (~33,3ms saat terkunci),
     costEma = biaya update+render sesungguhnya. Turun kualitas bila interval
@@ -627,7 +639,11 @@ function initThree(){
  renderer.setPixelRatio(quality.pixelRatio);
  renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;
  renderer.setClearColor(0x808080,1); /* v11.2 latar abu-abu polos 16-bit */$("gl").appendChild(renderer.domElement);
+ renderer.domElement.addEventListener("webglcontextrestored",()=>{ /* v11.22: konteks kembali = muat ulang bersih sekali */
+  try{const last=+sessionStorage.getItem("bbGlReload")||0;
+   if(Date.now()-last>10000){sessionStorage.setItem("bbGlReload",Date.now());location.reload()}}catch(err){}});
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();
+  try{localStorage.setItem("bbGlHemat",String(Date.now()))}catch(err){} /* v11.22: muatan berikutnya langsung mode hemat */
   /* v1.7 ANTI FORCE-CLOSE: konteks WebGL hilang (GPU/memori HP penuh,
      sering saat sembur api + asap + percikan bertumpuk) dulu cuma toast
      lalu layar beku dan proses WebView dibunuh Android = force close.
@@ -723,10 +739,15 @@ function initThree(){
  const head=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.1,1.5),steel);head.position.set(4.5,-.5,0);arm.add(head);
  pulverizer.add(arm);pulverizer.userData.arm=arm;pulverizer.rotation.y=-Math.PI/4;scene.add(pulverizer);
  initParticles();
- addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;
-  camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
-  renderer.setPixelRatio(quality.pixelRatio);
-  renderer.setSize(innerWidth,innerHeight)});
+ let _rzT=0,_rzW=innerWidth,_rzH=innerHeight;
+ addEventListener("resize",()=>{ /* v11.22: rotasi/bilah Android menembak resize berkali-kali;
+   dulu tiap event = realokasi framebuffer MSAA (lonjakan GPU). Gabung 180ms + abaikan ukuran sama. */
+  clearTimeout(_rzT);_rzT=setTimeout(()=>{
+   if(innerWidth===_rzW&&innerHeight===_rzH)return;_rzW=innerWidth;_rzH=innerHeight;
+   camera.aspect=innerWidth/innerHeight;
+   camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
+   renderer.setPixelRatio(quality.pixelRatio);
+   renderer.setSize(innerWidth,innerHeight)},180)});
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
 }
 /* partikel: percikan, api, asap */
@@ -946,6 +967,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
     menembus panel atas, terlihat di luar dan gampang kena. Sekarang pack
     diskala mengikuti tinggi bodi dan duduk di tengah rangka, di dalam
     kotak pelindung baja berstrap; tidak ada bagian yang keluar bodi. */
+ const interiorGroup=new THREE.Group();body.add(interiorGroup); /* v11.22: semua isi dalam satu grup */
  const battPack=new THREE.Group();battPack.position.set(-.28,CY,0);
  battPack.scale.y=Math.min(1,Math.max(.55,(H-.14)/.52));
  const battCase=new THREE.Mesh(new THREE.BoxGeometry(.92,.36,.98),
@@ -963,27 +985,27 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  battShield.position.y=.27;battPack.add(battShield);
  [-1,1].forEach(sd=>{const rail=new THREE.Mesh(new THREE.BoxGeometry(1.02,.3,.07),dark);
   rail.position.set(0,.08,sd*.53);battPack.add(rail);});
- body.add(battPack);
+ interiorGroup.add(battPack); /* v11.22 */
  /* motor drive kiri/kanan + gearbox di dalam */
  [-1,1].forEach(sd=>{
   const motor=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.62,14),
    new THREE.MeshLambertMaterial({color:0xb8c4d4,emissive:0x2c3440}));
-  motor.rotation.z=Math.PI/2;motor.position.set(.42,CY-.08,sd*(W/2-.34));body.add(motor);
+  motor.rotation.z=Math.PI/2;motor.position.set(.42,CY-.08,sd*(W/2-.34));interiorGroup.add(motor); /* v11.22 */
   const gear=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.16,16),accMat);
-  gear.rotation.x=Math.PI/2;gear.position.set(.78,CY-.08,sd*(W/2-.3));body.add(gear);});
+  gear.rotation.x=Math.PI/2;gear.position.set(.78,CY-.08,sd*(W/2-.3));interiorGroup.add(gear);}); /* v11.22 */
  /* papan elektronik + chip + kapasitor */
  const board=new THREE.Mesh(new THREE.BoxGeometry(.62,.05,.72),
   new THREE.MeshLambertMaterial({color:0x14532d,emissive:0x06240f}));
- board.position.set(-.82,CY+H/2-.22,.28);body.add(board);
+ board.position.set(-.82,CY+H/2-.22,.28);interiorGroup.add(board); /* v11.22 */
  [[-.95,.12],[-.72,.3],[-.88,.48]].forEach(q=>{
   const chip=new THREE.Mesh(new THREE.BoxGeometry(.2,.07,.16),dark);
-  chip.position.set(q[0],CY+H/2-.16,q[1]);body.add(chip);});
+  chip.position.set(q[0],CY+H/2-.16,q[1]);interiorGroup.add(chip);}); /* v11.22 */
  /* kabel baterai -> motor/elektronik (tabung melengkung) */
  function cable(pts,color){const curve=new THREE.CatmullRomCurve3(
    pts.map(q=>new THREE.Vector3(q[0],q[1],q[2])));
   const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,10,.035,6),
    new THREE.MeshLambertMaterial({color,emissive:new THREE.Color(color).multiplyScalar(.25)}));
-  body.add(tube);return tube}
+  interiorGroup.add(tube);return tube} /* v11.22 */
  cable([[.1,CY+.18,0],[.35,CY+.3,-.4],[.45,CY+.05,-(W/2-.34)]],0xff3344);
  cable([[.1,CY+.18,.1],[.35,CY+.32,.45],[.45,CY+.05,W/2-.34]],0x22262e);
  cable([[-.6,CY+.2,.2],[-.8,CY+H/2-.3,.28]],0xffd23f);
@@ -1005,10 +1027,10 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   foam:new THREE.MeshLambertMaterial({color:0x374151,emissive:0x0b0f16})};
  const _box=(w,h,d,mat,x,y,z,ry)=>{const m=new THREE.Mesh(
    new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);
-   if(ry)m.rotation.y=ry;body.add(m);interiorParts.push(m);return m};
+   if(ry)m.rotation.y=ry;interiorGroup.add(m);interiorParts.push(m);return m}; /* v11.22 */
  const _cyl=(r,h,mat,x,y,z,rz,rx)=>{const m=new THREE.Mesh(
    new THREE.CylinderGeometry(r,r,h,12),mat);m.position.set(x,y,z);
-   if(rz)m.rotation.z=rz;if(rx)m.rotation.x=rx;body.add(m);
+   if(rz)m.rotation.z=rz;if(rx)m.rotation.x=rx;interiorGroup.add(m); /* v11.22 */
    interiorParts.push(m);return m};
  /* bulkhead depan/belakang + lantai rangka berlubang visual */
  _box(.07,H*.8,W*.86,_im.alu,L/2-.22,CY,0);
@@ -1047,7 +1069,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  _cyl(.16,.12,_im.black,.62,CY+.12,.34,Math.PI/2);
  const belt=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,6,20),_im.black);
  belt.position.set(.86,CY+.12,0);belt.rotation.y=Math.PI/2;belt.scale.set(1,1,1.7);
- body.add(belt);interiorParts.push(belt);
+ interiorGroup.add(belt);interiorParts.push(belt); /* v11.22 */
  cable([[.45,CY+.3,0],[.1,CY+H/2-.2,.1]],0xff8a1a);
  /* bank kapasitor (tabung biru) */
  [-.18,0,.18].forEach(z=>{_cyl(.085,.34,_im.blue,-.62,CY-H/2+.3,z);
@@ -1060,11 +1082,11 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  for(let i=0;i<5;i++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.11),_im.alu);
   const a=i/5*Math.PI*2;bl.position.set(Math.cos(a)*.1,0,Math.sin(a)*.1);
   bl.rotation.y=-a+.6;fanBlades.add(bl);}
- fanGroup.add(fanBlades);body.add(fanGroup);interiorParts.push(fanGroup);
+ fanGroup.add(fanBlades);interiorGroup.add(fanGroup);interiorParts.push(fanGroup); /* v11.22 */
  /* strip LED status di dalam (warna ikut kondisi elektronik) */
  const ledStrip=new THREE.Mesh(new THREE.BoxGeometry(L*.7,.045,.07),
   new THREE.MeshBasicMaterial({color:0x33ff88}));
- ledStrip.position.set(0,CY+H/2-.07,W/2-.18);body.add(ledStrip);
+ ledStrip.position.set(0,CY+H/2-.07,W/2-.18);interiorGroup.add(ledStrip); /* v11.22 */
  interiorParts.push(ledStrip);
  /* kabel-kabel tambahan: harness warna-warni + pengikat */
  cable([[.1,CY+.2,-.2],[.3,CY+.05,-.5],[.5,CY-.25,-(W/2-.34)]],0x22c55e);
@@ -1073,7 +1095,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  cable([[-.6,CY+.1,.35],[0,CY+.3,.48],[.55,CY+.28,.25]],0xa855f7);
  [-.3,.15].forEach(x=>{const tie=new THREE.Mesh(
    new THREE.TorusGeometry(.16,.03,5,12),_im.yellow);
-  tie.position.set(x,CY+.26,.42);tie.rotation.y=Math.PI/2;body.add(tie);
+  tie.position.set(x,CY+.26,.42);tie.rotation.y=Math.PI/2;interiorGroup.add(tie); /* v11.22 */
   interiorParts.push(tie);});
  if(cu.body==="wedge"){const slope=new THREE.Mesh(new THREE.BoxGeometry(1.05,.14,W*.92),col);
   slope.rotation.z=-.5;slope.position.set(L/2+.28,.42,0);body.add(slope)}
@@ -1439,6 +1461,9 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   const cone=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,12),dark);
   cone.rotation.z=-Math.PI/2;flameNozzle.add(cone);body.add(flameNozzle);
  }
+ interiorGroup.visible=!!cu.xray; /* v11.22 ANTI BERAT: interior ±70 mesh/robot TIDAK digambar
+    selama panel armor utuh (tertutup bodi, murni buang draw call GPU tiap frame);
+    tampil lagi saat X-ray atau panel pertama copot (lubang nyata ke interior). */
  const scaleF=SIZE_F[cu.size].scale;
  g.scale.setScalar(scaleF);
  g.add(nameSprite(name,"#"+new THREE.Color(colorHex).getHexString()));
@@ -1451,7 +1476,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  const hx=Math.min(2.0,Math.max(frontReach,reach*cu.weaponSize*.82)-.15);
  const hz=Math.min(2.15,Math.max(W/2+.28,weaponKey==="bar"?1.72*cu.weaponSize:weaponKey==="shell"?2.12*cu.weaponSize:0));
  return{group:g,body,wheels,weaponMesh,weaponPivot,flameNozzle,eye,bodyTex,zoneTex,allTex:Object.values(zoneTex),interiorParts,fanBlades,ledStrip,
-  chassis,plates,battPack,antTip,custom:cu,scaleF,
+  chassis,plates,battPack,antTip,custom:cu,scaleF,interiorGroup,
   dims:{L,H,W,CY,frontReach,reach},
   holes:()=>plates.filter(pl=>pl.userData.detached).length,
   center:new THREE.Vector3(.15,topY/2,0),extents:[hx,topY/2,hz]};
@@ -1678,7 +1703,7 @@ function sfxElectric(){
   o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+.2);}catch(e){}}
 
 /* ---------- Keadaan pertandingan ---------- */
-let screen="menu",P=null,E=null,B=null,previewBot=null,starting=false;
+let screen="menu",P=null,E=null,B=null,previewBot=null,starting=false,_startingAt=0; /* v11.22 */
 const input={x:0,z:0,weapon:false,fire:false,gyro:true,keys:{}}; /* v11.19 gyro dikontrol tombol GYRO */
 const KILLSAWS=[[-8.5,-8.5],[8.5,0],[0,0]]; /* v10: satu di tengah arena */
 let killsawUp=0; /* 0..1 tinggi gerinda tertinggi, untuk suara & AI */
@@ -1737,7 +1762,7 @@ function toast(txt){const t=$("toast");t.textContent=txt;t.style.display="block"
  clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display="none",2600)}
 let battleSeq=0;
 function startBattle(oppIdx,opts){
- if(starting)return;starting=true;startAudio();opts=opts||{};
+ if(starting&&performance.now()-_startingAt<3000)return;starting=true;_startingAt=performance.now();startAudio();opts=opts||{}; /* v11.22: guard starting tidak lagi mengunci selamanya bila startBattle pernah error di tengah */
  clearBots();const base=OPPONENTS[oppIdx];
  const diff=DIFFS[clamp(opts.diff==null?save.diff:opts.diff,0,DIFFS.length-1)];
  const weapon=opts.weapon&&WEAPONS[opts.weapon]?opts.weapon:base.weapon;
@@ -1746,7 +1771,7 @@ function startBattle(oppIdx,opts){
   skill:clamp(base.skill+diff.skill,.05,.98),flame:base.flame||weapon==="flame",
   reward:base.reward,dmgMul:diff.dmg,style:base.style||"agresif"};
  const duration=opts.duration==null?180:opts.duration;
- _prevSig="";ensureBattleLoops();
+ _prevSig="";pauseMusic();ensureBattleLoops(); /* v11.22: musik menu 6,9MB jeda selama battle (decoder+streaming bebas), lanjut di hasil/menu */
  unloadScreenImages(); /* v11.9: bebaskan gambar DOM sebelum battle */
  /* v11.9: battle SELALU mulai di resolusi aman (menu boleh .85, battle
     maks .72 / hemat .55) — setSize sekali di sini, bukan di tengah kontak. */
@@ -1809,7 +1834,7 @@ function endBattle(playerWon,reason){
  const bid=B.id;setTimeout(()=>{if(B&&B.id===bid&&B.over&&!B.resultShown){B.resultShown=true;
   $("hud").classList.remove("on");screen="result";
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
-  $("scr-result").classList.add("on");
+  $("scr-result").classList.add("on");resumeMusic(); /* v11.22: musik lanjut di layar hasil */
   const _ri=$("resultImg");_ri.decoding="async";
   _ri.src=thumbSrc(playerWon?"victory":"defeat"); /* v11.12: thumb 480px, dulu foto 2560x1440 1,7MB di-decode (~15MB bitmap) saat WebGL+confetti masih hidup */
   $("resultTitle").textContent=playerWon?"🏆 MENANG!":"💥 KALAH";
@@ -1914,6 +1939,7 @@ function applyBodyDamage(bot,amount,opts){
   pl.position.x=pl.userData.home[0]+(zone==="depan"?-1:1)*bend*.09}
  if(pl.userData.hp<=0&&!pl.userData.detached){
   pl.userData.detached=true;pl.visible=false;
+  if(bot.mesh.interiorGroup)bot.mesh.interiorGroup.visible=true; /* v11.22: lubang panel = interior kini terlihat */
   const wp=new THREE.Vector3();pl.getWorldPosition(wp);
   const fly=new THREE.Mesh(pl.geometry.clone(),
    new THREE.MeshLambertMaterial({map:((bot.mesh.zoneTex||{})[zone]||bot.mesh.bodyTex).tex}));
@@ -2873,7 +2899,8 @@ function updateBot(bot,foe,ctrl,dt){
  bot.texUploadT-=dt;
  if(bot.texUploadT<=0){const _dirty=(bot.mesh.allTex||[bot.mesh.bodyTex]).filter(t=>t.dirty);
   if(_dirty.length){bot.texUploadT=1.2; /* v11.18: upload maks ~0,8x/dtk per robot, hanya zona yang berubah */
-   _dirty.forEach(t=>{t.tex.needsUpdate=true;t.dirty=false})}}
+   _dirty.forEach(t=>{t.tex.needsUpdate=true;t.dirty=false})}
+  else bot.texUploadT=.3} /* v11.22: dulu filter+alokasi array tiap sub-langkah 120Hz walau tidak ada yang kotor */
 }
 const _liftE=new THREE.Euler(),_liftV=new THREE.Vector3(),_liftC=new THREE.Vector3();
 function bodyLift(m,pitch,roll){ /* titik terendah badan terotasi = lantai, tak pernah di bawahnya */
@@ -3325,7 +3352,8 @@ function updateHUD(){
 }
 /* ---------- Layar & UI ---------- */
 function thumbSrc(key){return ASSETS["thumb|"+key]||ASSETS[key]}
-function openViewer(key,cap){$("viewerImg").src=ASSETS[key];
+function openViewer(key,cap){const _vi=$("viewerImg");_vi.onerror=()=>{_vi.onerror=null;_vi.src=thumbSrc(key)}; /* v11.22: foto penuh belum terunduh offline -> thumbnail, bukan rusak */
+ _vi.src=ASSETS[key];
  $("viewerCap").textContent=cap||"";$("viewer").classList.add("on")}
 function closeViewer(){$("viewer").classList.remove("on");$("viewerImg").removeAttribute("src")}
 /* v11.9 ANTI FORCE-CLOSE: semua layar (garasi/galeri/lawan/free/shop)
@@ -3347,7 +3375,7 @@ function show(name){
  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
  $("hud").classList.remove("on");screen=name;
  const el=$("scr-"+name);if(el){el.classList.add("on");restoreScreenImages(el)}
- if(name!=="battle")pauseBattleLoops();
+ if(name!=="battle"){pauseBattleLoops();resumeMusic()} /* v11.22 */
  if(el)el.querySelectorAll("img[data-asset]").forEach(im=>{
   if(!im.src){im.decoding="async";im.src=thumbSrc(im.dataset.asset)}
   if(im.dataset.full&&!im.dataset.vbound){im.dataset.vbound=1;
@@ -3566,13 +3594,13 @@ function refreshGallery(){if(_galBuilt)return;_galBuilt=true;
   const card=document.createElement("div");card.className="card";
   card.innerHTML="<img loading='lazy' decoding='async'><b>"+cap+"</b>";
   card.querySelector("img").src=thumbSrc(key);
-  card.onclick=()=>{$("galBig").src=ASSETS[key];$("galCap").textContent=cap+" (gambar penuh)"};
+  card.onclick=()=>{const _g=$("galBig");_g.onerror=()=>{_g.onerror=null;_g.src=thumbSrc(key)};_g.src=ASSETS[key];$("galCap").textContent=cap+" (gambar penuh)"}; /* v11.22 */
   grid.appendChild(card)});
  GALCAP_ULTRA.forEach((cap,i)=>{const key="ultra"+i;if(!ASSETS[key])return;
   const card=document.createElement("div");card.className="card";
   card.innerHTML="<img loading='lazy' decoding='async'><b>"+cap+"</b>";
   card.querySelector("img").src=thumbSrc(key);
-  card.onclick=()=>{$("galBig").src=ASSETS[key];$("galCap").textContent=cap+" (resolusi ultra)"};
+  card.onclick=()=>{const _g=$("galBig");_g.onerror=()=>{_g.onerror=null;_g.src=thumbSrc(key)};_g.src=ASSETS[key];$("galCap").textContent=cap+" (resolusi ultra)"}; /* v11.22 */
   grid.appendChild(card)});
  $("galBig").src=thumbSrc("gallery0");$("galCap").textContent=GALCAP[0]+" — ketuk foto untuk gambar penuh";}
 /* ---------- Input ---------- */
