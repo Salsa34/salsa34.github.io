@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.16 — Hitungan KO 10-0 Masih Bisa Menyerang, Angka Tanpa Blur</title>
+<title>BattleBots Arena 3D v11.17 — Semburan Api Berdamage Nyata, Baterai di Dalam Robot</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -133,7 +133,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.16</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.17</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -146,6 +146,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.17</b> — SEMBURAN API BUKAN PAJANGAN + BATERAI DI DALAM ROBOT: api kini benar-benar menggigit — semburan dicek sebagai kerucut api yang mengenai bodi lawan (bukan cuma jarak pusat), damage-nya pasti tiap 0,25 detik selama api menyentuh lawan (makin dekat makin sakit, panel ikut meleleh/copot, gosong + asap di titik kena), lawan TERBAKAR lanjut 3,5 detik sesudah lepas dari api, geraknya melambat, dan panas yang meresap merusak elektronik/roda/senjata bila disembur terus. Baterai kini dipastikan DI DALAM bodi semua tipe robot (dulu di bodi rendah/wedge baterai nongol menembus panel atas) di dalam kotak pelindung berstrap di tengah bodi: jauh lebih sulit kena — pukulan biasa tidak lagi menembus ke baterai sebelum armor benar-benar jebol, listrik harpoon dan api tidak lagi langsung menggerus baterai, dan baterai hampir tidak bisa terlempar keluar lagi kecuali crash sangat parah saat armor sudah hancur.<br><br>
 <b>v11.16</b> — HITUNGAN KO 10–0 MASIH BISA MENYERANG + angka tanpa blur: selama hitungan mundur KO pertandingan TIDAK berhenti — senjata, api, AI lawan, palu arena, dan gerinda lantai tetap menyerang seperti biasa (dulu sejak v11.12 semua dimatikan dan AI mundur, jadi 10 detik itu cuma menunggu). Robot yang dihitung pun tetap boleh membela diri pakai senjatanya bila masih bisa, dan kalau penyerang malah mati kena serangan balik, hitungan BERBALIK ke penyerang. Pukulan yang menggeser robot down tidak membatalkan hitungan palsu — batal hanya bila robot benar-benar bangun/bergerak sendiri lagi. Angka hitungan besar kini tajam tanpa blur sama sekali (bayangan blur dihapus, diganti garis tepi keras). Beban tetap dijaga anggaran FX v11.15 + percikan diringankan selama hitungan supaya tidak force close lagi.<br><br>
 <b>v11.15</b> — FIX lag &amp; force close Bar Horizontal vs BARON BAR, berlaku untuk SEMUA robot: bar menyapu 360° dengan damage &amp; knock terbesar, dan BARON BAR juga memakai bar — dulu dua bar itu saling menghantam badan penuh bergantian tanpa henti, tiap hantaman meledakkan percikan besar + suara clank berlapis + goresan + panel penyok, lalu robot terlempar menabrak dinding dan kena damage lagi. Selama nempel beban itu bertumpuk terus sampai HP lag lalu force close. Sekarang ada adu senjata sungguhan: spinner melawan spinner yang sama-sama berputar kencang = senjata beradu (kedua RPM terkuras, damage badan jauh lebih kecil), percikan &amp; suara hantaman beruntun dibatasi anggaran global, robot terpisah lebih jauh sesudah hantaman spinner, dan kualitas grafis turun bertahap (partikel dulu) sebelum lag jadi parah.<br><br>
 <b>v11.14</b> — FIX force close sesudah hitungan KO sampai 0, sebelum halaman hasil: dulu di jeda 2,8 detik menuju hasil, unduhan offline yang jeda selama battle langsung lanjut (fetch + simpan cache bertubi-tubi) bersamaan render 3D penuh 30fps, confetti, asap baterai copot, dan decode gambar hasil — tumpukan beban itu membunuh aplikasi tepat sebelum hasil tampil. Sekarang unduhan offline tetap jeda sampai kamu keluar dari layar hasil, render jeda perayaan diturunkan 15fps, gambar hasil sudah di-decode sejak hitungan KO mulai, tombol/joystick HUD disembunyikan selama perayaan, asap+percik baterai copot berhenti, dan musik tidak mulai streaming di layar hasil.<br><br>
@@ -298,7 +299,7 @@ const WEAPONS={
  flatgrinder:{name:"Gerinda Rata",icon:"🛸",kind:"spin",dmg:15,range:2.85,desc:"Cakram berbaring rata sejajar lantai: menyapu roda & kaki lawan menyamping, bukan tegak seperti kipas."},
  electric:{name:"Harpoon Listrik",icon:"⚡",kind:"electric",dmg:8,range:8.6,desc:"Tembakkan harpoon berkabel: tertancap lalu mengalirkan listrik terus. Ketuk SENJATA lagi untuk melepas & menariknya kembali."},
  flail:{name:"Rantai Cambuk Baja",icon:"⛓️",kind:"flail",dmg:14,range:3.6,desc:"BARU: tahan SENJATA — bola berduri berantai berputar mengelilingi robot, menyapu depan/samping/belakang & melempar lawan menyamping. Spin-up dulu!"},
- flame:{name:"Penyembur Api",icon:"🔥",kind:"flame",dmg:11,range:6.5,desc:"Semburan api: bakar lawan, damage lanjut, asap tebal."}};
+ flame:{name:"Penyembur Api",icon:"🔥",kind:"flame",dmg:11,range:6.5,desc:"Semburan api NYATA: damage terus selama api menyentuh lawan (makin dekat makin sakit), panel meleleh, lawan terbakar lanjut + melambat, panas merusak elektronik/roda/senjata."}};
 const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Flipper",hammer:"Palu",crusher:"Crusher",spear:"Tombak",flatgrinder:"Gerinda Rata",electric:"Harpoon Listrik",flail:"Rantai Cambuk",flame:"Api"};
 /* fisika tiap senjata: launch = kecepatan lempar ke atas (m/s) pada kekuatan penuh,
    knock = dorongan menyamping. Flipper terkuat ke atas, bar menyamping, palu ke bawah. */
@@ -889,7 +890,13 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  const floorPan=new THREE.Mesh(new THREE.BoxGeometry(L*.96,.08,W*.9),dark);
  floorPan.position.y=CY-H/2+.02;body.add(floorPan);
  /* --- ISI DALAM: baterai DI DALAM body (tengah-belakang, terlindung) --- */
- const battPack=new THREE.Group();battPack.position.set(-.28,CY-.02,0);
+ /* v11.17 BATERAI DI DALAM ROBOT (permintaan Nabilla): dulu tinggi pack
+    tetap .52 padahal bodi low H=.42 / wedge H=.55 — baterai NONGOL
+    menembus panel atas, terlihat di luar dan gampang kena. Sekarang pack
+    diskala mengikuti tinggi bodi dan duduk di tengah rangka, di dalam
+    kotak pelindung baja berstrap; tidak ada bagian yang keluar bodi. */
+ const battPack=new THREE.Group();battPack.position.set(-.28,CY,0);
+ battPack.scale.y=Math.min(1,Math.max(.55,(H-.14)/.52));
  const battCase=new THREE.Mesh(new THREE.BoxGeometry(.92,.36,.98),
   new THREE.MeshLambertMaterial({color:0x1f6f43,emissive:0x0a2c1a}));battPack.add(battCase);
  [-.3,-.1,.1,.3].forEach(z=>{const cell=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.86,10),
@@ -899,6 +906,12 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   new THREE.MeshBasicMaterial({color:0xffd23f}));battLabel.position.y=.2;battPack.add(battLabel);
  [-1,1].forEach(sd=>{const strap=new THREE.Mesh(new THREE.BoxGeometry(.12,.42,1.04),dark);
   strap.position.set(sd*.3,0,0);battPack.add(strap);});
+ /* kotak pelindung baterai: pelat baja atas + rel samping, sel tetap
+    kelihatan dari celah saat panel copot/X-ray tapi terlindung pukulan */
+ const battShield=new THREE.Mesh(new THREE.BoxGeometry(1.02,.07,1.08),steel);
+ battShield.position.y=.27;battPack.add(battShield);
+ [-1,1].forEach(sd=>{const rail=new THREE.Mesh(new THREE.BoxGeometry(1.02,.3,.07),dark);
+  rail.position.set(0,.08,sd*.53);battPack.add(rail);});
  body.add(battPack);
  /* motor drive kiri/kanan + gearbox di dalam */
  [-1,1].forEach(sd=>{
@@ -1466,7 +1479,7 @@ function makeBot(cfg,isPlayer){
  const st=isPlayer?playerStats():null;
  const dur=isPlayer?st.dur:cfg.dur; /* ketebalan armor, BUKAN nyawa */
  const ds=clamp(dur/115,.72,1.65);
- const cond={armor:dur,driveL:100*ds,driveR:100*ds,weapon:100*ds,battery:100,electronics:100};
+ const cond={armor:dur,driveL:100*ds,driveR:100*ds,weapon:100*ds,battery:isPlayer?125+save.up.battery*10:125,electronics:100}; /* v11.17 baterai di dalam kotak pelindung: kapasitas efektif lebih besar, tidak gampang mati */
  const mesh=buildRobot(cfg.color,cfg.weapon,cfg.name,cfg.flame,cfg.custom);
  const sf=SIZE_F[mesh.custom.size];
  return{cfg,isPlayer,mesh,fx:makeFlameFX(),name:cfg.name,weapon:cfg.weapon,
@@ -1607,15 +1620,16 @@ function endBattle(playerWon,reason){
 const condR=(b,k)=>clamp(b.cond[k]/b.condMax[k],0,1);
 const driveR=b=>(condR(b,"driveL")+condR(b,"driveR"))/2;
 const weaponR=b=>condR(b,"weapon");
-function powerOf(b){ /* tenaga dari baterai: kena sedikit pun langsung turun */
+function powerOf(b){ /* v11.17 baterai di dalam kotak pelindung: goresan
+   kecil tidak langsung menurunkan tenaga; turun nyata hanya bila rusak berat */
  if(b.cond.battery<=0)return 0;
- if(b.battEjected)return .2;
+ if(b.battEjected)return .25;
  const r=condR(b,"battery");
- if(r>=.995)return 1;
- if(r>.7)return .88+.12*((r-.7)/.3);
- if(r>.4)return .68+.2*((r-.4)/.3);
- if(r>.15)return .48+.2*((r-.15)/.25);
- return .3+.18*(r/.15);}
+ if(r>=.9)return 1;
+ if(r>.7)return .92+.08*((r-.7)/.2);
+ if(r>.4)return .74+.18*((r-.4)/.3);
+ if(r>.15)return .54+.2*((r-.15)/.25);
+ return .34+.2*(r/.15);}
 function mobilityOf(b){return powerOf(b)*(.12+.88*driveR(b))}
 function condAvg(b){return (condR(b,"armor")+driveR(b)+weaponR(b)+condR(b,"battery")+condR(b,"electronics"))/5}
 function statusText(b){
@@ -1704,7 +1718,7 @@ function applyBodyDamage(bot,amount,opts){
   sfx("bigclang",.85);}}
 function ejectBattery(bot,cause){
  if(bot.battEjected||bot.cond.battery<=0)return;
- bot.battEjected=true;bot.cond.battery=Math.min(bot.cond.battery,16);
+ bot.battEjected=true;bot.cond.battery=Math.min(bot.cond.battery,34); /* v11.17 strap+kotak pelindung: terlempar pun tidak langsung sekarat */
  bot.mesh.battPack.visible=false;
  const fly=new THREE.Group();
  const cs=new THREE.Mesh(new THREE.BoxGeometry(.78,.34,.92),
@@ -1725,7 +1739,7 @@ function hurtComponent(bot,key,pts,attacker){
  if(attacker)attacker.dmgDealt+=dealt;
  if(key==="battery"){
   const r0=before/bot.condMax.battery,r1=condR(bot,"battery");
-  [[.97,"🔋 BATERAI "+bot.name+" KENA — BERASAP!"],[.7,"🔋 BATERAI "+bot.name+" RUSAK — TENAGA TURUN!"],
+  [[.88,"🔋 BATERAI "+bot.name+" KENA — BERASAP!"],[.7,"🔋 BATERAI "+bot.name+" RUSAK — TENAGA TURUN!"],
    [.4,"🔋 BATERAI "+bot.name+" RUSAK BERAT — BERASAP TEBAL!"],
    [.15,"🔋 BATERAI "+bot.name+" KRITIS!"]].forEach(t=>{
    if(r0>t[0]&&r1<=t[0]){banner(t[1],1700);sfx("buzzer",.6);
@@ -1751,11 +1765,22 @@ function damage(target,amount,attacker,opts){
  if(opts.top)f*=1.3;
  let internal=amount*f;
  const side=opts.sideAng==null?(attacker?angDiff(Math.atan2(-(attacker.z-target.z),attacker.x-target.x),target.ang):0):opts.sideAng;
- /* 3) baterai SULIT kena: armor jebol + pukulan keras, atau tombak saat armor lemah,
-       atau sebab khusus (api lama/mendarat keras). Dibatasi per pukulan. */
- const battEligible=(ar<.35&&amount>=9)||(opts.pierce&&ar<.5&&amount>=8)||opts.battery;
+ /* 3) v11.17 BATERAI DI DALAM ROBOT (tengah bodi, kotak pelindung baja
+       berstrap): pukulan biasa TIDAK menembus ke baterai sebelum armor
+       benar-benar jebol. Syarat kena diperketat semua: armor <.22 +
+       pukulan keras, tombak hanya saat armor <.35, sebab khusus
+       (api/mendarat) hanya bila armor <.35 atau panel sudah bolong >=2,
+       dan titik kena jauh dari posisi baterai (-.28,0) hampir tidak
+       berpengaruh. Dulu armor <.35 + amount>=9 saja sudah kena s.d. 5/hit
+       — itu yang terasa "mudah banget kena baterai". */
+ const _holes=(target.mesh&&target.mesh.holes)?target.mesh.holes():0;
+ const battEligible=(ar<.22&&amount>=12)||(opts.pierce&&ar<.35&&amount>=10)||
+  (opts.battery&&(ar<.35||_holes>=2))||(_holes>=2&&ar<.45&&amount>=14);
  if(battEligible&&internal>0){
-  const bp=Math.min(5,internal*.34);
+  let _exposure=1;
+  if(opts.contactLocal){const _bd=Math.hypot(opts.contactLocal.x+.28*target.mesh.scaleF,
+    opts.contactLocal.z);_exposure=_bd<.75?1:_bd<1.25?.55:.3}
+  const bp=Math.min(2.2,internal*.18)*_exposure;
   hurtComponent(target,"battery",bp,attacker);internal-=bp;}
  if(internal>0){
   const roll=Math.random();
@@ -1811,8 +1836,8 @@ function damage(target,amount,attacker,opts){
   launchBot(target,opts.launch||WEAPONS.flipper.launch,{flipSpin:true});
   sfx("flip",.9);}
  /* crash sangat parah + armor jebol: baterai bisa terlempar keluar (jarang!) */
- if(!target.battEjected&&condR(target,"armor")<.24&&amount>=19&&Math.random()<.42)
-  ejectBattery(target,"crash");
+ if(!target.battEjected&&condR(target,"armor")<.15&&amount>=22&&Math.random()<.18)
+  ejectBattery(target,"crash"); /* v11.17 baterai di dalam kotak berstrap: terlempar hanya crash sangat parah + armor hancur (dulu <.24/19/42%) */
  return amount;}
 function launchBot(bot,power,opts){
  opts=opts||{};
@@ -1898,9 +1923,11 @@ function updateElectric(bot,foe,dt){
    foe.vx-=nx*pull/foe.mass;foe.vz-=nz*pull/foe.mass;
    bot.vx+=nx*pull*.45/bot.mass;bot.vz+=nz*pull*.45/bot.mass;}
   if(el.tick<=0){el.tick=.45;
-   /* listrik mengalir: elektronik + baterai + armor kena bertahap */
+   /* v11.17 listrik mengalir: elektronik + armor yang kena; baterai di
+      dalam kotak pelindung terisolasi, hanya bocor kecil (dulu 1,15/tick
+      langsung ke baterai menembus armor utuh) */
    hurtComponent(foe,"electronics",2.6*bot.weaponMul,bot);
-   hurtComponent(foe,"battery",1.15*bot.weaponMul,bot);
+   hurtComponent(foe,"battery",.4*bot.weaponMul,bot);
    hurtComponent(foe,"armor",1.5*bot.weaponMul,bot);
    bot.aggro+=1.2;
    burstSparks(el.x,el.y,el.z,26,1.2,"electric");
@@ -2075,23 +2102,52 @@ function hammerStep(bot,foe,dt){
  sfx("hammer",1);sfxClank(1);puffSmoke(foe.x,.6,foe.z,false,false);
 }
 function flameTick(bot,foe,dt){
+ /* v11.17 SEMBURAN API BUKAN PAJANGAN (permintaan Nabilla). Dulu api
+    terasa cuma visual: cek kena hanya jarak pusat <6,5 + sudut <.46 rad
+    (visual api lebih lebar/panjang dari ceknya, jadi api terlihat
+    menyentuh lawan tapi tidak kena), damage acak Math.random()<dt*2,5
+    yang streaky, dan battHeat naik 5/dtk melawan pendinginan 4,5/dtk
+    sehingga ambang 72 praktis tidak pernah tercapai.
+    Sekarang: kerucut api 3 sinar dicek ke kotak bodi lawan (segmentVsBot,
+    sama persis dengan visual: nozzle 1,6 di depan, panjang 5,8, melebar),
+    damage PASTI tiap 0,25 dtk selama api menyentuh (makin dekat + makin
+    tengah makin sakit), panel di titik kena ikut meleleh, lawan terbakar
+    lanjut, panas meresap ke komponen. Baterai tetap terlindung di dalam:
+    panas hanya menggerus baterai bila armor sudah jebol/panel bolong. */
  const wants=bot.flaming; /* v11.16: api tetap menyembur selama hitungan KO */
- if(wants&&bot.fuel>0&&!bot.overheated&&!bot.dead&&!bot.flipped&&weaponR(bot)>0){
-  bot.fuel=clamp(bot.fuel-dt*13,0,bot.maxFuel);bot.heat=clamp(bot.heat+dt*30,0,100);
+ const mainFlame=WEAPONS[bot.weapon].kind==="flame";
+ if(wants&&bot.fuel>0&&!bot.overheated&&!bot.dead&&!bot.flipped&&
+    (!mainFlame||weaponR(bot)>0)){ /* modul api kedua tidak mati ikut senjata utama */
+  bot.fuel=clamp(bot.fuel-dt*11,0,bot.maxFuel);bot.heat=clamp(bot.heat+dt*24,0,100);
   if(bot.heat>=100){bot.overheated=true;bot.flaming=false;
    if(bot.isPlayer)banner("🌡️ NOZZLE OVERHEAT!",1200)}
-  const dx=foe.x-bot.x,dz=foe.z-bot.z,dist=Math.hypot(dx,dz);
-  const facing=Math.abs(angDiff(Math.atan2(-dz,dx),bot.ang));
-  if(dist<6.5&&facing<.46){foe.burnT=3;
-   foe.battHeat=clamp(foe.battHeat+dt*(condR(foe,"armor")<.4?16:5),0,100);
-   /* v1.7: dulu damage() PENUH ±7x/dtk (gambar ulang canvas body +
-      gradien gosong + panel + percikan tiap tick) = beban CPU/GPU
-      terbesar saat menyembur. Sekarang ±2,5x/dtk, damage per tick
-      dinaikkan sebanding (DPS sama), asap 9->4x/dtk. */
-   if(Math.random()<dt*2.5)damage(foe,4.3*bot.weaponMul*(1-dist/9),bot,
-    {sparks:6,power:.6,scorch:true,battery:foe.battHeat>72});
-   if(Math.random()<dt*4)puffSmoke(foe.x,1.2,foe.z,false,true);}
- }else{bot.flaming=false;bot.heat=clamp(bot.heat-dt*26,0,100);
+  let hit=null,hitDist=1e9;
+  if(!foe.dead&&Math.abs(foe.y-bot.y)<1.6){
+   const fx=Math.cos(bot.ang),fz=-Math.sin(bot.ang);
+   const ox=bot.x+fx*1.6,oz=bot.z+fz*1.6,LEN=5.8;
+   [-.17,0,.17].forEach(off=>{const a=bot.ang+off;
+    const h=segmentVsBot(foe,ox,oz,ox+Math.cos(a)*LEN,oz-Math.sin(a)*LEN,.38);
+    if(h){const d=h.t*LEN-(off===0?.35:0); /* sinar tengah paling sakit */
+     if(d<hitDist){hitDist=d;hit=h}}});}
+  if(hit){
+   const intensity=clamp(1.05-hitDist/5.2,.18,1); /* dekat 1, ujung api .18: gradasi jarak terasa */
+   const wasBurning=foe.burnT>0;
+   foe.burnT=3.5;foe._burnBy=bot;
+   foe.battHeat=clamp(foe.battHeat+dt*(13+19*intensity)*
+    (condR(foe,"armor")<.4?1.35:1),0,100); /* panas meresap: benar-benar naik */
+   /* tekanan semburan mendorong lawan menjauh sedikit */
+   foe.vx+=Math.cos(bot.ang)*dt*1.7*intensity/foe.mass;
+   foe.vz+=-Math.sin(bot.ang)*dt*1.7*intensity/foe.mass;
+   bot._flameTickT=(bot._flameTickT||0)+dt;
+   if(bot._flameTickT>=.25){bot._flameTickT=0;
+    damage(foe,(1.2+2.2*intensity)*bot.weaponMul,bot,
+     {sparks:8,power:.7,scorch:true,x:hit.x,z:hit.z,contactLocal:hit.local,
+      battery:foe.battHeat>78}); /* battery tetap digerbang damage(): armor jebol dulu */
+    puffSmoke(hit.x,1.15+foe.y,hit.z,false,true);}
+   if(!wasBurning&&bot.isPlayer&&clockT-(bot._flameBannerT||-9)>6){
+    bot._flameBannerT=clockT;banner("🔥 "+foe.name+" TERBAKAR!",1300);sfx("buzzer",.35)}
+  }else bot._flameTickT=0;
+ }else{bot.flaming=false;bot._flameTickT=0;bot.heat=clamp(bot.heat-dt*26,0,100);
   if(bot.overheated&&bot.heat<38)bot.overheated=false;}
 }
 /* ---------- v11 AI BERSTRATEGI ----------
@@ -2267,7 +2323,7 @@ function aiControl(bot,foe,dt){
  const tdist=Math.hypot(tx-bot.x,tz-bot.z);
  return{moveX:Math.cos(want),moveZ:-Math.sin(want),
   mag:clamp(bot.aiMag*clamp(.45+tdist*.55,.55,1),0,1),weapon:aiWeapon,world:true, /* v11.8 gas melunak bertahap dekat target, bukan langkah .55 mendadak */
-  fire:!!bot.cfg.flame&&dist<6&&facing<.46&&bot.fuel>4};
+  fire:!!bot.cfg.flame&&dist<6.8&&facing<.5&&bot.fuel>4}; /* v11.17 AI menyembur sejauh api benar-benar kena */
 }
 function playerControl(){
  /* v8 ANALOG SINKRON KAMERA: dulu analog = sumbu dunia tetap, jadi saat
@@ -2307,6 +2363,7 @@ function updateBot(bot,foe,ctrl,dt){
   /* performa nyata: baterai lemah + roda rusak + kesetrum = lambat */
   const speedMul=(bot.flipped?.3:1)*powerOf(bot)*(.25+.75*driveR(bot))*
    (1-Math.min(.6,(bot.wedgeLift||0)*1.05))* /* v11.8 terangkat sodokan bawah: tenaga dorong roda turun */
+   (bot.burnT>0?.86:1)* /* v11.17 terbakar: ban/kabel kepanasan, gerak melambat */
    (bot.electricShockT>0?.42:1);
   if(mag>.03){
    /* v8 STEERING SINKRON: dulu robot harus berputar dulu menghadap arah
@@ -2375,12 +2432,21 @@ function updateBot(bot,foe,ctrl,dt){
   bot.flaming=!!(ctrl.fire||(kind==="flame"&&ctrl.weapon));
   flameTick(bot,foe,dt);
  }
- /* bakar lanjut */
+ /* v11.17 bakar lanjut: armor terus meleleh, panas meresap merusak
+    elektronik (>45), roda+senjata (>65); baterai di dalam kotak
+    pelindung hanya ikut kepanasan bila armor jebol/panel bolong + panas
+    ekstrem (>78) — api tidak lagi langsung menggerus baterai. */
  if(bot.burnT>0&&!bot.dead){bot.burnT-=dt;
-  hurtComponent(bot,"armor",1.15*dt,foe);
-  if(bot.battHeat>72)hurtComponent(bot,"battery",.55*dt,foe);
+  const _by=bot._burnBy||foe;
+  hurtComponent(bot,"armor",2.0*dt,_by);
+  if(bot.battHeat>45)hurtComponent(bot,"electronics",.9*dt,_by);
+  if(bot.battHeat>65){hurtComponent(bot,"driveL",.65*dt,_by);
+   hurtComponent(bot,"driveR",.65*dt,_by);hurtComponent(bot,"weapon",.8*dt,_by)}
+  if(bot.battHeat>78&&(condR(bot,"armor")<.3||
+     (bot.mesh.holes&&bot.mesh.holes()>=2)))
+   hurtComponent(bot,"battery",.5*dt,_by);
   if(Math.random()<dt*11){puffSmoke(bot.x,1.25,bot.z,false,true);burstSparks(bot.x,1,bot.z,4,.7)}}
- bot.battHeat=clamp(bot.battHeat-dt*4.5,0,100);
+ bot.battHeat=clamp(bot.battHeat-dt*(bot.burnT>0?1.2:5),0,100);
  /* gerak & gesekan */
  /* v11.11: selama meluncur gesekan lantai jauh lebih kecil (pow(.44)
     vs .16 per detik; di udara .82 vs .55) dan batas kecepatan naik
@@ -2409,7 +2475,7 @@ function updateBot(bot,foe,ctrl,dt){
    if(fall>4.6&&!bot.dead){ /* mendarat keras: penyok + komponen kena */
     damage(bot,(fall-3.6)*2.1,foe,{sparks:Math.round(fall*4),power:1.4,
      battery:fall>11.5,sideAng:Math.random()*6.283});
-    if(fall>10.5&&condR(bot,"armor")<.3&&Math.random()<.6)ejectBattery(bot,"landing");}
+    if(fall>12&&condR(bot,"armor")<.18&&Math.random()<.25)ejectBattery(bot,"landing"); /* v11.17 mendarat keras hampir tidak lagi melempar baterai keluar */}
    if(fall>9.5)bot.vy=fall*.18; /* memantul kecil sekali saja */
    bot.airPeak=0;}}
  /* dinding: batas mengikuti kotak body berorientasi (sudut tidak tembus) */
@@ -2918,7 +2984,7 @@ function updateHUD(){
   const l1=w.icon+" "+SHORT[b.weapon]+(w.kind==="spin"||w.kind==="saw"||w.kind==="flail"?" • RPM "+Math.round(b.spin*100)+"%":"");
   const bits=[];
   if(b.cfg.flame||b.weapon==="flame")bits.push("🔥 "+Math.round(b.fuel/b.maxFuel*100)+"%"+(b.overheated?" PANAS!":""));
-  if(b.burnT>0)bits.push("TERBAKAR");
+  if(b.burnT>0)bits.push("🔥 TERBAKAR "+Math.round(b.battHeat)+"%"); /* v11.17 panas meresap kelihatan di HUD */
   if(b.weapon==="electric"){
    if(b.electric.state==="attached")bits.push("⚡ TERTANCAP "+b.electric.t.toFixed(1)+"d — ketuk SENJATA untuk lepas");
    else if(b.electric.state==="flying")bits.push("⚡ HARPOON TERBANG");
@@ -3370,7 +3436,7 @@ function loopBody(ts,gen){
   v.play().catch(()=>{});});})();
 window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,driveR,weaponR,powerOf,mobilityOf,statusText,bodyLift,normCustom,thumbSrc,sfx,openViewer,
  playerControl,collideBots,weaponContact,weaponShape,segmentVsBot,circleVsBot,obbPenetration,hammerStep,updateBot,aiControl,
- botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,
+ botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,flameTick,
  input,quality,updateBattle,syncMesh,get camPos(){return camPos},get camLook(){return camLook},
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
  get P(){return P},get E(){return E},get B(){return B},get screen(){return screen},get debris(){return debris},launchBot,loops,get audioStarted(){return audioStarted},
