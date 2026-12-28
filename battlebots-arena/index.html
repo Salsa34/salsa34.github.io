@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.10 — Fix KO Palsu & Palu Meleset</title>
+<title>BattleBots Arena 3D v11.11 — Kepental Jauh Realistis</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -132,7 +132,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.10</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.11</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -145,6 +145,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.11</b> — KEPENTAL JAUH REALISTIS: hantaman keras kini benar-benar melempar robot meluncur jauh (bar/cambuk/gerinda rata paling jauh, cakram/drum/flipper terlempar sambil melayang, palu/tombak mendorong mundur). Dulu kepental menyamping cuma geser ±0,8 m karena grip roda menghapus kecepatan samping seketika. Sekarang sesudah hantaman keras robot masuk mode meluncur: roda kehilangan grip sesaat, kontrol melemah, lalu grip kembali bertahap — menabrak dinding keras = damage + memantul kecil, bukan tembus arena. Analisis + ukur jarak di browser sebelum/sesudah, regresi KO/palu/force-close tetap aman.<br><br>
 <b>v11.10</b> — FIX hitungan KO palsu: robot yang masih bergerak/merayap/berputar TIDAK lagi dihitung KO (dulu hitungan jalan dari kapasitas teori baterai×roda dan hanya batal bila kecepatan &gt;1,4 — mustahil untuk robot rusak yang masih jalan pelan). FIX palu sering meleset: kena/tidaknya kini dicek menyapu mengikuti busur kepala palu visual selama ayunan turun (dulu dicek sekejap saat tombol ditekan, ±0,19 dtk sebelum kepala mendarat), dan lingkaran palu tidak lagi jadi tembok tak terlihat yang mendorong lawan menjauh.<br><br>
 <b>v11.9</b> — FIX force close analisis mendalam: resolusi TIDAK lagi naik/realokasi framebuffer di tengah battle (hanya boleh turun, naik lagi di menu), battle mulai di resolusi aman, SFX yang di-decode di awal dipangkas dari 30 (±33MB PCM) jadi 16 (sisanya lazy), semua gambar layar lain + foto full galeri dilepas dari memori selama battle, 64 sprite asap tak aktif tidak lagi draw call tiap frame, dan satu error JS tidak lagi membekukan game (loop pulih sendiri + kualitas turun).<br><br>
 <b>v11.8</b> — Sodokan bawah (wedge/garpu) kini benar-benar menyelip &amp; MENGANGKAT badan lawan, apalagi lawan tertekan di pojok/dinding: roda lawan terangkat, grip &amp; beloknya melemah selama terangkat. Animasi pinggir ring dimatikan (papan LED tidak berjalan, sekrup dinding tidak berputar/mendorong). Belokan AI diperhalus (target bergerak mulus, setir berakselerasi, tidak lagi terpotong-potong) + strategi baru: AI menyodok lawan yang terpojok, mengelak sodokan lawan, dan keluar dari pojok sendiri.<br><br>
@@ -298,10 +299,16 @@ const SHORT={disc:"Cakram",bar:"Bar",drum:"Drum",saw:"Gerinda Tegak",flipper:"Fl
 /* v7: launch diturunkan — dulu flipper 15,2 (robot kecil massa .82 -> vy 18,5 -> ±8 m,
    lalu hantaman berulang saat melayang me-reset vy -> naik terus sampai ±10 m).
    Sekarang flipper penuh ±3 m (kecil ±4,5 m), disc ±1,1 m, drum ±0,9 m. */
-const WPHYS={disc:{launch:6.8,knock:4.6},bar:{launch:2.0,knock:9.0},drum:{launch:6.0,knock:4.2},
- saw:{launch:.5,knock:1.3},flipper:{launch:11.2,knock:3.6},hammer:{launch:-3.2,knock:2.6},
- crusher:{launch:0,knock:.5},spear:{launch:1.1,knock:3.4},flatgrinder:{launch:.7,knock:7.6},
- electric:{launch:0,knock:0},flail:{launch:1.3,knock:8.6},flame:{launch:0,knock:0}};
+/* v11.11 KEPENTAL JAUH: knock dinaikkan (bar 9->12,5, cambuk 8,6->11,5,
+   gerinda rata 7,6->10,5, cakram 4,6->6,4, drum 4,2->6,0, flipper 3,6->5,2,
+   tombak 3,4->4,8, palu 2,6->3,8, gerinda tegak 1,3->1,9). Angka saja tidak
+   cukup: dulu impuls ini langsung dibunuh grip lateral + batas kecepatan
+   + gesekan lantai (ukur browser: knock bar 9 menyamping sambil tahan maju
+   cuma geser 0,8 m). Pasangannya mode meluncur knockT di updateBot. */
+const WPHYS={disc:{launch:6.8,knock:6.4},bar:{launch:2.0,knock:12.5},drum:{launch:6.0,knock:6.0},
+ saw:{launch:.5,knock:1.9},flipper:{launch:11.2,knock:5.2},hammer:{launch:-3.2,knock:3.8},
+ crusher:{launch:0,knock:.5},spear:{launch:1.1,knock:4.8},flatgrinder:{launch:.7,knock:10.5},
+ electric:{launch:0,knock:0},flail:{launch:1.3,knock:11.5},flame:{launch:0,knock:0}};
 Object.keys(WPHYS).forEach(k=>Object.assign(WEAPONS[k],WPHYS[k]));
 const DIFFS=[{name:"😊 Mudah",dur:.72,skill:-.28,speed:.88,dmg:.65,reward:.6},{name:"😐 Normal",dur:1,skill:0,speed:1,dmg:1,reward:1},{name:"😤 Sulit",dur:1.28,skill:.16,speed:1.07,dmg:1.3,reward:1.6},{name:"👑 Legenda",dur:1.6,skill:.3,speed:1.14,dmg:1.55,reward:2.4}];
 const OPPONENTS=[
@@ -1460,7 +1467,7 @@ function makeBot(cfg,isPlayer){
    aiMode:"kejar",aiModeLabel:"mengejar",aiModeT:0,aiModeAge:0,aiThink:0,aiTx:0,aiTz:0,aiClock:0,
    aiStuckT:0,aiLastX:0,aiLastZ:0,aiMag:1,aiGoalX:0,aiGoalZ:0,aiGoalMag:1,aiDirT:2.5,
   wedgeLift:0,wedgeTiltP:0,wedgeTiltR:0,_liftTouch:-9,turnVel:0,driveSign:1,
-  hammerWin:0,hammerHit:false,_hammerPrev:null,_stillX:null,_stillZ:0,_stillAng:0,_prevAng:null,_angRate:0,_koAnchorX:null,_koAnchorZ:0,
+  hammerWin:0,hammerHit:false,_hammerPrev:null,knockT:0,_knockBannerT:-9,_stillX:null,_stillZ:0,_stillAng:0,_prevAng:null,_angRate:0,_koAnchorX:null,_koAnchorZ:0,
   weaponAngle:0,weaponPrev:false,spearStop:99,electricShockT:0,texUploadT:.35, /* v11.5: upload tekstur pertama tidak di frame kontak pertama */
   fxElectric:makeElectricFX(),
   electric:{state:"ready",x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,tick:0,cooldown:0,
@@ -1746,7 +1753,18 @@ function damage(target,amount,attacker,opts){
    Math.atan2(-(target.z-(attacker?attacker.z:target.z)),target.x-(attacker?attacker.x:target.x-1));
   const k=opts.knock/target.mass;
   target.vx+=Math.cos(a)*k;target.vz+=-Math.sin(a)*k;
-  target.angVel+=(Math.random()-.5)*2.6*(opts.knock/6);}
+  /* v11.11: cap kecepatan total 15 m/s — di sub-langkah 120 Hz itu 0,125 m
+     per langkah, jauh di bawah ukuran badan, jadi tidak bisa tembus lawan/
+     dinding (anti-tunneling); hantaman beruntun tidak menumpuk jadi roket. */
+  const _sp=Math.hypot(target.vx,target.vz);
+  if(_sp>15){target.vx*=15/_sp;target.vz*=15/_sp}
+  target.angVel=clamp(target.angVel+(Math.random()-.5)*2.6*(opts.knock/6),-6,6);
+  /* mode meluncur: hanya hantaman sungguhan (k>=2) — gerinda tegak yang
+     menggerus terus (k<2) dan jepitan crusher tidak memicu, jadi robot
+     tidak kehilangan kontrol permanen. Durasi ikut kerasnya hantaman. */
+  if(k>=2)target.knockT=Math.max(target.knockT||0,clamp(.32+k*.06,.38,1.05));
+  if(k>=7.5&&clockT-(target._knockBannerT||-9)>4){target._knockBannerT=clockT;
+   banner("💨 "+target.name+" KEPENTAL JAUH!",1100)}}
  if(opts.launch&&!opts.flip){launchBot(target,opts.launch,opts);}
  if(opts.flip&&!target.flipped&&target.y<=.35){
   /* flipper: lempar tinggi + putaran setengah/satu setengah kali */
@@ -1930,7 +1948,9 @@ function tryWeapon(bot,foe,pressed){
   foe.x+=px/pm*.1;foe.z+=pz/pm*.1;bot.x-=px/pm*.05;bot.z-=pz/pm*.05;
   bot.spin=clamp(bot.spin-(bot.weapon==="bar"?.34:bot.weapon==="flatgrinder"?.26:.22),0,1);
   if(bot.weapon==="bar"||bot.weapon==="flatgrinder"){
-   bot.vx-=Math.cos(bot.ang)*1.5;bot.vz+=Math.sin(bot.ang)*1.5}
+   /* v11.11 recoil nyata: penyerang ikut meluncur mundur sebentar */
+   bot.vx-=Math.cos(bot.ang)*2.1;bot.vz+=Math.sin(bot.ang)*2.1;
+   bot.knockT=Math.max(bot.knockT||0,.3)}
   if(bot.weapon==="disc"||bot.weapon==="drum")bot.vy=Math.max(bot.vy,.9*bot.spin);
   return}
  /* senjata sekali pukul: animasi jalan, damage hanya bila bentuk
@@ -2245,7 +2265,8 @@ function updateBot(bot,foe,ctrl,dt){
    const driveSign=bot.driveSign;
    if(driveSign<0)turn=angDiff(want+Math.PI,bot.ang);
    const liftGrip=1-Math.min(.55,(bot.wedgeLift||0)*.9); /* terangkat sodokan: roda kurang gigit */
-   const turnRate=4.8*(.45+.55*driveR(bot))*(bot.electricShockT>0?.55:1)*liftGrip;
+   const sliding=(bot.knockT||0)>0; /* v11.11 meluncur kepental: setir ikut lemah */
+   const turnRate=4.8*(.45+.55*driveR(bot))*(bot.electricShockT>0?.55:1)*liftGrip*(sliding?.35:1);
    const wantTurnVel=clamp(turn*6.5,-turnRate,turnRate);
    bot.turnVel+=(wantTurnVel-bot.turnVel)*Math.min(1,dt*14);
    let dAng=bot.turnVel*dt;
@@ -2258,9 +2279,14 @@ function updateBot(bot,foe,ctrl,dt){
     (bot.isPlayer?playerStats().battery:1);
    const vF=bot.vx*fx+bot.vz*fz;              /* kecepatan searah hidung */
    const vL=-bot.vx*fz+bot.vz*fx;             /* kecepatan menyamping */
-   const accel=bot.y>0?2.2:17;
+   /* v11.11 INTI KEPENTAL: dulu accel 17 + grip lateral pow(.0016,dt)
+      menghapus kecepatan kepental dalam ±0,1 dtk (ukur: bar menyamping
+      cuma 0,8 m). Selama knockT, roda meluncur: accel lawan arah cuma
+      3,2 dan grip lateral pow(.30,dt) — robot benar-benar terlempar,
+      lalu kontrol kembali penuh begitu knockT habis. */
+   const accel=bot.y>0?2.2:(sliding?3.2:17);
    const newVF=vF+clamp(target-vF,-accel*dt,accel*dt);
-   const grip=bot.y>0?.995:Math.pow(.0016,dt); /* v11.8 grip lateral dilunakkan: dulu pow(.0001) membunuh kecepatan samping seketika, arah gerak menyentak mengikuti hidung (belokan terpotong) */
+   const grip=bot.y>0?.995:(sliding?Math.pow(.30,dt):Math.pow(.0016,dt)); /* v11.8 grip lateral dilunakkan: dulu pow(.0001) membunuh kecepatan samping seketika, arah gerak menyentak mengikuti hidung (belokan terpotong) */
    const newVL=vL*grip;
    bot.vx=fx*newVF-fz*newVL;bot.vz=fz*newVF+fx*newVL;
    bot.hasMoved=true;bot.aggro+=dt*1.1;
@@ -2290,8 +2316,15 @@ function updateBot(bot,foe,ctrl,dt){
   if(Math.random()<dt*11){puffSmoke(bot.x,1.25,bot.z,false,true);burstSparks(bot.x,1,bot.z,4,.7)}}
  bot.battHeat=clamp(bot.battHeat-dt*4.5,0,100);
  /* gerak & gesekan */
- const damp=Math.pow(bot.y>0?.55:.16,dt);bot.vx*=damp;bot.vz*=damp;
- const sp=Math.hypot(bot.vx,bot.vz),maxSp=bot.speed*1.55;
+ /* v11.11: selama meluncur gesekan lantai jauh lebih kecil (pow(.44)
+    vs .16 per detik; di udara .82 vs .55) dan batas kecepatan naik
+    (speed*2,7, maks 15) — dulu batas speed*1,55 langsung memotong
+    impuls bar 9-12,5 jadi ±8,5 sebelum sempat meluncur. Sesudah
+    knockT habis semua kembali normal, robot tidak meluncur selamanya. */
+ const _slide=(bot.knockT||0)>0;
+ bot.knockT=Math.max(0,(bot.knockT||0)-dt);
+ const damp=Math.pow(bot.y>0?(_slide?.82:.55):(_slide?.44:.16),dt);bot.vx*=damp;bot.vz*=damp;
+ const sp=Math.hypot(bot.vx,bot.vz),maxSp=_slide?Math.min(15,bot.speed*2.7):bot.speed*1.55;
  if(sp>maxSp){bot.vx*=maxSp/sp;bot.vz*=maxSp/sp}
  bot.x+=bot.vx*dt;bot.z+=bot.vz*dt;bot.ang+=bot.angVel*dt;bot.angVel*=Math.pow(.08,dt);
  if(bot.y>0||bot.vy>0){bot.vy-=21*dt;bot.y+=bot.vy*dt;
@@ -2316,16 +2349,23 @@ function updateBot(bot,foe,ctrl,dt){
  const _h=botHalf(bot),_c=Math.abs(Math.cos(bot.ang)),_sn=Math.abs(Math.sin(bot.ang));
  const ex=_c*_h.hx+_sn*_h.hz,ez=_sn*_h.hx+_c*_h.hz,WALL=17.2;
  const limX=WALL-ex,limZ=WALL-ez;
- if(bot.x<-limX){bot.x=-limX;if(bot.vx<-3)damage(bot,-bot.vx*1.25,foe,{sparks:30,sideAng:Math.PI,zone:"belakang"});bot.vx=Math.abs(bot.vx)*.42}
- if(bot.x>limX){bot.x=limX;if(bot.vx>3)damage(bot,bot.vx*1.25,foe,{sparks:30,sideAng:0,zone:"depan"});bot.vx=-Math.abs(bot.vx)*.42}
- if(bot.z<-limZ){bot.z=-limZ;if(bot.vz<-3)damage(bot,-bot.vz*1.25,foe,{sparks:30,sideAng:-Math.PI/2,zone:"kiri"});bot.vz=Math.abs(bot.vz)*.42}
- if(bot.z>limZ){bot.z=limZ;if(bot.vz>3)damage(bot,bot.vz*1.25,foe,{sparks:30,sideAng:Math.PI/2,zone:"kanan"});bot.vz=-Math.abs(bot.vz)*.42}
+ /* v11.11 dinding: kepental jauh sering berakhir menabrak dinding —
+    damage slam dibatasi maks 11 (dulu vx*1,25: kepental 13 m/s = 16,3
+    damage, terlalu kejam) dan pantulan dibatasi maks ±3,2 m/s supaya
+    robot jatuh/meluncur di dinding, bukan memantul pinball keliling
+    arena. Posisi tetap dikunci di dalam arena (tidak tembus). */
+ const _wallHit=(v,sideAng,zone)=>{if(Math.abs(v)>3)damage(bot,Math.min(11,(Math.abs(v)-3)*1.15),foe,{sparks:30,sideAng:sideAng,zone:zone});
+  return Math.sign(v)*Math.min(Math.abs(v)*.42,3.2)};
+ if(bot.x<-limX){bot.x=-limX;bot.vx=-_wallHit(bot.vx,Math.PI,"belakang")}
+ if(bot.x>limX){bot.x=limX;bot.vx=-_wallHit(bot.vx,0,"depan")}
+ if(bot.z<-limZ){bot.z=-limZ;bot.vz=-_wallHit(bot.vz,-Math.PI/2,"kiri")}
+ if(bot.z>limZ){bot.z=limZ;bot.vz=-_wallHit(bot.vz,Math.PI/2,"kanan")}
  /* v11.8: sekrup dinding tidak lagi mendorong/memutar robot (animasi pinggir ring mati). */
  /* killsaw lantai */
  KILLSAWS.forEach((h,hi)=>{
   const disc=sawDiscs[hi];
   if(disc&&disc.userData.h>.72&&Math.hypot(bot.x-h[0],bot.z-h[1])<1.05&&bot.y<=0&&!bot.dead){
-   if((bot.killsawCd||0)<=0){bot.killsawCd=1.2;damage(bot,5.5,foe,{knock:3.2,launch:2.2,knockAng:Math.atan2(-(bot.z-h[1]),bot.x-h[0]),sparks:52,power:1.5});
+   if((bot.killsawCd||0)<=0){bot.killsawCd=1.2;damage(bot,5.5,foe,{knock:4.4,launch:2.2,knockAng:Math.atan2(-(bot.z-h[1]),bot.x-h[0]),sparks:52,power:1.5});
     banner("⚙️ GERINDA LANTAI!",800);sfxClank(.8);}}});
  bot.killsawCd=Math.max(0,(bot.killsawCd||0)-dt);
  /* terbalik: coba bangun sendiri */
@@ -2543,7 +2583,7 @@ function collideBots(dt){
     damage(E,dmg*.72*P.mass/E.mass,P,{sparks:24,power:1.25});
     sfxClank(clamp((-rel-3)/7,.35,1));
     if(Math.random()<.4)sfx("scrape",.5)}
-   if(rel<0){const rest=(B&&B.resumeGrace>0)?0:clamp((-rel-3)/8,0,.12);
+   if(rel<0){const rest=(B&&B.resumeGrace>0)?0:clamp((-rel-3)/8,0,.22); /* v11.11 hantaman badan keras memantul pisah maks 22% (dulu 12%) */
     const imp=-rel*(1+rest)/total; /* v9: kontak pelan lengket, hantaman keras pantul maks 12% */
     P.vx-=pen.nx*imp*E.mass;P.vz-=pen.nz*imp*E.mass;
     E.vx+=pen.nx*imp*P.mass;E.vz+=pen.nz*imp*P.mass;}
