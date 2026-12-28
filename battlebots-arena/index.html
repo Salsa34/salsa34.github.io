@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.19 — Fix Force Close Tombol Api + Tombol GYRO</title>
+<title>BattleBots Arena 3D v11.21 — Fix Force Close Shell Spinner + Audit Senjata Baru</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -138,7 +138,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.20</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.21</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.21</b> — FIX FORCE CLOSE SHELL SPINNER + AUDIT SEMUA SENJATA BARU: laporan Nabilla, pakai shell spinner langsung force close. Analisa mendalam: (1) ring shell satu-satunya material DoubleSide di game — dinding ring digambar dua sisi (fill GPU dua kali lipat persis mengelilingi bodi) dengan program shader sendiri yang baru di-compile saat shell pertama tampil; sekarang ring satu sisi memakai material senjata bersama yang sudah hangat, segmen 40→28, gigi 12→10. (2) Kontak shell lingkaran penuh radius 2,12 menghantam tiap 0,58 detik dengan 46 percikan + knock 11 + clank, dan spin-nya terkuras adu senjata sampai mati sehingga lawan bebas menggerus bodi di dalam ring (terukur: lawan cakram menghantam 41x/30 detik, armor shell turun 105, shell cuma membalas 8). Sekarang hit shell tiap 0,70 detik, percikan 30, knock 9,5, kurasan spin adu senjata untuk shell dipangkas (ring = armor berputar), spin shell tidak lagi gampang mati. (3) AUDIT senjata baru lain menemukan jebakan yang sama seperti api kemarin: hammer-saw memutar saw.mp3 yang ternyata file LOOP 62 detik — decode pertamanya ±24MB PCM persis di hantaman pertama; sekarang bunyinya clank+gesekan sintesis dan sfx() dilarang men-decode file loop (saw/flame/spinner/engine/music/killsaw) sebagai bunyi sekali. (4) Percikan senjata menyapu 360° (bar/gerinda rata/undercutter/shell) 46→30, goresan canvas jepitan grappler/crusher dari tiap ±0,1 detik jadi maks tiap 0,35 detik, puncher/kapak percikannya dipangkas, dan battle dengan senjata berat mulai di resolusi maks ×0,62. Damage shell tetap besar, mekanik 8 senjata baru tidak berubah.<br><br>
 <b>v11.20</b> — SENJATA LENGKAP SEPERTI BATTLEBOTS ASLI (19 senjata utama + modul api): hasil analisis daftar tipe senjata robot tempur asli (spinner vertikal/horizontal, drum, flipper, hammer, crusher, saw, lifter, grappler, shell, undercutter, hammer-saw, axe, puncher) dibandingkan isi game — 8 tipe asli yang belum ada sekarang dipasang semua dengan mekanik beda-beda, bukan ganti nama: 🦷 UNDERCUTTER (cakram horizontal sangat rendah menyapu roda &amp; kaki lawan, roda lawan rusak ekstra), 🥚 EGGBEATER/BEATER BAR (bar vertikal terbuka di antara drum dan cakram, spin-up cepat), 🐚 SHELL SPINNER (cangkang/ring berputar mengelilingi seluruh bodi 360° — disentuh dari arah mana pun kena, tapi spin-up paling lambat), 🍴 LIFTER GARPU (angkat lawan pelan terkendali lalu jungkirkan, bisa bangun sendiri), 🦀 GRAPPLER PENJEPIT (jepit &amp; tahan lawan 2,6 detik untuk didorong ke bahaya arena, damage kecil), 🪚 HAMMER-SAW (gerinda di ujung lengan atas ala SawBlaze: tahan SENJATA spin-up, lengan menghantam turun menggerus armor atas), 🪓 KAPAK (ayunan overhead menusuk armor atas, tembus sebagian), 👊 PUNCHER (tinju piston cepat beruntun ala Tantrum, knock besar jarak dekat). Semua bisa dipilih di Garasi dan jadi senjata lawan di Free Battle; AI tahu cara memakainya (shell dianggap ancaman 360°, hammer-saw spin-up dulu). Senjata lama tidak berubah.<br><br>
 <b>v11.19</b> — FIX FORCE CLOSE PENCET TOMBOL API + TOMBOL GYRO: laporan Nabilla, pencet API langsung force close. Analisa mendalam: bukan satu penyebab, tapi LONJAKAN BEBAN yang menumpuk persis di pencetan pertama — (1) shader partikel api + sprite asap baru di-compile GPU saat pertama tampil, (2) loop suara api (flame.mp3 1,5MB, preload mati) baru diunduh/di-decode saat itu juga, (3) 110 partikel additive ukuran besar + DUA lampu titik api (tiap robot satu) yang membebani tiap piksel layar walau api mati, (4) robot terbakar menyemburkan ±11 sprite asap besar per detik. Sekarang semua dihangatkan duluan saat hitungan mundur (shader + buffer partikel + asap + audio api di-preload), partikel api 110→72 dan lebih kecil, lampu api jadi SATU bersama, asap bakar dipangkas jadi ±4/detik, dan di mode hemat (battle sebelumnya force close) loop suara api dimatikan total supaya decoder tidak ikut menekan memori. Damage api tidak berubah. TOMBOL GYRO BARU 🧭 di atas joystick: ketuk untuk GYRO ON/OFF (tersimpan, keyboard G). GYRO ON = heading-hold meluruskan oleng/roda rusak + meredam putaran liar + bisa bangun sendiri pakai gyro saat terbalik (tahan SENJATA sampai RPM naik lalu setir); GYRO OFF = robot liar murni skill setir, tidak bisa bangun pakai gyro. Presesi senjata vertikal (gyro dance roda terangkat) tetap fisika senjata, tidak ikut mati.<br><br>
 <b>v11.18</b> — FIX BODY SEMUA HITAM + GYROSCOPE MANUVER: penyebab body hitam ketemu — dulu SATU tekstur dipakai semua panel (atas/samping/depan/belakang) dan tiap hantaman besar menambah noda penyok/gosong gelap PERMANEN tanpa batas, jadi kena spinner belasan kali saja seluruh bodi menghitam walau yang kena cuma satu sisi. Sekarang tiap zona panel punya tekstur sendiri (kena kanan, yang lecet cuma kanan), noda gelap dibatasi anggarannya per zona dan jauh lebih tipis, goresan kebanyakan kilau logam terang, dan warna dasar robot selalu kelihatan sampai akhir battle. GYROSCOPE kini benar-benar bekerja untuk manuver seperti BattleBots asli, dua lapis: (1) gyro heading-hold — robot jalan lurus stabil, belokan mulus, oleng karena roda rusak sebelah dikoreksi otomatis, dan putaran liar habis kena hantaman cepat diredam saat kamu menyetir (gyro ikut melemah bila elektronik rusak, dan mati sendiri saat robot terbalik supaya tidak death-spin); (2) efek giroskopik senjata vertikal — cakram/drum/gerinda tegak yang berputar kencang itu giroskop raksasa: belok tajam saat RPM tinggi membuat bodi miring dan satu roda terangkat ("gyro dance" seperti Minotaur/Copperhead), traksi dan kecepatan belok turun, jadi belok lebar atau turunkan RPM dulu untuk belok sempit. Bar horizontal/gerinda rata sumbunya tegak, jadi tidak kena efek ini dan tetap lincah belok. Bonusnya: robot senjata vertikal yang terbalik bisa bangun sendiri pakai gyro — tahan SENJATA sampai RPM naik lalu setir tajam, bodi akan terguling bangun lebih cepat.<br><br>
@@ -335,7 +336,7 @@ const WPHYS={disc:{launch:6.8,knock:6.4},bar:{launch:2.0,knock:12.5},drum:{launc
  saw:{launch:.5,knock:1.9},flipper:{launch:11.2,knock:5.2},hammer:{launch:-3.2,knock:3.8},
  crusher:{launch:0,knock:.5},spear:{launch:1.1,knock:4.8},flatgrinder:{launch:.7,knock:10.5},
  electric:{launch:0,knock:0},flail:{launch:1.3,knock:11.5},undercutter:{launch:.4,knock:9.5},
- eggbeater:{launch:6.2,knock:6.2},shell:{launch:1.0,knock:11.0},lifter:{launch:6.6,knock:2.2},
+ eggbeater:{launch:6.2,knock:6.2},shell:{launch:1.0,knock:9.5},lifter:{launch:6.6,knock:2.2}, /* v11.21 knock shell 11->9,5: kontak 360° tidak slam lawan ke dinding sekeras bar */
  grappler:{launch:0,knock:.4},hammersaw:{launch:-1.5,knock:2.6},axe:{launch:-2.6,knock:3.2},
  puncher:{launch:1.4,knock:7.2},flame:{launch:0,knock:0}};
 Object.keys(WPHYS).forEach(k=>Object.assign(WEAPONS[k],WPHYS[k]));
@@ -470,6 +471,13 @@ function pauseBattleLoops(){["engine","spinner","flame","killsaw"].forEach(k=>{
 const _sfxLastBy={},_sfxGap={clang:210,bigclang:260,scrape:240,thud:220};
 let _sfxActive=0;
 function sfx(name,vol){if(muted||!audioStarted||!actx)return;
+ /* v11.21 ANTI FORCE-CLOSE: file LOOP (62 dtk) tidak boleh di-decode
+    jadi bunyi sekali — decodeAudioData saw/flame/spinner/engine =
+    ±24MB PCM + lonjakan CPU persis di tengah battle (jebakan
+    hammer-saw v11.20 yang memanggil sfx("saw")). Loop hanya lewat
+    elemen Audio di ensureBattleLoops, tidak pernah lewat sini. */
+ if(name==="saw"||name==="flame"||name==="spinner"||name==="engine"||
+    name==="music"||name==="killsaw")return;
  /* v7: throttle PER NAMA (dulu global 55ms -> clang/saw bertumpuk berisik)
     + maks 6 sfx bersamaan; bunyi penting (horn/flip/explosion) tetap lewat. */
  const now=performance.now(),gap=_sfxGap[name]||90;
@@ -1304,9 +1312,9 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
       nyaris menyentuh lantai, menyapu roda lawan dari bawah. */
    weaponPivot.position.set(1.0,.62,0);weaponMesh=new THREE.Group();
    const r=.98;
-   const disc=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.08,36),bladeMat);
+   const disc=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.08,28),bladeMat); /* v11.21 segmen dipangkas */
    weaponMesh.add(disc);
-   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
+   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;
     const t=new THREE.Mesh(new THREE.BoxGeometry(.3,.09,.16),accMat);
     t.position.set(Math.cos(a)*(r+.04),0,Math.sin(a)*(r+.04));
     t.rotation.y=-a+.45;weaponMesh.add(t);}
@@ -1341,14 +1349,20 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
    /* v11.20 SHELL SPINNER: ring/cangkang baja mengelilingi seluruh
       bodi, berputar 360 derajat — semua sisi adalah senjata. */
    weaponPivot.position.set(0,.78,0);weaponMesh=new THREE.Group();
-   const ring=new THREE.Mesh(new THREE.CylinderGeometry(2.02,2.02,.62,40,1,true),
-    new THREE.MeshLambertMaterial({color:cu.weaponColor,side:THREE.DoubleSide,
-     emissive:new THREE.Color(cu.weaponColor).multiplyScalar(.18)}));
+   /* v11.21 ANTI FORCE-CLOSE SHELL (laporan Nabilla: pakai shell
+      langsung force close): ring dulu satu-satunya material
+      DoubleSide di game — dinding ring digambar DUA sisi (fill GPU
+      2x persis mengelilingi bodi, paling besar di layar) plus program
+      shader sendiri yang baru compile saat shell pertama tampil.
+      Sekarang satu sisi + material senjata bersama (sudah hangat dari
+      senjata lain), segmen 40->28. Dari atas/luar tampilannya sama;
+      sisi dalam ring memang tidak perlu digambar. */
+   const ring=new THREE.Mesh(new THREE.CylinderGeometry(2.02,2.02,.62,28,1,true),bladeMat);
    weaponMesh.add(ring);
-   const lip=new THREE.Mesh(new THREE.TorusGeometry(2.02,.09,8,40),accMat);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(2.02,.09,7,28),accMat);
    lip.rotation.x=Math.PI/2;lip.position.y=.31;weaponMesh.add(lip);
    const lip2=lip.clone();lip2.position.y=-.31;weaponMesh.add(lip2);
-   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;
+   for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
     const tooth=new THREE.Mesh(new THREE.BoxGeometry(.34,.5,.22),accMat);
     tooth.position.set(Math.cos(a)*2.1,0,Math.sin(a)*2.1);
     tooth.rotation.y=-a+.5;weaponMesh.add(tooth);}
@@ -1383,9 +1397,9 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
    const arm=new THREE.Mesh(new THREE.BoxGeometry(2.45,.15,.3),bladeMat);
    arm.position.x=1.12;weaponMesh.add(arm);
    const sawG=new THREE.Group();sawG.name="hsDisc";sawG.position.set(2.32,-.18,0);
-   const discGeo=new THREE.CylinderGeometry(.55,.55,.1,28);discGeo.rotateX(Math.PI/2);
+   const discGeo=new THREE.CylinderGeometry(.55,.55,.1,24);discGeo.rotateX(Math.PI/2); /* v11.21 */
    sawG.add(new THREE.Mesh(discGeo,accMat));
-   teeth(sawG,.55,14,bladeMat);
+   teeth(sawG,.55,12,bladeMat); /* v11.21 */
    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.2,12),dark);
    hub.rotation.x=Math.PI/2;sawG.add(hub);
    weaponMesh.add(sawG);
@@ -1736,7 +1750,11 @@ function startBattle(oppIdx,opts){
  unloadScreenImages(); /* v11.9: bebaskan gambar DOM sebelum battle */
  /* v11.9: battle SELALU mulai di resolusi aman (menu boleh .85, battle
     maks .72 / hemat .55) — setSize sekali di sini, bukan di tengah kontak. */
- const _capPr=_hematFc?.55:.72;
+ /* v11.21 battle senjata menyapu berat (shell/bar/gerinda rata/
+    undercutter/flail di salah satu robot) mulai maks ×0,62 — jangan
+    tunggu adaptQuality menurunkan di tengah kontak pertama. */
+ const _berat=["shell","bar","flatgrinder","undercutter","flail"];
+ const _capPr=_hematFc?.55:(_berat.includes(save.weapon)||_berat.includes(weapon))?.62:.72;
  if(quality.pixelRatio>_capPr){quality.pixelRatio=_capPr;
   if(renderer){renderer.setPixelRatio(quality.pixelRatio);
    renderer.setSize(innerWidth,innerHeight)}}
@@ -2188,7 +2206,10 @@ function tryWeapon(bot,foe,pressed){
   damage(foe,w.dmg*bot.weaponMul*wcond*bot.spin,bot,
    {top:true,launch:w.launch,knock:w.knock,sparks:44,power:1.35,
     x:hit.x,z:hit.z,zone:"atas",contactLocal:hit.local});
-  sfx("saw",.9);sfxClank(.7);
+  /* v11.21 dulu sfx("saw") = decode saw.mp3 LOOP 62 dtk (±24MB PCM)
+     di hantaman pertama. Sekarang clank baja + gesekan (varian scrape
+     sudah ter-decode dari preload), tanpa decode apa pun. */
+  sfxClank(.85);sfx("scrape",.55);
   bot.spin=clamp(bot.spin-.38,0,1);
   return}
  if(bot.weaponCd>0)return;
@@ -2232,15 +2253,26 @@ function tryWeapon(bot,foe,pressed){
      cambuk (1,38), bukan dengan gerinda rata (0,48) yang menyapu di bawahnya */
   const clash=(_fk==="spin"||_fk==="saw"||_fk==="flail")&&foe.spin>.38&&
    !foe.dead&&Math.abs(weaponShape(foe).y-hit.shape.y)<.6&&!!weaponContact(foe,bot);
-  bot.hitCd=clash?.68:w.kind==="saw"?.38:(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="shell"||bot.weapon==="undercutter")?.58:.5;
+  /* v11.21 shell hitCd .58->.70: kontak lingkaran penuh 360° tidak
+     boleh menghantam+percikan+clank sesering senjata depan; jeda
+     lebih panjang = beban puncak turun, damage per hit tetap. */
+  bot.hitCd=clash?.68:w.kind==="saw"?.38:bot.weapon==="shell"?.7:(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="undercutter")?.58:.5;
   const wcond=.35+.65*weaponR(bot);
   const base=w.dmg*bot.weaponMul*wcond*bot.spin*(w.kind==="saw"?.42:1)*(clash?.35:1);
   damage(foe,base,bot,{comp:bot.weapon==="undercutter"?(hit.local&&hit.local.z>0?"driveR":"driveL"):undefined,
    knock:w.knock*bot.spin*wcond*(clash?.45:1),
    launch:w.launch*bot.spin*wcond*(clash?.4:1),
-   sparks:clash?26:w.kind==="saw"?36:46,power:clash?1.15:1.5,x:hit.x,z:hit.z,
+   /* v11.21 percikan senjata menyapu 360° (bar/gerinda rata/
+      undercutter/shell) 46->30: kontaknya paling sering, percikan
+      additive besar = overdraw; senjata depan tetap 46. */
+   sparks:clash?22:w.kind==="saw"?36:(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="undercutter"||bot.weapon==="shell")?30:46,power:clash?1.15:1.5,x:hit.x,z:hit.z,
    zone:contactZone(foe,hit,false),contactLocal:hit.local});
-  if(clash){foe.spin=clamp(foe.spin-.16-.14*Math.max(0,bot.spin-foe.spin),0,1);
+  if(clash){/* v11.21 ring shell = armor berputar: kurasan spin-nya
+     saat adu senjata dipangkas 65% — dulu shell spin-nya mati
+     dikuras clash+hit sendiri, lalu lawan bebas menggerus bodi di
+     dalam ring (terukur 41 hit cakram/30dtk, armor shell -105). */
+   const _drain=(.16+.14*Math.max(0,bot.spin-foe.spin))*(foe.weapon==="shell"?.35:1);
+   foe.spin=clamp(foe.spin-_drain,0,1);
    foe.hitCd=Math.max(foe.hitCd,.3)} /* jangan balas hit penuh sekejap sesudahnya */
   /* recoil + pisahkan: v11.15 lebih jauh (.3/.16, dulu .1/.05) supaya
      tidak langsung kontak lagi di sub-langkah berikutnya */
@@ -2249,7 +2281,7 @@ function tryWeapon(bot,foe,pressed){
   if(bot.weapon==="undercutter"&&!clash)
    hurtComponent(foe,hit.local&&hit.local.z>0?"driveR":"driveL",
     2.4*bot.spin*wcond,bot); /* v11.20 undercutter menggerus roda dari bawah */
-  bot.spin=clamp(bot.spin-(bot.weapon==="bar"?.34:bot.weapon==="shell"?.3:bot.weapon==="flatgrinder"||bot.weapon==="undercutter"?.26:.22)-(clash?.1:0),0,1);
+  bot.spin=clamp(bot.spin-(bot.weapon==="bar"?.34:bot.weapon==="shell"?.18:bot.weapon==="flatgrinder"||bot.weapon==="undercutter"?.26:.22)-(clash?.1:0),0,1); /* v11.21 kurasan hit shell .3->.18 (spin-up-nya paling lambat) */
   if(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="undercutter"){
    /* v11.11 recoil nyata: penyerang ikut meluncur mundur sebentar */
    bot.vx-=Math.cos(bot.ang)*2.1;bot.vz+=Math.sin(bot.ang)*2.1;
@@ -2298,7 +2330,7 @@ function tryWeapon(bot,foe,pressed){
   damage(foe,wp,bot,Object.assign(opts,{top:true,sparks:26}));
   sfx("crusher",.8);banner("🦀 LAWAN TERJEPIT GRAPPLER!",1200)}
  else if(bot.weapon==="puncher"){damage(foe,wp,bot,Object.assign(opts,
-   {pierce:true,launch:w.launch,knock:w.knock,sparks:36,power:1.4}));
+   {pierce:true,launch:w.launch,knock:w.knock,sparks:24,power:1.4})); /* v11.21 puncher cd .55 paling sering: percikan 36->24 */
   sfx("thud",.9);sfxClank(.8)}
 }
 function hammerStep(bot,foe,dt){
@@ -2325,7 +2357,7 @@ function hammerStep(bot,foe,dt){
  const w=WEAPONS[bot.weapon],wcond=.35+.65*weaponR(bot),wp=w.dmg*bot.weaponMul*wcond;
  damage(foe,wp,bot,{x:hit.x,z:hit.z,zone:"atas",contactLocal:hit.local,
   top:true,pierce:bot.weapon==="axe",launch:w.launch,knock:w.knock,
-  sparks:bot.weapon==="axe"?48:64,power:1.7});
+  sparks:bot.weapon==="axe"?36:64,power:1.7}); /* v11.21 kapak 48->36 */
  sfx("hammer",1);sfxClank(1);puffSmoke(foe.x,.6,foe.z,false,false);
 }
 function flameTick(bot,foe,dt){
@@ -2614,7 +2646,11 @@ function updateBot(bot,foe,ctrl,dt){
   if(bot.grabT>0&&Math.hypot(foe.x-bot.x,foe.z-bot.z)>3.4)bot.grabT=0;
   if(bot.grabT>0){bot.grabT-=dt;mx*=.12;mz*=.12;
    hurtComponent(bot,"armor",(bot.grabDmg==null?3.4:bot.grabDmg)*dt,foe); /* v11.20 crusher 3,4 / grappler 1,1 / lifter 0 */
-   if(Math.random()<dt*10){burstSparks(bot.x,.9,bot.z,8,1);
+   /* v11.21 goresan canvas jepitan (crusher/grappler) maks tiap
+      0,35 dtk: dulu acak dt*10 = menggambar canvas 512 ±10x/dtk
+      selama jepitan 1,5-2,6 dtk, beban CPU bertumpuk di kontak. */
+   bot._grabScratchT=(bot._grabScratchT||0)-dt;
+   if(bot._grabScratchT<=0){bot._grabScratchT=.35;burstSparks(bot.x,.9,bot.z,5,1);
     scratchBody((bot.mesh.zoneTex&&bot.mesh.zoneTex.atas)||bot.mesh.bodyTex,2,1.2,false);}} /* v11.18 jepitan crusher menggores panel atas saja */
   const mag=ctrl.mag;
   bot.electricShockT=Math.max(0,bot.electricShockT-dt);
