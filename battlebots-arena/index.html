@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.15 — Fix Lag Bar vs BARON BAR, Semua Robot</title>
+<title>BattleBots Arena 3D v11.16 — Hitungan KO 10-0 Masih Bisa Menyerang, Angka Tanpa Blur</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -35,8 +35,8 @@ input[type=text]{width:100%;padding:13px;border-radius:12px;border:2px solid #39
 .fighter b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .mini{font-size:11.5px;opacity:.95;margin-top:3px;line-height:1.45;white-space:pre-line;min-height:33px}
 #timer{background:rgba(5,8,18,.8);border:2px solid #ffd23f;color:#ffd23f;font-weight:900;font-size:22px;border-radius:12px;padding:8px 10px;text-align:center;min-width:78px}
-#koCount{pointer-events:none;position:absolute;top:34%;left:0;right:0;text-align:center;font-size:clamp(84px,24vw,150px);font-weight:1000;color:#ef4444;text-shadow:0 5px 0 #450a0a,0 8px 14px #000;opacity:0;transition:opacity .15s;line-height:1} /* v11.12: blur 34px->14px, repaint angka tiap detik di atas WebGL jauh lebih ringan */
-#koLabel{pointer-events:none;position:absolute;top:29%;left:0;right:0;text-align:center;font-size:clamp(17px,4.6vw,26px);font-weight:1000;color:#fff;text-shadow:0 3px 10px #000;opacity:0;transition:opacity .15s}
+#koCount{pointer-events:none;position:absolute;top:34%;left:0;right:0;text-align:center;font-size:clamp(84px,24vw,150px);font-weight:1000;color:#ef4444;-webkit-text-stroke:3px #450a0a;text-shadow:0 5px 0 #450a0a,0 9px 0 rgba(0,0,0,.55);opacity:0;transition:opacity .15s;line-height:1} /* v11.16: TANPA blur sama sekali (permintaan Nabilla) — garis tepi + bayangan keras 0 blur, repaint juga paling ringan */
+#koLabel{pointer-events:none;position:absolute;top:29%;left:0;right:0;text-align:center;font-size:clamp(17px,4.6vw,26px);font-weight:1000;color:#fff;text-shadow:0 2px 0 #000,0 4px 0 rgba(0,0,0,.5);opacity:0;transition:opacity .15s} /* v11.16 label ikut tanpa blur */
 #banner{pointer-events:none;position:absolute;top:19%;left:0;right:0;text-align:center;font-size:clamp(30px,9vw,64px);font-weight:1000;color:#ffd23f;text-shadow:0 4px 0 #7a2b00,0 7px 14px #000;opacity:0;transition:opacity .18s}
 #telemetry{position:absolute;left:8px;bottom:158px;background:rgba(5,8,18,.66);border-radius:10px;padding:7px 9px;font-size:12px;line-height:1.5}
 #joyZone{position:absolute;left:0;bottom:0;width:52%;height:48%;z-index:4;pointer-events:auto;touch-action:none}
@@ -133,7 +133,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.15</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.16</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -146,6 +146,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.16</b> — HITUNGAN KO 10–0 MASIH BISA MENYERANG + angka tanpa blur: selama hitungan mundur KO pertandingan TIDAK berhenti — senjata, api, AI lawan, palu arena, dan gerinda lantai tetap menyerang seperti biasa (dulu sejak v11.12 semua dimatikan dan AI mundur, jadi 10 detik itu cuma menunggu). Robot yang dihitung pun tetap boleh membela diri pakai senjatanya bila masih bisa, dan kalau penyerang malah mati kena serangan balik, hitungan BERBALIK ke penyerang. Pukulan yang menggeser robot down tidak membatalkan hitungan palsu — batal hanya bila robot benar-benar bangun/bergerak sendiri lagi. Angka hitungan besar kini tajam tanpa blur sama sekali (bayangan blur dihapus, diganti garis tepi keras). Beban tetap dijaga anggaran FX v11.15 + percikan diringankan selama hitungan supaya tidak force close lagi.<br><br>
 <b>v11.15</b> — FIX lag &amp; force close Bar Horizontal vs BARON BAR, berlaku untuk SEMUA robot: bar menyapu 360° dengan damage &amp; knock terbesar, dan BARON BAR juga memakai bar — dulu dua bar itu saling menghantam badan penuh bergantian tanpa henti, tiap hantaman meledakkan percikan besar + suara clank berlapis + goresan + panel penyok, lalu robot terlempar menabrak dinding dan kena damage lagi. Selama nempel beban itu bertumpuk terus sampai HP lag lalu force close. Sekarang ada adu senjata sungguhan: spinner melawan spinner yang sama-sama berputar kencang = senjata beradu (kedua RPM terkuras, damage badan jauh lebih kecil), percikan &amp; suara hantaman beruntun dibatasi anggaran global, robot terpisah lebih jauh sesudah hantaman spinner, dan kualitas grafis turun bertahap (partikel dulu) sebelum lag jadi parah.<br><br>
 <b>v11.14</b> — FIX force close sesudah hitungan KO sampai 0, sebelum halaman hasil: dulu di jeda 2,8 detik menuju hasil, unduhan offline yang jeda selama battle langsung lanjut (fetch + simpan cache bertubi-tubi) bersamaan render 3D penuh 30fps, confetti, asap baterai copot, dan decode gambar hasil — tumpukan beban itu membunuh aplikasi tepat sebelum hasil tampil. Sekarang unduhan offline tetap jeda sampai kamu keluar dari layar hasil, render jeda perayaan diturunkan 15fps, gambar hasil sudah di-decode sejak hitungan KO mulai, tombol/joystick HUD disembunyikan selama perayaan, asap+percik baterai copot berhenti, dan musik tidak mulai streaming di layar hasil.<br><br>
 <b>v11.13</b> — FIX berat &amp; force close sejak pertama main: dulu begitu halaman dibuka, game mengunduh 235 file (148,5 MB: foto ultra, sinematik, galeri, poster, musik) di latar belakang untuk mode offline — HP panas &amp; memori penuh sebelum sempat bertarung. Sekarang yang disiapkan otomatis hanya file inti ±5 MB, itu pun ditunda sampai menu santai dan jeda selama battle; gambar ultra/galeri/sinematik/musik baru dimuat saat kamu membukanya lalu tersimpan sendiri untuk offline. Tekstur lantai &amp; metal versi kecil, musik mulai belakangan, resolusi menu tidak lagi naik-turun.<br><br>
@@ -1777,11 +1778,11 @@ function damage(target,amount,attacker,opts){
     Sekarang cap 46, hit beruntun rapat dipangkas bertahap, bigclang
     hanya bila tidak rapat (clank sintesis tetap bunyi). */
  const _fxGap=clockT-(B._fxT==null?-9:B._fxT);B._fxT=clockT;
- const _fxScale=_fxGap<.18?.35:_fxGap<.4?.6:1;
+ const _fxScale=(_fxGap<.18?.35:_fxGap<.4?.6:1)*(B.koBot?.6:1); /* v11.16 serangan selama hitungan KO: damage penuh, percikan 60% supaya beban puncak tidak balik */
  burstSparks(cx,.85+target.y,cz,Math.max(4,Math.round(Math.min(46,
   opts.sparks==null?14+amount*2.4:opts.sparks)*_fxScale)),opts.power||1);
  if(amount>4)sfxClank(clamp(amount/17,.22,1));
- if(amount>=16&&_fxGap>=.4)sfx("bigclang",clamp(.3+amount/45,0,.8));
+ if(amount>=16&&_fxGap>=.4&&!B.koBot)sfx("bigclang",clamp(.3+amount/45,0,.8)); /* v11.16 bigclang sintesis jeda selama hitungan, clank biasa tetap */
  if(opts.knock){const a=opts.knockAng!=null?opts.knockAng:
    Math.atan2(-(target.z-(attacker?attacker.z:target.z)),target.x-(attacker?attacker.x:target.x-1));
   const k=opts.knock/target.mass;
@@ -1944,7 +1945,7 @@ function updateElectric(bot,foe,dt){
 function tryWeapon(bot,foe,pressed){
  const w=WEAPONS[bot.weapon];
  if(bot.dead||bot.flipped||weaponR(bot)<=0)return;
- if(B&&B.koBot)return; /* v11.12: senjata mati selama hitungan KO */
+ /* v11.16: senjata TETAP hidup selama hitungan KO 10-0 (permintaan Nabilla) — pengaman force-close sekarang anggaran FX v11.15 + FX diringankan di damage() selama hitungan */
  if(w.kind==="flame"){bot.flaming=true;return}
  if(w.kind==="electric"){
   /* ketuk 1x = tembak/tertancap, ketuk lagi = lepas & tarik kembali */
@@ -2074,7 +2075,7 @@ function hammerStep(bot,foe,dt){
  sfx("hammer",1);sfxClank(1);puffSmoke(foe.x,.6,foe.z,false,false);
 }
 function flameTick(bot,foe,dt){
- const wants=bot.flaming&&!(B&&B.koBot); /* v11.12: api mati selama hitungan KO */
+ const wants=bot.flaming; /* v11.16: api tetap menyembur selama hitungan KO */
  if(wants&&bot.fuel>0&&!bot.overheated&&!bot.dead&&!bot.flipped&&weaponR(bot)>0){
   bot.fuel=clamp(bot.fuel-dt*13,0,bot.maxFuel);bot.heat=clamp(bot.heat+dt*30,0,100);
   if(bot.heat>=100){bot.overheated=true;bot.flaming=false;
@@ -2441,7 +2442,7 @@ function updateBot(bot,foe,ctrl,dt){
  /* killsaw lantai */
  KILLSAWS.forEach((h,hi)=>{
   const disc=sawDiscs[hi];
-  if(disc&&disc.userData.h>.72&&Math.hypot(bot.x-h[0],bot.z-h[1])<1.05&&bot.y<=0&&!bot.dead&&!(B&&B.koBot)){ /* v11.12 gerinda lantai diam saat hitungan KO */
+  if(disc&&disc.userData.h>.72&&Math.hypot(bot.x-h[0],bot.z-h[1])<1.05&&bot.y<=0&&!bot.dead){ /* v11.16 gerinda lantai tetap menggigit selama hitungan KO */
    if((bot.killsawCd||0)<=0){bot.killsawCd=1.2;damage(bot,5.5,foe,{knock:4.4,launch:2.2,knockAng:Math.atan2(-(bot.z-h[1]),bot.x-h[0]),sparks:52,power:1.5});
     banner("⚙️ GERINDA LANTAI!",800);sfxClank(.8);}}});
  bot.killsawCd=Math.max(0,(bot.killsawCd||0)-dt);
@@ -2485,7 +2486,11 @@ function updateBot(bot,foe,ctrl,dt){
     (terbukti ukur: 14 dtk digerus, hitungan tidak jalan) dan beban
     puncak berjalan tanpa akhir. Sekarang immobile menumpuk dari
     ketidakmampuan gerak sendiri (mobility), bukan dari diamnya. */
- if(mobilityOf(bot)>=.05&&(Math.hypot(bot.x-bot._stillX,bot.z-bot._stillZ)>.6||
+ if(clockT-(bot._lastHitT||-9)<.8){ /* v11.16 digeser pukulan != bisa bergerak sendiri:
+    titik acuan ikut posisi sekarang, immobile TIDAK direset — serangan
+    selama hitungan tidak menunda/membatalkan KO palsu */
+  bot._stillX=bot.x;bot._stillZ=bot.z;bot._stillAng=bot.ang}
+ else if(mobilityOf(bot)>=.05&&(Math.hypot(bot.x-bot._stillX,bot.z-bot._stillZ)>.6||
     Math.abs(angDiff(bot.ang,bot._stillAng))>.55)){
   bot._stillX=bot.x;bot._stillZ=bot.z;bot._stillAng=bot.ang;bot.immobileT=0}
  /* dua tingkat: <.05 lumpuh total (digerus tetap dihitung); .05-.14
@@ -2761,17 +2766,13 @@ function updateBattleStep(dt){
  B.timeLeft=B.duration?Math.max(0,B.duration-B.t):0;
  let pc=B.auto?aiControl(P,E,dt):playerControl();
  let ec=aiControl(E,P,dt);
- if(B.koBot){ /* v11.12 INTI FIX FORCE CLOSE KO: selama hitungan 10 dtk
-   senjata+api KEDUA robot mati (spinner spin-down sendiri) — dulu robot
-   down tetap digerus bar/api terus-menerus: damage+percikan 78 butir+
-   clank sintesis+goresan canvas+panel penyok tiap 0,42 dtk selama 10 dtk
-   penuh di atas asap robot rusak, persis momen HP force close.
-   Gerak tetap boleh: robot down masih bisa mencoba merayap/bangun. */
-  pc=Object.assign({},pc,{weapon:false,fire:false});
-  ec=Object.assign({},ec,{weapon:false,fire:false});}
- if(B.koBot&&B.koBot!==E){ /* lawan AI mundur & berhenti menyerang saat hitungan */
-  const dx=E.x-B.koBot.x,dz=E.z-B.koBot.z,dm=Math.hypot(dx,dz)||1;
-  ec={moveX:dx/dm,moveZ:dz/dm,mag:dm<5?.55:0,weapon:false,fire:false,world:true};}
+ /* v11.16 (permintaan Nabilla): selama hitungan KO 10-0 pertandingan
+   JALAN TERUS — kontrol pemain + AI tidak lagi dikosongkan dan AI tidak
+   lagi mundur; kedua robot tetap bisa menyerang (robot down membela diri
+   bila senjatanya masih bisa). Dulu v11.12 mematikan semuanya demi
+   force-close; sekarang beban dijaga anggaran FX global v11.15, percikan
+   diringankan selama hitungan di damage(), asap robot down tetap ringan,
+   dan unduhan offline tetap jeda. Jam pertandingan saja yang berhenti. */
  updateBot(P,E,pc,dt);updateBot(E,P,ec,dt);collideBots(dt);
  if(P.weapon==="spear"){const hit=weaponContact(P,E);
   P.spearStop=hit?worldToLocal(P,hit.x,hit.z).x/P.mesh.scaleF:99;}
@@ -2787,7 +2788,7 @@ function updateBattleStep(dt){
  const nearPulv=[P,E].find(b=>b.x<-11.5&&b.z<-11.5&&!b.dead);
  if(B.pulvPhase==="idle"){
   arm.rotation.z+=(.55-arm.rotation.z)*Math.min(1,dt*5);
-  if(nearPulv&&B.pulvT<=0&&!B.koBot){B.pulvPhase="windup";B.pulvPhaseT=0; /* v11.12 palu arena diam saat hitungan KO */
+  if(nearPulv&&B.pulvT<=0){B.pulvPhase="windup";B.pulvPhaseT=0; /* v11.16 palu arena tetap menghantam selama hitungan KO */
    B.pulvTarget=nearPulv;sfx("buzzer",.35)}}
  else if(B.pulvPhase==="windup"){ /* angkat perlahan 0,42 dtk */
   B.pulvPhaseT+=dt;const k=clamp(B.pulvPhaseT/.42,0,1);
@@ -2801,7 +2802,7 @@ function updateBattleStep(dt){
    sfx("pulverizer",1);sfxClank(1);
    burstSparks(-8.6,.9,-8.6,80,1.9);
    puffSmoke(-8.6,.5,-8.6,false,false);
-   if(tgt&&!tgt.dead&&!B.koBot&&Math.hypot(tgt.x+8.6,tgt.z+8.6)<2.7){
+   if(tgt&&!tgt.dead&&Math.hypot(tgt.x+8.6,tgt.z+8.6)<2.7){ /* v11.16 palu arena tetap kena selama hitungan */
     damage(tgt,13,tgt===P?E:P,{top:true,sparks:70,power:1.8,
      x:tgt.x,z:tgt.z});banner("🔨 PULVERIZER!",1000)}
    else banner("🔨 PULVERIZER MENGHANTAM LANTAI!",900)}}
@@ -2814,7 +2815,7 @@ function updateBattleStep(dt){
   if(k>=1)B.pulvPhase="idle"}
  /* remote error acak */
  B.glitchNext-=dt;
- if(B.glitchNext<=0&&!B.koBot){ /* v11.12 remote error tidak mengganggu hitungan KO */B.glitchNext=24+Math.random()*20;
+ if(B.glitchNext<=0){B.glitchNext=24+Math.random()*20; /* v11.16 remote error jalan terus seperti battle biasa */
   const victim=Math.random()<.5?P:E;
   const mul=victim.isPlayer?playerStats().glitchMul:1;
   if(Math.random()<mul*(1.7-condR(victim,"electronics"))&&!victim.dead){victim.glitchT=1.15;
@@ -2824,12 +2825,22 @@ function updateBattleStep(dt){
     bergerak lagi sebelum 0 = hitungan BATAL. Baru di 0 dinyatakan KO. */
  const isDown=b=>b.dead||b.immobileT>1.6||(b.flipped&&b.flipCountT>1.6);
  const recovered=b=>!b.dead&&!b.flipped&&mobilityOf(b)>=.05&&
-  /* v11.12: batal hanya bila robot MAMPU gerak sendiri lalu benar-benar
-     bergerak — terpental/terdorong pukulan selama hitungan tidak lagi
-     membatalkan (dulu kecepatan akibat knock saja cukup membatalkan).
-     v11.10 tetap: merayap/berputar/berpindah membatalkan. */
-  (mobilityOf(b)>=.2||Math.hypot(b.vx,b.vz)>.45||(b._angRate||0)>.45||
-   (b._koAnchorX!=null&&Math.hypot(b.x-b._koAnchorX,b.z-b._koAnchorZ)>.7));
+  /* v11.16: serangan jalan terus selama hitungan, jadi bukti pulih harus
+     gerakan SENDIRI: kecepatan/putaran/perpindahan hanya dihitung bila
+     0,8 dtk terakhir tidak kena pukulan (titik acuan digeser tiap kena
+     pukul di bawah). Terpental/terdorong serangan TIDAK membatalkan;
+     bangun lagi (tidak terbalik) + mampu gerak, atau merayap sendiri
+     sesudah serangan berhenti, tetap membatalkan (v11.10). */
+  (mobilityOf(b)>=.2||(clockT-(b._lastHitT||-9)>.8&&
+   (Math.hypot(b.vx,b.vz)>.45||(b._angRate||0)>.45||
+    (b._koAnchorX!=null&&Math.hypot(b.x-b._koAnchorX,b.z-b._koAnchorZ)>.7))));
+ if(B.koBot&&clockT-(B.koBot._lastHitT||-9)<.8){
+  B.koBot._koAnchorX=B.koBot.x;B.koBot._koAnchorZ=B.koBot.z} /* v11.16 acuan bukti gerak sendiri */
+ if(B.koBot&&!B.koBot.dead){const _foe=B.koBot===P?E:P;
+  if(_foe.dead){ /* v11.16 serangan balik mematikan penyerang: hitungan BERBALIK */
+   B.koBot=_foe;B.koCount=10;B.koShown=-1;
+   _foe._koAnchorX=_foe.x;_foe._koAnchorZ=_foe.z;preloadResultImg(_foe===E);
+   banner("🔄 BERBALIK! "+_foe.name+" MATI — HITUNGAN KO PINDAH!",1800);sfx("horn",.9)}}
  if(B.koBot&&recovered(B.koBot)&&B.koCount>0){
   banner("🤖 "+B.koBot.name+" BANGUN LAGI — HITUNGAN BATAL!",1700);
   sfx("horn",.7);B.koBot.immobileT=0;B.koBot.flipCountT=0;
@@ -2848,7 +2859,7 @@ function updateBattleStep(dt){
    const k=$("koCount"),l=$("koLabel");
    k.textContent=shown;k.style.opacity=1;
    l.textContent="⏱️ "+B.koBot.name+(B.koBot.dead?" MATI":
-    B.koBot.flipped?" TERBALIK":" TIDAK BISA BERGERAK")+" — KO dalam…";
+    B.koBot.flipped?" TERBALIK":" TIDAK BISA BERGERAK")+" — KO dalam… SERANG TERUS!";
    l.style.opacity=1;
    sfx(shown===0?"horn":"buzzer",shown===0?1:.55);}
   if(B.koCount<=0){const downBot=B.koBot;B.koBot=null;hideKoCount();
