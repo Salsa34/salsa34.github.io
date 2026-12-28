@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.17 — Semburan Api Berdamage Nyata, Baterai di Dalam Robot</title>
+<title>BattleBots Arena 3D v11.18 — Fix Body Hitam, Gyroscope Manuver</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -133,7 +133,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.17</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.18</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -146,6 +146,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.18</b> — FIX BODY SEMUA HITAM + GYROSCOPE MANUVER: penyebab body hitam ketemu — dulu SATU tekstur dipakai semua panel (atas/samping/depan/belakang) dan tiap hantaman besar menambah noda penyok/gosong gelap PERMANEN tanpa batas, jadi kena spinner belasan kali saja seluruh bodi menghitam walau yang kena cuma satu sisi. Sekarang tiap zona panel punya tekstur sendiri (kena kanan, yang lecet cuma kanan), noda gelap dibatasi anggarannya per zona dan jauh lebih tipis, goresan kebanyakan kilau logam terang, dan warna dasar robot selalu kelihatan sampai akhir battle. GYROSCOPE kini benar-benar bekerja untuk manuver seperti BattleBots asli, dua lapis: (1) gyro heading-hold — robot jalan lurus stabil, belokan mulus, oleng karena roda rusak sebelah dikoreksi otomatis, dan putaran liar habis kena hantaman cepat diredam saat kamu menyetir (gyro ikut melemah bila elektronik rusak, dan mati sendiri saat robot terbalik supaya tidak death-spin); (2) efek giroskopik senjata vertikal — cakram/drum/gerinda tegak yang berputar kencang itu giroskop raksasa: belok tajam saat RPM tinggi membuat bodi miring dan satu roda terangkat ("gyro dance" seperti Minotaur/Copperhead), traksi dan kecepatan belok turun, jadi belok lebar atau turunkan RPM dulu untuk belok sempit. Bar horizontal/gerinda rata sumbunya tegak, jadi tidak kena efek ini dan tetap lincah belok. Bonusnya: robot senjata vertikal yang terbalik bisa bangun sendiri pakai gyro — tahan SENJATA sampai RPM naik lalu setir tajam, bodi akan terguling bangun lebih cepat.<br><br>
 <b>v11.17</b> — SEMBURAN API BUKAN PAJANGAN + BATERAI DI DALAM ROBOT: api kini benar-benar menggigit — semburan dicek sebagai kerucut api yang mengenai bodi lawan (bukan cuma jarak pusat), damage-nya pasti tiap 0,25 detik selama api menyentuh lawan (makin dekat makin sakit, panel ikut meleleh/copot, gosong + asap di titik kena), lawan TERBAKAR lanjut 3,5 detik sesudah lepas dari api, geraknya melambat, dan panas yang meresap merusak elektronik/roda/senjata bila disembur terus. Baterai kini dipastikan DI DALAM bodi semua tipe robot (dulu di bodi rendah/wedge baterai nongol menembus panel atas) di dalam kotak pelindung berstrap di tengah bodi: jauh lebih sulit kena — pukulan biasa tidak lagi menembus ke baterai sebelum armor benar-benar jebol, listrik harpoon dan api tidak lagi langsung menggerus baterai, dan baterai hampir tidak bisa terlempar keluar lagi kecuali crash sangat parah saat armor sudah hancur.<br><br>
 <b>v11.16</b> — HITUNGAN KO 10–0 MASIH BISA MENYERANG + angka tanpa blur: selama hitungan mundur KO pertandingan TIDAK berhenti — senjata, api, AI lawan, palu arena, dan gerinda lantai tetap menyerang seperti biasa (dulu sejak v11.12 semua dimatikan dan AI mundur, jadi 10 detik itu cuma menunggu). Robot yang dihitung pun tetap boleh membela diri pakai senjatanya bila masih bisa, dan kalau penyerang malah mati kena serangan balik, hitungan BERBALIK ke penyerang. Pukulan yang menggeser robot down tidak membatalkan hitungan palsu — batal hanya bila robot benar-benar bangun/bergerak sendiri lagi. Angka hitungan besar kini tajam tanpa blur sama sekali (bayangan blur dihapus, diganti garis tepi keras). Beban tetap dijaga anggaran FX v11.15 + percikan diringankan selama hitungan supaya tidak force close lagi.<br><br>
 <b>v11.15</b> — FIX lag &amp; force close Bar Horizontal vs BARON BAR, berlaku untuk SEMUA robot: bar menyapu 360° dengan damage &amp; knock terbesar, dan BARON BAR juga memakai bar — dulu dua bar itu saling menghantam badan penuh bergantian tanpa henti, tiap hantaman meledakkan percikan besar + suara clank berlapis + goresan + panel penyok, lalu robot terlempar menabrak dinding dan kena damage lagi. Selama nempel beban itu bertumpuk terus sampai HP lag lalu force close. Sekarang ada adu senjata sungguhan: spinner melawan spinner yang sama-sama berputar kencang = senjata beradu (kedua RPM terkuras, damage badan jauh lebih kecil), percikan &amp; suara hantaman beruntun dibatasi anggaran global, robot terpisah lebih jauh sesudah hantaman spinner, dan kualitas grafis turun bertahap (partikel dulu) sebelum lag jadi parah.<br><br>
@@ -805,7 +806,7 @@ function makeBodyTexture(colorHex,cu){
  const acc="#"+new THREE.Color(cu.accent).getHexString();
  x.fillStyle=base;x.fillRect(0,0,512,512);
  const gr=x.createLinearGradient(0,0,0,512);gr.addColorStop(0,"rgba(255,255,255,.20)");
- gr.addColorStop(.55,"rgba(255,255,255,0)");gr.addColorStop(1,"rgba(0,0,0,.26)");
+ gr.addColorStop(.55,"rgba(255,255,255,0)");gr.addColorStop(1,"rgba(0,0,0,.15)"); /* v11.18: bawah tidak lagi gelap pekat */
  x.fillStyle=gr;x.fillRect(0,0,512,512);
  /* pola cat custom */
  x.save();x.fillStyle=acc;x.strokeStyle=acc;
@@ -840,23 +841,37 @@ function makeBodyTexture(colorHex,cu){
  const tex=new THREE.CanvasTexture(c);tex.generateMipmaps=false;
  tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;
  return{canvas:c,ctx:x,tex,dirty:false};}
+function cloneBodyTexture(bt){ /* v11.18: salinan canvas untuk tekstur per zona panel */
+ const c=document.createElement("canvas");c.width=c.height=256;
+ const x=c.getContext("2d");x.drawImage(bt.canvas,0,0);x.scale(.5,.5);
+ const tex=new THREE.CanvasTexture(c);tex.generateMipmaps=false;
+ tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;
+ return{canvas:c,ctx:x,tex,dirty:false,darkBlobs:0};}
 function scratchBody(bt,n,severity,scorch){
+ /* v11.18 FIX BODY SEMUA HITAM: dulu satu tekstur untuk SEMUA panel dan
+    tiap hantaman besar (severity>=1,15 = hampir tiap hit spinner 15+ dmg)
+    menempel noda gelap permanen tanpa batas — belasan hit saja noda
+    menumpuk menutupi >50% tekstur dan SELURUH bodi hitam, termasuk sisi
+    yang tidak pernah kena. Sekarang: tekstur per zona (lihat buildRobot),
+    noda gelap beranggaran (maks 7 penyok / 9 gosong per zona, sesudah itu
+    hanya goresan kilau logam), alpha + radius noda dipangkas separuh. */
  const x=bt.ctx;
  for(let i=0;i<n;i++){const px=Math.random()*512,py=Math.random()*512;
   const a=Math.random()*6.283,len=(18+Math.random()*70)*Math.min(severity||1,1.3); /* v11.6: goresan pendek */
-  x.strokeStyle="rgba(15,18,24,.45)";x.lineWidth=2.6;
+  x.strokeStyle="rgba(15,18,24,.26)";x.lineWidth=2.2; /* v11.18 garis gelap tipis, kilau logam yang dominan */
   x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*len,py+Math.sin(a)*len);x.stroke();
   x.strokeStyle=Math.random()<.7?"rgba(235,242,250,.8)":"rgba(255,190,90,.8)";x.lineWidth=1.4;
   x.beginPath();x.moveTo(px+2,py-2);x.lineTo(px+2+Math.cos(a)*len,py-2+Math.sin(a)*len);x.stroke();}
- if(severity>=1.15){ /* v11.6 penyok/kentob KECIL: dulu r s/d 180 alpha .72 di tekstur bersama semua panel = body langsung hitam 1x kena */
-  const px=70+Math.random()*372,py=70+Math.random()*372,r=24+Math.random()*26*Math.min(severity,1.5);
+ if(severity>=1.15&&(bt.darkBlobs||0)<7){bt.darkBlobs=(bt.darkBlobs||0)+1;
+  const px=70+Math.random()*372,py=70+Math.random()*372,r=17+Math.random()*17*Math.min(severity,1.5);
   const g=x.createRadialGradient(px,py,4,px,py,r);
-  g.addColorStop(0,"rgba(8,10,14,.34)");g.addColorStop(.62,"rgba(10,12,16,.16)");
+  g.addColorStop(0,"rgba(8,10,14,.16)");g.addColorStop(.62,"rgba(10,12,16,.07)");
   g.addColorStop(.86,"rgba(255,255,255,.22)");g.addColorStop(1,"rgba(255,255,255,0)");
   x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
- if(scorch){const px=Math.random()*512,py=Math.random()*512,r=26+Math.random()*36;
+ if(scorch&&(bt.darkBlobs||0)<9){bt.darkBlobs=(bt.darkBlobs||0)+1;
+  const px=Math.random()*512,py=Math.random()*512,r=19+Math.random()*24;
   const g=x.createRadialGradient(px,py,4,px,py,r);
-  g.addColorStop(0,"rgba(5,5,8,.30)");g.addColorStop(.7,"rgba(20,14,10,.14)"); /* v11.1: gosong tipis, warna body tetap kelihatan */g.addColorStop(1,"rgba(0,0,0,0)");
+  g.addColorStop(0,"rgba(5,5,8,.15)");g.addColorStop(.7,"rgba(20,14,10,.07)");g.addColorStop(1,"rgba(0,0,0,0)");
   x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
  bt.dirty=true;}
 function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
@@ -874,7 +889,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
     - ruang dalam (cavity) berisi baterai, motor, elektronik, kabel.
     - kulit luar = panel-panel armor terpisah; panel bisa bengkok/copot
       dan meninggalkan LUBANG sungguhan ke interior. */
- const innerMat=new THREE.MeshLambertMaterial({color:0x46536b,emissive:0x1a2233,side:THREE.BackSide,depthWrite:false}); /* v11.1: dulu 0x141922 = body terlihat HITAM TOTAL saat panel copot */ /* depthWrite mati: dinding dalam tidak menelan komponen */
+ const innerMat=new THREE.MeshLambertMaterial({color:0x5a6a86,emissive:0x232f45,side:THREE.BackSide,depthWrite:false}); /* v11.18 interior lebih terang, lubang panel tidak terlihat hitam pekat */ /* v11.1: dulu 0x141922 = body terlihat HITAM TOTAL saat panel copot */ /* depthWrite mati: dinding dalam tidak menelan komponen */
  const cavity=new THREE.Mesh(new THREE.BoxGeometry(L*.94,H*.86,W*.88),innerMat);
  cavity.position.y=CY;body.add(cavity);
  const chassis=cavity; /* kompatibilitas: referensi rangka dalam */
@@ -1032,11 +1047,17 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   for(let i=0;i<5;i++){const pad=new THREE.Mesh(new THREE.BoxGeometry(.24,.68,.38),accMat);
    pad.position.set(-L/2+.22+i*(L-.44)/4,.34,sd*(W/2+.1));body.add(pad)}});
  /* --- PANEL ARMOR (kulit luar) --- */
- const panelMat=cu.xray?new THREE.MeshLambertMaterial({map:bodyTex.tex,transparent:true,
-   opacity:.26,depthWrite:false,emissive:new THREE.Color(colorHex).multiplyScalar(.14)}):col;
+ /* v11.18 tekstur PER ZONA: lecet/gosong hanya di sisi yang kena,
+    sisi lain tetap warna asli (inti fix body semua hitam). bodyTex
+    dasar tidak digores lagi — dipakai slope/bumper. */
+ const zoneTex={};["atas","kiri","kanan","depan","belakang"].forEach(z=>zoneTex[z]=cloneBodyTexture(bodyTex));
+ const zoneMat={};Object.keys(zoneTex).forEach(z=>{
+  zoneMat[z]=new THREE.MeshLambertMaterial({map:zoneTex[z].tex,
+   transparent:!!cu.xray,opacity:cu.xray?.26:1,depthWrite:!cu.xray,
+   emissive:new THREE.Color(colorHex).multiplyScalar(.2)});});
  const plates=[];
  function addPanel(id,zone,geo,pos,hp){
-  const pl=new THREE.Mesh(new THREE.BoxGeometry(geo[0],geo[1],geo[2],3,1,2),panelMat);
+  const pl=new THREE.Mesh(new THREE.BoxGeometry(geo[0],geo[1],geo[2],3,1,2),zoneMat[zone]);
   pl.position.set(pos[0],pos[1],pos[2]);
   pl.userData={id,zone,home:pos.slice(),bend:0,detached:false,hp:hp||20,hpMax:hp||20};
   body.add(pl);plates.push(pl);return pl}
@@ -1271,7 +1292,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
   crusher:2.3,spear:3.9,flatgrinder:3.15,electric:2.7,flail:2.45,flame:1.6}[weaponKey]||1.8;
  const hx=Math.min(2.0,Math.max(frontReach,reach*cu.weaponSize*.82)-.15);
  const hz=Math.min(1.9,Math.max(W/2+.28,weaponKey==="bar"?1.72*cu.weaponSize:0));
- return{group:g,body,wheels,weaponMesh,weaponPivot,flameNozzle,eye,bodyTex,interiorParts,fanBlades,ledStrip,
+ return{group:g,body,wheels,weaponMesh,weaponPivot,flameNozzle,eye,bodyTex,zoneTex,allTex:Object.values(zoneTex),interiorParts,fanBlades,ledStrip,
   chassis,plates,battPack,antTip,custom:cu,scaleF,
   dims:{L,H,W,CY,frontReach,reach},
   holes:()=>plates.filter(pl=>pl.userData.detached).length,
@@ -1495,7 +1516,7 @@ function makeBot(cfg,isPlayer){
   dmgDealt:0,aggro:0,control:0,hasMoved:false,stillT:0,smokeT:0,aiT:0,aiDir:1,
    aiMode:"kejar",aiModeLabel:"mengejar",aiModeT:0,aiModeAge:0,aiThink:0,aiTx:0,aiTz:0,aiClock:0,
    aiStuckT:0,aiLastX:0,aiLastZ:0,aiMag:1,aiGoalX:0,aiGoalZ:0,aiGoalMag:1,aiDirT:2.5,
-  wedgeLift:0,wedgeTiltP:0,wedgeTiltR:0,_liftTouch:-9,turnVel:0,driveSign:1,
+  wedgeLift:0,wedgeTiltP:0,wedgeTiltR:0,_liftTouch:-9,turnVel:0,driveSign:1,gyroLift:0,gyroRoll:0,
   hammerWin:0,hammerHit:false,_hammerPrev:null,knockT:0,_knockBannerT:-9,_stillX:null,_stillZ:0,_stillAng:0,_prevAng:null,_angRate:0,_koAnchorX:null,_koAnchorZ:0,
   weaponAngle:0,weaponPrev:false,spearStop:99,electricShockT:0,texUploadT:.35, /* v11.5: upload tekstur pertama tidak di frame kontak pertama */
   fxElectric:makeElectricFX(),
@@ -1666,16 +1687,16 @@ function applyBodyDamage(bot,amount,opts){
  /* gosong (gradien canvas 512) maks 4x/dtk per robot */
  const _scorch=opts.scorch&&(!bot._scorchT||clockT-bot._scorchT>.25);
  if(_scorch)bot._scorchT=clockT;
- /* v11.5: gambar goresan di canvas maks ~8x/dtk per robot (dulu tiap damage,
-    termasuk 3 damage menumpuk dalam satu sub-langkah fisika) */
- if(!bot._scratchT||clockT-bot._scratchT>.25) /* v11.15: .12->.25, goresan canvas tidak tiap hit beruntun */{bot._scratchT=clockT;
-  scratchBody(bot.mesh.bodyTex,Math.min(6,Math.max(1,Math.round(amount*.55))),sev,_scorch);} /* v11.6 maks 6 goresan/hantaman */
  /* v8: panel armor per zona; HP panel habis -> panel copot -> LUBANG nyata
     ke interior (baterai/motor/kabel kelihatan). */
  const zone=opts.zone||(opts.top?"atas":null)||
   (()=>{const side=opts.sideAng==null?0:opts.sideAng;
    if(Math.abs(Math.sin(side))>.6)return Math.sin(side)>0?"kanan":"kiri";
    return Math.cos(side)>0?"depan":"belakang"})();
+ if(!bot._scratchT||clockT-bot._scratchT>.25){bot._scratchT=clockT;
+  /* v11.18: gores hanya tekstur zona yang kena, bukan seluruh bodi */
+  scratchBody((bot.mesh.zoneTex&&bot.mesh.zoneTex[zone])||bot.mesh.bodyTex,
+   Math.min(6,Math.max(1,Math.round(amount*.55))),sev,_scorch);}
  let cands=bot.mesh.plates.filter(pl=>!pl.userData.detached&&pl.userData.zone===zone);
  if(!cands.length)cands=bot.mesh.plates.filter(pl=>!pl.userData.detached);
  if(!cands.length)return;
@@ -1702,7 +1723,7 @@ function applyBodyDamage(bot,amount,opts){
   pl.userData.detached=true;pl.visible=false;
   const wp=new THREE.Vector3();pl.getWorldPosition(wp);
   const fly=new THREE.Mesh(pl.geometry.clone(),
-   new THREE.MeshLambertMaterial({map:bot.mesh.bodyTex.tex}));
+   new THREE.MeshLambertMaterial({map:((bot.mesh.zoneTex||{})[zone]||bot.mesh.bodyTex).tex}));
   const out=localToWorld(bot,pl.userData.home[0]*2,pl.userData.home[2]*2);
   const ox=out.x-bot.x,oz=out.z-bot.z,om=Math.hypot(ox,oz)||1;
   spawnDebris(fly,wp.x,Math.max(.5,wp.y),wp.z,
@@ -2348,6 +2369,23 @@ function playerControl(){
  return{moveX:wx,moveZ:wz,mag,weapon:input.weapon,fire:input.fire,world:true,
   screenX:x,screenZ:z};
 }
+/* v11.18 GYROSCOPE MANUVER (analisa BattleBots asli, dua lapis):
+   1) Gyro heading-hold (sensor di papan elektronik): mengoreksi oleng
+      tak disengaja — jalan lurus stabil, belok mulus laju tetap, veer
+      karena roda rusak sebelah diluruskan, putaran liar habis hantaman
+      diredam saat menyetir. Kekuatan ikut kondisi elektronik; mati
+      sendiri saat terbalik (gyro terbalik = death spin di robot asli),
+      kesetrum, atau glitch.
+   2) Presesi giroskopik senjata VERTIKAL (cakram/drum/gerinda tegak):
+      senjata berputar kencang = giroskop raksasa; belok tajam memaksa
+      sumbunya berubah arah dan bodi menjawab miring 90 derajat —
+      roda sisi luar terangkat ("gyro dance" Minotaur/Copperhead/Yeti),
+      traksi + laju belok turun. Bar horizontal & gerinda rata sumbunya
+      tegak, belok tidak mengubah arah sumbu -> tidak kena efek ini. */
+function gyroFactor(bot){
+ if(bot.dead||bot.flipped||bot.glitchT>0||bot.electricShockT>0)return 0;
+ return .25+.75*condR(bot,"electronics");}
+const GYRO_VERT={disc:1,drum:.85,saw:.55}; /* bobot presesi per senjata vertikal */
 function updateBot(bot,foe,ctrl,dt){
  if(bot.dead){bot.vx*=Math.pow(.12,dt);bot.vz*=Math.pow(.12,dt);bot.flaming=false;bot.weaponOn=false}
  else{
@@ -2357,14 +2395,14 @@ function updateBot(bot,foe,ctrl,dt){
   if(bot.grabT>0){bot.grabT-=dt;mx*=.12;mz*=.12;
    hurtComponent(bot,"armor",3.4*dt,foe);
    if(Math.random()<dt*10){burstSparks(bot.x,.9,bot.z,8,1);
-    scratchBody(bot.mesh.bodyTex,2,1.2,false);}}
+    scratchBody((bot.mesh.zoneTex&&bot.mesh.zoneTex.atas)||bot.mesh.bodyTex,2,1.2,false);}} /* v11.18 jepitan crusher menggores panel atas saja */
   const mag=ctrl.mag;
   bot.electricShockT=Math.max(0,bot.electricShockT-dt);
   /* performa nyata: baterai lemah + roda rusak + kesetrum = lambat */
   const speedMul=(bot.flipped?.3:1)*powerOf(bot)*(.25+.75*driveR(bot))*
    (1-Math.min(.6,(bot.wedgeLift||0)*1.05))* /* v11.8 terangkat sodokan bawah: tenaga dorong roda turun */
    (bot.burnT>0?.86:1)* /* v11.17 terbakar: ban/kabel kepanasan, gerak melambat */
-   (bot.electricShockT>0?.42:1);
+   (bot.electricShockT>0?.42:1)*(1-.16*(bot.gyroLift||0)); /* v11.18 roda terangkat presesi: dorongan turun */
   if(mag>.03){
    /* v8 STEERING SINKRON: dulu robot harus berputar dulu menghadap arah
       analog baru bisa jalan (cos(turn)) -> terasa telat/nyangkut, apalagi
@@ -2386,13 +2424,21 @@ function updateBot(bot,foe,ctrl,dt){
    if(driveSign<0)turn=angDiff(want+Math.PI,bot.ang);
    const liftGrip=1-Math.min(.55,(bot.wedgeLift||0)*.9); /* terangkat sodokan: roda kurang gigit */
    const _sS=clamp((bot.knockT||0)/.35,0,1); /* v11.12: 1=meluncur penuh, turun bertahap di 0,35 dtk terakhir */
-   const turnRate=4.8*(.45+.55*driveR(bot))*(bot.electricShockT>0?.55:1)*liftGrip*(1-.65*_sS);
+   const _gyro=gyroFactor(bot);
+   /* presesi: target angkat roda dari RPM senjata vertikal x laju belok */
+   const _vertW=GYRO_VERT[bot.weapon]||0;
+   const _liftTgt=bot.y>0?0:clamp(_vertW*bot.spin*bot.spin*Math.abs(bot.turnVel)/3.4,0,1);
+   bot.gyroLift+=(_liftTgt-bot.gyroLift)*Math.min(1,dt*7);
+   bot.gyroRoll=-Math.sign(bot.turnVel)*bot.gyroLift*.34; /* belok kiri -> roda kanan terangkat */
+   const turnRate=4.8*(.45+.55*driveR(bot))*(bot.electricShockT>0?.55:1)*liftGrip*(1-.65*_sS)*
+    (1-.38*bot.gyroLift); /* v11.18 satu roda di udara: belok melambat, senjata keluar garis */
    const wantTurnVel=clamp(turn*6.5,-turnRate,turnRate);
-   bot.turnVel+=(wantTurnVel-bot.turnVel)*Math.min(1,dt*14);
+   bot.turnVel+=(wantTurnVel-bot.turnVel)*Math.min(1,dt*(14+7*_gyro)); /* gyro: laju belok mengikuti setir lebih setia, tanpa oleng */
    let dAng=bot.turnVel*dt;
    if(Math.abs(dAng)>Math.abs(turn))dAng=turn; /* jangan overshoot */
    bot.ang+=dAng;
-   bot.ang+=(condR(bot,"driveR")-condR(bot,"driveL"))*mag*dt*.7;
+   bot.ang+=(condR(bot,"driveR")-condR(bot,"driveL"))*mag*dt*.7*(1-.78*_gyro); /* v11.18 heading-hold meluruskan veer roda rusak sebelah */
+   if(_sS<.5)bot.angVel*=Math.pow(1-.5*_gyro,dt*3); /* gyro meredam putaran liar habis hantaman saat menyetir */
    if(bot.electricShockT>0)bot.ang+=(Math.random()-.5)*dt*2.2; /* kesetrum: oleng */
    const fx=Math.cos(bot.ang),fz=-Math.sin(bot.ang);
    const target=bot.speed*speedMul*mag*driveSign*
@@ -2409,12 +2455,12 @@ function updateBot(bot,foe,ctrl,dt){
    /* v11.12 grip kembali BERTAHAP (log-blend .0016<->.30): dulu knockT
       habis = grip langsung penuh, kecepatan samping dibunuh sekejap =
       robot menyentak berhenti seperti nabrak tembok tak terlihat. */
-   const grip=bot.y>0?.995:Math.pow(Math.exp(-6.44+5.24*_sS),dt);
+   const grip=bot.y>0?.995:Math.pow(Math.exp(-6.44+5.24*_sS),dt*(1-.35*(bot.gyroLift||0))); /* v11.18 roda terangkat: grip samping turun, bodi meluncur keluar belokan */
    const newVL=vL*grip;
    bot.vx=fx*newVF-fz*newVL;bot.vz=fz*newVF+fx*newVL;
    bot.hasMoved=true;bot.aggro+=dt*1.1;
   }
-  bot.weaponOn=!!ctrl.weapon&&!bot.flipped;
+  bot.weaponOn=!!ctrl.weapon&&(!bot.flipped||!!GYRO_VERT[bot.weapon]); /* v11.18 terbalik: senjata vertikal tetap bisa spin-up untuk gyro self-right (tryWeapon tetap terkunci saat terbalik) */
   const kind=WEAPONS[bot.weapon].kind;
   if(kind==="spin"||kind==="saw"||kind==="flail"){
    const up=(bot.weapon==="bar"?.34:bot.weapon==="drum"?.85:bot.weapon==="flail"?.5:.6)*powerOf(bot)*(.3+.7*weaponR(bot));
@@ -2447,6 +2493,7 @@ function updateBot(bot,foe,ctrl,dt){
    hurtComponent(bot,"battery",.5*dt,_by);
   if(Math.random()<dt*11){puffSmoke(bot.x,1.25,bot.z,false,true);burstSparks(bot.x,1,bot.z,4,.7)}}
  bot.battHeat=clamp(bot.battHeat-dt*(bot.burnT>0?1.2:5),0,100);
+ if(ctrl.mag<=.03||bot.dead){bot.gyroLift=Math.max(0,(bot.gyroLift||0)-dt*2.2);bot.gyroRoll=(bot.gyroRoll||0)*Math.pow(.02,dt)} /* v11.18 presesi reda saat setir dilepas */
  /* gerak & gesekan */
  /* v11.11: selama meluncur gesekan lantai jauh lebih kecil (pow(.44)
     vs .16 per detik; di udara .82 vs .55) dan batas kecepatan naik
@@ -2515,9 +2562,10 @@ function updateBot(bot,foe,ctrl,dt){
  /* terbalik: coba bangun sendiri */
  if(bot.flipped&&!bot.dead&&bot.y<=0){
   bot.flipCountT+=dt;
+  const _gyroRight=!!GYRO_VERT[bot.weapon]&&bot.spin>.5&&weaponR(bot)>.08; /* v11.18 gyro dance bangun sendiri ala Minotaur */
   const canSelfRight=(["flipper","hammer","crusher"].includes(bot.weapon)&&weaponR(bot)>.08&&powerOf(bot)>.3)
-   ||Math.random()<dt*.12*powerOf(bot);
-  if(canSelfRight&&bot.flipCountT>1.1){bot.flipped=false;bot.flipCountT=0;bot.vy=4.4;
+   ||_gyroRight||Math.random()<dt*.12*powerOf(bot);
+  if(canSelfRight&&bot.flipCountT>( _gyroRight?.45:1.1)){bot.flipped=false;bot.flipCountT=0;bot.vy=4.4;
    bot.pitch=Math.PI;bot.pitchVel=-8.2;bot.roll=0;bot.rollVel=0;
    banner("🤖 "+bot.name+" BANGUN LAGI!",1100);sfx("flip",.7)}
  }
@@ -2566,8 +2614,9 @@ function updateBot(bot,foe,ctrl,dt){
     (mobilityOf(bot)<.05||(Math.hypot(bot.vx,bot.vz)<.4&&bot._angRate<.4)))bot.immobileT+=dt;
  else bot.immobileT=Math.max(0,bot.immobileT-dt*2);
  bot.texUploadT-=dt;
- if(bot.mesh.bodyTex.dirty&&bot.texUploadT<=0){bot.texUploadT=1.2; /* v11.15: upload tekstur maks ~0,8x/dtk per robot (dulu 1,25x) */
-  bot.mesh.bodyTex.tex.needsUpdate=true;bot.mesh.bodyTex.dirty=false}
+ if(bot.texUploadT<=0){const _dirty=(bot.mesh.allTex||[bot.mesh.bodyTex]).filter(t=>t.dirty);
+  if(_dirty.length){bot.texUploadT=1.2; /* v11.18: upload maks ~0,8x/dtk per robot, hanya zona yang berubah */
+   _dirty.forEach(t=>{t.tex.needsUpdate=true;t.dirty=false})}}
 }
 const _liftE=new THREE.Euler(),_liftV=new THREE.Vector3(),_liftC=new THREE.Vector3();
 function bodyLift(m,pitch,roll){ /* titik terendah badan terotasi = lantai, tak pernah di bawahnya */
@@ -2583,7 +2632,7 @@ function syncMesh(bot,dt){
  if(bot.y>0||bot.vy>0){pitch=bot.pitch;roll=bot.roll;bot.flipAnim=pitch}
  else{const targetFlip=bot.flipped?Math.PI:0;
   bot.flipAnim=lerp(bot.flipAnim,targetFlip,Math.min(1,dt*6));
-  pitch=bot.flipAnim+(bot.wedgeTiltP||0);roll=(bot.wedgeTiltR||0)} /* v11.8 miring saat terangkat sodokan */
+  pitch=bot.flipAnim+(bot.wedgeTiltP||0);roll=(bot.wedgeTiltR||0)+(bot.flipped?0:(bot.gyroRoll||0))} /* v11.8 sodokan + v11.18 miring presesi gyro (satu roda terangkat) */
  m.body.rotation.z=pitch;m.body.rotation.x=roll; /* v7: pitch=sumbu Z, roll=sumbu X (dulu tertukar) */
  const lf=bodyLift(m,pitch,roll);
  m.body.position.set(lf.x,lf.y,lf.z);
@@ -2992,6 +3041,8 @@ function updateHUD(){
   if(b.electricShockT>0)bits.push("⚡ KESETRUM");
   if(b.mesh.holes&&b.mesh.holes()>0)bits.push("🕳️ Bolong "+b.mesh.holes());
   if(b.flipped)bits.push("TERBALIK");
+  if((b.gyroLift||0)>.45)bits.push("🌀 GYRO DANCE — roda terangkat!"); /* v11.18 presesi kelihatan di HUD */
+  else if(b.isPlayer&&gyroFactor(b)>.5)bits.push("🧭 GYRO");
   if(b.y>.4)bits.push("MELAYANG "+b.y.toFixed(1)+"m");
   bits.push(statusText(b));
   if(!b.isPlayer)bits.push(B.diff.name,"🧠 "+(b.aiModeLabel||"mengejar"));
@@ -3435,7 +3486,7 @@ function loopBody(ts,gen){
   const v=$("cineVid");if(!v.src)v.src=ASSETS.cinematic;
   v.play().catch(()=>{});});})();
 window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,driveR,weaponR,powerOf,mobilityOf,statusText,bodyLift,normCustom,thumbSrc,sfx,openViewer,
- playerControl,collideBots,weaponContact,weaponShape,segmentVsBot,circleVsBot,obbPenetration,hammerStep,updateBot,aiControl,
+ playerControl,collideBots,weaponContact,gyroFactor,scratchBody,weaponShape,segmentVsBot,circleVsBot,obbPenetration,hammerStep,updateBot,aiControl,
  botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,flameTick,
  input,quality,updateBattle,syncMesh,get camPos(){return camPos},get camLook(){return camLook},
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
