@@ -16,7 +16,7 @@
    localStorage tetap jadi cermin cadangan bila IndexedDB tidak tersedia. */
 (function(){
 "use strict";
-var VER="v11.32",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
+var VER="v11.33",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
 var sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 var started=Date.now(),crumbs=[],provider=null,detected=null,lastErr={};
 var logMem=[],dbP=null,readyDone=false,resolveReady=null,leaving=false;
@@ -24,7 +24,13 @@ var ready=new Promise(function(r){resolveReady=r});
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 function trim(v,n){v=String(v==null?"":v);return v.length>n?v.slice(0,n)+"…":v}
-try{var _a=JSON.parse(lsGet(LOGK)||"[]");if(Array.isArray(_a))logMem=_a}catch(e){}
+/* v11.33: "ResizeObserver loop limit exceeded" / "...completed with
+   undelivered notifications" adalah peringatan JINAK Chrome (layout berubah
+   di dalam callback observer, browser menunda sisanya ke frame berikut) —
+   BUKAN crash dan game tidak memakai ResizeObserver sama sekali. Log pertama
+   Nabilla (29/12/2026) 3/3 isinya ini, menenggelamkan crash sungguhan. */
+function jinak(m){return /ResizeObserver loop/.test(String(m||""))}
+try{var _a=JSON.parse(lsGet(LOGK)||"[]");if(Array.isArray(_a))logMem=_a.filter(function(e){return e&&!jinak(e.msg)})}catch(e){} /* v11.33: entri jinak lama dibuang */
 var prevLs=null;try{prevLs=JSON.parse(lsGet(LIVEK)||"null")}catch(e){}
 function idb(){if(dbP)return dbP;dbP=new Promise(function(res){
  try{var rq=indexedDB.open("bbCrashDB",1);
@@ -71,8 +77,9 @@ window.addEventListener("error",function(ev){
   if(!src||(lastErr[src]&&now-lastErr[src]<10000))return;lastErr[src]=now;
   crumb("ASET GAGAL: "+src.split("/").pop());
   add("aset-gagal",src,{});return}
+ if(jinak(ev.message)){try{ev.preventDefault()}catch(e){}return} /* v11.33 */
  var msg=(ev.message||"error JS")+(ev.filename?" @ "+String(ev.filename).split("/").pop()+":"+ev.lineno+":"+ev.colno:"");
- if(lastErr[msg]&&now-lastErr[msg]<5000)return;lastErr[msg]=now;
+ if(lastErr[msg]&&now-lastErr[msg]<60000)return;lastErr[msg]=now; /* v11.33: dedupe 5->60 dtk, error sama tidak memenuhi 30 slot */
  crumb("ERROR JS: "+msg);
  add("error-js",msg,{stack:ev.error&&ev.error.stack?trim(ev.error.stack,1200):""});},true);
 window.addEventListener("unhandledrejection",function(ev){
@@ -91,7 +98,7 @@ Promise.all([idbGet("live"),idbGet("log")]).then(function(vals){
  var prevIdb=vals[0],logIdb=vals[1];
  if(Array.isArray(logIdb)&&logIdb.length){
   var seen={};logMem.forEach(function(e){seen[e.t+"|"+e.type+"|"+e.msg]=1});
-  logIdb.forEach(function(e){if(e&&!seen[e.t+"|"+e.type+"|"+e.msg])logMem.push(e)});
+  logIdb.forEach(function(e){if(e&&!jinak(e.msg)&&!seen[e.t+"|"+e.type+"|"+e.msg])logMem.push(e)}); /* v11.33 */
   logMem.sort(function(a,b){return a.t-b.t});
   while(logMem.length>30)logMem.shift()}
  var prev=prevIdb&&(!prevLs||prevIdb.t>=prevLs.t)?prevIdb:prevLs;
@@ -112,7 +119,7 @@ window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  get detected(){return detected}};
 })();
 </script>
-<title>BattleBots Arena 3D v11.32 — Log Crash Kotak Hitam</title>
+<title>BattleBots Arena 3D v11.33 — Log Crash Bersih dari Error Jinak</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -249,7 +256,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.32</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.33</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
@@ -271,6 +278,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.33</b> — LOG CRASH BERSIH DARI ERROR JINAK (log pertama dari HP Nabilla 29/12/2026, terima kasih!): kabar baiknya log itu membuktikan TIDAK ada force close — battle selesai normal menang KO lawan KARAT BESI. Isinya 3 kejadian yang semuanya <b>ResizeObserver loop limit exceeded</b>, peringatan jinak Chrome soal layout yang bukan crash (game bahkan tidak memakai ResizeObserver) tapi ikut tercatat sebagai ERROR-JS dan menenggelamkan crash sungguhan. Sekarang peringatan itu disaring, entri lama sejenis otomatis dibuang dari log, dan error yang sama persis hanya dicatat sekali per 60 detik supaya 30 slot log tidak habis untuk spam. Jejak hantaman besar juga dibatasi maks 1 per 4 detik (+ jumlah hantaman lain yang dilewati) — dulu jejak isinya hantaman semua sampai kejadian penting lain tertimbun; hantaman selama hitungan KO kini dilabeli jelas karena jam battle memang berhenti di fase itu. Kalau sesudah update ini Log Crash kosong/bersih, itu bagus: artinya memang tidak ada crash.<br><br>
 <b>v11.32</b> — LOG CRASH KOTAK HITAM (ide Nabilla: "buat logcrash nanti kalau ada crash sudah tercatat"). Force close itu proses game dibunuh Android, jadi saat kejadian game tidak sempat mencatat apa-apa — makanya sekarang kondisi game direkam terus tiap 1 detik ke penyimpanan HP: layar, lawan &amp; senjata kedua robot, spin, armor/baterai, jarak, resolusi, partikel, fps, frame ms, draw call, memori, plus jejak kejadian penting (battle mulai, hantaman besar, kualitas turun, aplikasi disembunyikan). Kalau sesi berakhir tidak normal, saat game dibuka lagi crash-nya langsung terdeteksi dan muncul peringatan di menu; error JS, promise ditolak, aset gagal dimuat, dan WebGL hilang juga dicatat. Buka tombol <b>🧾 Log Crash</b> di menu → <b>📋 Salin Log</b> → tempel ke Terramus. Maks 30 kejadian, bisa diunduh .txt atau dihapus. Catatan jujur: yang tercatat adalah kondisi 1 detik terakhir sebelum mati, bukan pesan error dari Android-nya — tapi itu cukup untuk tahu persis lagi ngapain, lawan apa, dan seberat apa bebannya saat force close.<br><br>
 <b>v11.31</b> — FIX FORCE CLOSE LAGI (laporan Nabilla + audit gabungan Terramus &amp; Farmterra). Bedah menemukan beban yang belum disentuh v11.25–v11.30: (1) 60fps adaptif v11.30 BUTA GPU — biaya yang diukur hanya CPU, jadi HP GPU-lemah naik 60fps, jenuh, turun 30, lalu naik lagi berosilasi sepanjang battle; sekarang syarat naik jauh lebih ketat (biaya &lt;9ms, resolusi ≤0,85, bukan shell/senjata berat) dan sekali turun di satu battle tidak naik lagi di battle itu. (2) Cap resolusi battle sering TIDAK diterapkan: beda kecil dari menu membuat canvas tetap resolusi penuh 1,0–1,1 padahal governor mengira 0,88; sekarang cap selalu diterapkan dengan resize sekali saat hitungan mundur. (3) Node audio hantaman tidak pernah di-disconnect dan sampel clank 4,1 detik diputar penuh tiap hantaman — sekarang node dibersihkan sesudah bunyi dan ekor sampel panjang dipotong dengan fade. (4) Menu/garasi mengabaikan mode hemat dan menaikkan kualitas ke 1,1 di HP yang baru force close; sekarang mode hemat dihormati di semua layar. (5) Governor kini juga menjaga CPU: fisika 120Hz turun ke 60Hz bila biaya frame tinggi berkelanjutan, HUD diperbarui lebih jarang, dan lantai resolusi governor 0,68→0,55 (hemat 0,45) supaya penurunan benar-benar menolong sebelum Android membunuh aplikasi. Damage, mekanik, kesulitan, dan suara mesin tidak berubah.<br><br>
 <b>v11.30</b> — FIX LINGKARAN MERAH + GLITCH HANTAMAN PERTAMA + MESIN + SMOOTH + AI MUNDUR (foto+caption Nabilla). (1) PERCIKAN BOCOR (lingkaran merah di bawah arena): percikan tidak punya batas dinding — terbang menembus dinding lalu memantul di lantai tak terlihat y=0,05 di ruang abu-abu luar arena. Sekarang percikan mati begitu melewati dinding (|x|/|z|>17,4) dan serpihan memantul balik dari dinding. (2) GLITCH HITAM HANTAMAN PERTAMA: kontak pertama menumpuk semua yang pertama kali — compile shader, upload buffer percikan, kilat lampu, decode sampel clank. Sekarang semuanya dihangatkan saat hitungan mundur (renderer.compile + percikan+kilat di bawah lantai + sampel clank/clang/palu di-decode duluan), hantaman pertama tinggal memakai. (3) SUARA MESIN: volume loop mesin dulu maks 0,08 (nyaris tak terdengar); sekarang idle 0,10 naik ke 0,34 mengikuti robot tercepat dan nada playbackRate naik mengikuti kecepatan, jadi jelas terdengar. (4) SMOOTH: sisa akumulator frame tidak lagi dibuang (pacing rata), kamera smoothing eksponensial, update volume audio 15Hz bukan 120Hz, dan render naik adaptif 30→60fps hanya bila biaya frame terbukti ringan berkelanjutan (langsung turun lagi ke 30 bila berat; mode hemat tetap 30). (5) AI MUNDUR KELIRU: setir bersama dulu memaksa mundur bila target di belakang — pemain di belakang robot palu membuat AI mundur pantat-duluan sambil palu menghadap menjauh. Sekarang AI tidak pernah mundur bila lawan di belakangnya atau saat mode menyerang: ia berputar menghadap lawan (gas dikecilkan selama berputar) lalu menyerang palu-duluan; mundur hanya untuk mode jaga jarak/spin-up/bertahan/umpan saat sudah menghadap lawan. Kontrol pemain tidak berubah.<br><br>
@@ -430,6 +438,7 @@ const ASSETS={"bigclang":"assets/bigclang.mp3","bigclang1":"assets/bigclang1.mp3
 const $=id=>document.getElementById(id);
 /* v11.32 log crash: breadcrumb + catat kejadian (aman bila perekam gagal) */
 const _crumb=m=>{try{window.__BBCRASH.crumb(m)}catch(e){}};
+let _hitCrumbT=0,_hitCrumbSkip=0; /* v11.33: throttle breadcrumb hantaman */
 const _crashLog=(type,msg,extra)=>{try{window.__BBCRASH.add(type,msg,extra||{})}catch(e){}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
@@ -2357,7 +2366,9 @@ function hurtComponent(bot,key,pts,attacker){
  return dealt;}
 function damage(target,amount,attacker,opts){
  if(!B||B.over||target.dead)return 0;opts=opts||{};
- if(amount>=10)_crumb("hantaman besar "+Math.round(amount)+" "+(attacker?attacker.weapon:"arena")+" -> "+(target.isPlayer?"pemain":"lawan")+" (t="+B.t.toFixed(1)+"d)"); /* v11.32 */
+ if(amount>=10){const _now=performance.now(); /* v11.33: dulu tiap hantaman >=10 dicatat (~1/dtk shell) sampai 25 jejak isinya hantaman semua, kejadian penting lain tertimbun. Sekarang maks 1 per 4 dtk + jumlah yang dilewati; label hitungan KO karena jam battle berhenti di fase itu (t terlihat membeku di log Nabilla). */
+   if(_now-_hitCrumbT>=4000){_crumb("hantaman besar "+Math.round(amount)+" "+(attacker?attacker.weapon:"arena")+" -> "+(target.isPlayer?"pemain":"lawan")+(B.koBot?" (hitungan KO, t="+B.t.toFixed(1)+"d)":" (t="+B.t.toFixed(1)+"d)")+(_hitCrumbSkip?" +"+_hitCrumbSkip+" hantaman lain":""));_hitCrumbT=_now;_hitCrumbSkip=0}
+   else _hitCrumbSkip++}
  const ar=condR(target,"armor");
  /* 1) armor menyerap sebagian besar; tombak tembus sebagian */
  let armorPts=amount*(opts.pierce?.5:.92);
