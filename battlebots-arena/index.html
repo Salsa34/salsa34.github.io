@@ -1,7 +1,118 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.31 — Fix Force Close Lagi (Audit Terramus + Farmterra)</title>
+<script>
+/* v11.32 LOG CRASH KOTAK HITAM (permintaan Nabilla: "buat logcrash nanti
+   kalau ada crash sudah tercatat"). Force close = proses WebView dibunuh
+   Android; saat itu JS TIDAK sempat jalan, jadi window.onerror saja tidak
+   cukup. Perekam ini: (1) heartbeat snapshot kondisi game tiap 1 detik,
+   (2) sesi sebelumnya yang berakhir tanpa pagehide bersih terdeteksi
+   sebagai crash saat game dibuka lagi — lengkap dengan snapshot +
+   breadcrumb detik terakhir sebelum mati, (3) error JS/promise/aset
+   dicatat persisten (maks 30 kejadian) untuk disalin ke Terramus.
+   Penyimpanan utama IndexedDB: teruji headless, tulisan localStorage/cookie
+   hilang semua bila proses dibunuh (commit tertunda berdetik-detik),
+   sedangkan transaksi IndexedDB selamat walau dibunuh 0,4 detik sesudahnya.
+   localStorage tetap jadi cermin cadangan bila IndexedDB tidak tersedia. */
+(function(){
+"use strict";
+var VER="v11.32",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
+var sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+var started=Date.now(),crumbs=[],provider=null,detected=null,lastErr={};
+var logMem=[],dbP=null,readyDone=false,resolveReady=null,leaving=false;
+var ready=new Promise(function(r){resolveReady=r});
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function trim(v,n){v=String(v==null?"":v);return v.length>n?v.slice(0,n)+"…":v}
+try{var _a=JSON.parse(lsGet(LOGK)||"[]");if(Array.isArray(_a))logMem=_a}catch(e){}
+var prevLs=null;try{prevLs=JSON.parse(lsGet(LIVEK)||"null")}catch(e){}
+function idb(){if(dbP)return dbP;dbP=new Promise(function(res){
+ try{var rq=indexedDB.open("bbCrashDB",1);
+  rq.onupgradeneeded=function(){rq.result.createObjectStore("kv")};
+  rq.onsuccess=function(){res(rq.result)};
+  rq.onerror=function(){res(null)};
+ }catch(e){res(null)}});return dbP}
+function idbGet(key){return idb().then(function(db){return new Promise(function(res){
+ if(!db)return res(null);
+ try{var g=db.transaction("kv","readonly").objectStore("kv").get(key);
+  g.onsuccess=function(){res(g.result||null)};g.onerror=function(){res(null)};
+ }catch(e){res(null)}})})}
+function idbSet(key,val){return idb().then(function(db){return new Promise(function(res){
+ if(!db)return res(false);
+ try{var tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(val,key);
+  tx.oncomplete=function(){res(true)};tx.onerror=function(){res(false)};
+  tx.onabort=function(){res(false)};
+ }catch(e){res(false)}})})}
+function snap(){try{return provider?provider():null}catch(e){return null}}
+function persistLog(){lsSet(LOGK,JSON.stringify(logMem));
+ if(readyDone)idbSet("log",logMem)}
+function add(type,msg,extra){
+ var e={t:Date.now(),type:type,msg:trim(msg,400),ver:VER};
+ if(extra)for(var k in extra)e[k]=extra[k];
+ if(!e.snap)e.snap=snap();
+ if(!e.crumbs)e.crumbs=crumbs.slice(-25);
+ logMem.push(e);while(logMem.length>30)logMem.shift();
+ persistLog();return e}
+function crumb(m){crumbs.push({t:Date.now()-started,m:trim(m,140)});
+ if(crumbs.length>60)crumbs.shift()}
+function heartbeat(clean){
+ if(leaving&&!clean)return; /* v11.32: heartbeat interval tidak boleh menimpa tanda keluar bersih sesudah pagehide (false positive reload) */
+ var rec={sid:sid,ver:VER,started:started,t:Date.now(),clean:!!clean,
+  ua:trim(navigator.userAgent,180),
+  layar:innerWidth+"x"+innerHeight+"@"+(window.devicePixelRatio||1),
+  hidden:!!document.hidden,snap:snap(),crumbs:crumbs.slice(-25)};
+ lsSet(LIVEK,JSON.stringify(rec));
+ if(readyDone||clean)idbSet("live",rec)}
+crumb("game dibuka");
+window.addEventListener("error",function(ev){
+ var now=Date.now();
+ if(ev.target&&ev.target!==window&&ev.target.tagName){ /* aset gagal dimuat */
+  var src=trim(ev.target.src||ev.target.href||"",200);
+  if(!src||(lastErr[src]&&now-lastErr[src]<10000))return;lastErr[src]=now;
+  crumb("ASET GAGAL: "+src.split("/").pop());
+  add("aset-gagal",src,{});return}
+ var msg=(ev.message||"error JS")+(ev.filename?" @ "+String(ev.filename).split("/").pop()+":"+ev.lineno+":"+ev.colno:"");
+ if(lastErr[msg]&&now-lastErr[msg]<5000)return;lastErr[msg]=now;
+ crumb("ERROR JS: "+msg);
+ add("error-js",msg,{stack:ev.error&&ev.error.stack?trim(ev.error.stack,1200):""});},true);
+window.addEventListener("unhandledrejection",function(ev){
+ var r=ev.reason,msg=r&&r.message?r.message:String(r);
+ crumb("PROMISE DITOLAK: "+msg);
+ add("promise-ditolak",msg,{stack:r&&r.stack?trim(r.stack,1200):""});});
+document.addEventListener("visibilitychange",function(){
+ crumb(document.hidden?"aplikasi disembunyikan (ke latar belakang)":"aplikasi tampil lagi");
+ heartbeat(false);});
+window.addEventListener("pagehide",function(){
+ leaving=true;crumb("keluar/muat ulang normal (pagehide)");heartbeat(true);});
+window.addEventListener("pageshow",function(ev){
+ if(ev.persisted){leaving=false;crumb("kembali dari cache halaman");heartbeat(false);}});
+/* baca sesi sebelumnya (IndexedDB tahan proses dibunuh) lalu putuskan crash */
+Promise.all([idbGet("live"),idbGet("log")]).then(function(vals){
+ var prevIdb=vals[0],logIdb=vals[1];
+ if(Array.isArray(logIdb)&&logIdb.length){
+  var seen={};logMem.forEach(function(e){seen[e.t+"|"+e.type+"|"+e.msg]=1});
+  logIdb.forEach(function(e){if(e&&!seen[e.t+"|"+e.type+"|"+e.msg])logMem.push(e)});
+  logMem.sort(function(a,b){return a.t-b.t});
+  while(logMem.length>30)logMem.shift()}
+ var prev=prevIdb&&(!prevLs||prevIdb.t>=prevLs.t)?prevIdb:prevLs;
+ readyDone=true;
+ if(prev&&!prev.clean&&prev.sid!==sid){
+  detected=add("terputus","Sesi sebelumnya berakhir tidak normal (force close / proses dibunuh Android / aplikasi ditutup paksa)",
+   {prevT:prev.t,prevVer:prev.ver,durasiDtk:Math.max(0,Math.round((prev.t-prev.started)/1000)),
+    ua:prev.ua,layar:prev.layar,hidden:prev.hidden,snap:prev.snap,crumbs:prev.crumbs||[]});
+ }else persistLog();
+ heartbeat(false);resolveReady(detected);
+}).catch(function(){readyDone=true;heartbeat(false);resolveReady(null)});
+setInterval(function(){if(readyDone&&!document.hidden)heartbeat(false)},1000);
+window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
+ readLog:function(){return logMem.slice()},
+ clear:function(){logMem=[];detected=null;
+  try{localStorage.removeItem(LOGK)}catch(e){}idbSet("log",[])},
+ setProvider:function(fn){provider=fn;heartbeat(false)},
+ get detected(){return detected}};
+})();
+</script>
+<title>BattleBots Arena 3D v11.32 — Log Crash Kotak Hitam</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -138,8 +249,9 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.28</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.32</h1>
  <p class="sub"><span id="menuStats"></span></p>
+ <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
  <button class="btn blue" onclick="show('garage')">🛠️ GARASI &amp; CUSTOM ROBOT</button>
@@ -147,10 +259,19 @@ h2{margin:18px 0 8px}
  <div class="row"><button class="btn dark" onclick="show('gallery')">🖼️ Galeri Arena</button>
  <button class="btn blue" id="cineBtn">🎬 Sinematik Arena</button><button class="btn dark" onclick="show('help')">❓ Cara Main</button></div>
  <div class="row"><button class="btn dark" id="muteBtn" onclick="toggleMute()">🔊 Suara: NYALA</button><button class="btn dark" onclick="show('changelog')">📋 Log Update</button></div>
+ <button class="btn dark" id="crashBtn" onclick="show('crashlog')">🧾 Log Crash</button>
 </section>
+
+<section class="screen" id="scr-crashlog"><h1>🧾 LOG CRASH</h1>
+ <p class="sub" style="text-align:left">Kotak hitam game, tersimpan di HP ini (maks 30 kejadian terakhir). Kondisi game dicatat tiap 1 detik, jadi kalau force close lagi, detik-detik terakhir sebelum mati tetap tercatat di sini. <b>Cara lapor:</b> ketuk <b>📋 Salin Log</b>, lalu tempel ke chat Terramus — dari situ penyebabnya bisa dibedah pakai bukti, bukan tebakan.</p>
+ <div class="row"><button class="btn" onclick="copyCrashLog()">📋 Salin Log</button><button class="btn blue" onclick="downloadCrashLog()">⬇️ Unduh .txt</button></div>
+ <pre id="crashList" style="white-space:pre-wrap;word-break:break-word;background:#fff;border:2px solid #d7dee9;border-radius:14px;padding:12px;font-size:12.5px;line-height:1.55;max-height:52vh;overflow:auto;text-align:left"></pre>
+ <button class="btn dark" onclick="clearCrashLog()">🗑️ Hapus Log</button>
+ <button class="btn" onclick="show('menu')">⬅️ Kembali</button></section>
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.32</b> — LOG CRASH KOTAK HITAM (ide Nabilla: "buat logcrash nanti kalau ada crash sudah tercatat"). Force close itu proses game dibunuh Android, jadi saat kejadian game tidak sempat mencatat apa-apa — makanya sekarang kondisi game direkam terus tiap 1 detik ke penyimpanan HP: layar, lawan &amp; senjata kedua robot, spin, armor/baterai, jarak, resolusi, partikel, fps, frame ms, draw call, memori, plus jejak kejadian penting (battle mulai, hantaman besar, kualitas turun, aplikasi disembunyikan). Kalau sesi berakhir tidak normal, saat game dibuka lagi crash-nya langsung terdeteksi dan muncul peringatan di menu; error JS, promise ditolak, aset gagal dimuat, dan WebGL hilang juga dicatat. Buka tombol <b>🧾 Log Crash</b> di menu → <b>📋 Salin Log</b> → tempel ke Terramus. Maks 30 kejadian, bisa diunduh .txt atau dihapus. Catatan jujur: yang tercatat adalah kondisi 1 detik terakhir sebelum mati, bukan pesan error dari Android-nya — tapi itu cukup untuk tahu persis lagi ngapain, lawan apa, dan seberat apa bebannya saat force close.<br><br>
 <b>v11.31</b> — FIX FORCE CLOSE LAGI (laporan Nabilla + audit gabungan Terramus &amp; Farmterra). Bedah menemukan beban yang belum disentuh v11.25–v11.30: (1) 60fps adaptif v11.30 BUTA GPU — biaya yang diukur hanya CPU, jadi HP GPU-lemah naik 60fps, jenuh, turun 30, lalu naik lagi berosilasi sepanjang battle; sekarang syarat naik jauh lebih ketat (biaya &lt;9ms, resolusi ≤0,85, bukan shell/senjata berat) dan sekali turun di satu battle tidak naik lagi di battle itu. (2) Cap resolusi battle sering TIDAK diterapkan: beda kecil dari menu membuat canvas tetap resolusi penuh 1,0–1,1 padahal governor mengira 0,88; sekarang cap selalu diterapkan dengan resize sekali saat hitungan mundur. (3) Node audio hantaman tidak pernah di-disconnect dan sampel clank 4,1 detik diputar penuh tiap hantaman — sekarang node dibersihkan sesudah bunyi dan ekor sampel panjang dipotong dengan fade. (4) Menu/garasi mengabaikan mode hemat dan menaikkan kualitas ke 1,1 di HP yang baru force close; sekarang mode hemat dihormati di semua layar. (5) Governor kini juga menjaga CPU: fisika 120Hz turun ke 60Hz bila biaya frame tinggi berkelanjutan, HUD diperbarui lebih jarang, dan lantai resolusi governor 0,68→0,55 (hemat 0,45) supaya penurunan benar-benar menolong sebelum Android membunuh aplikasi. Damage, mekanik, kesulitan, dan suara mesin tidak berubah.<br><br>
 <b>v11.30</b> — FIX LINGKARAN MERAH + GLITCH HANTAMAN PERTAMA + MESIN + SMOOTH + AI MUNDUR (foto+caption Nabilla). (1) PERCIKAN BOCOR (lingkaran merah di bawah arena): percikan tidak punya batas dinding — terbang menembus dinding lalu memantul di lantai tak terlihat y=0,05 di ruang abu-abu luar arena. Sekarang percikan mati begitu melewati dinding (|x|/|z|>17,4) dan serpihan memantul balik dari dinding. (2) GLITCH HITAM HANTAMAN PERTAMA: kontak pertama menumpuk semua yang pertama kali — compile shader, upload buffer percikan, kilat lampu, decode sampel clank. Sekarang semuanya dihangatkan saat hitungan mundur (renderer.compile + percikan+kilat di bawah lantai + sampel clank/clang/palu di-decode duluan), hantaman pertama tinggal memakai. (3) SUARA MESIN: volume loop mesin dulu maks 0,08 (nyaris tak terdengar); sekarang idle 0,10 naik ke 0,34 mengikuti robot tercepat dan nada playbackRate naik mengikuti kecepatan, jadi jelas terdengar. (4) SMOOTH: sisa akumulator frame tidak lagi dibuang (pacing rata), kamera smoothing eksponensial, update volume audio 15Hz bukan 120Hz, dan render naik adaptif 30→60fps hanya bila biaya frame terbukti ringan berkelanjutan (langsung turun lagi ke 30 bila berat; mode hemat tetap 30). (5) AI MUNDUR KELIRU: setir bersama dulu memaksa mundur bila target di belakang — pemain di belakang robot palu membuat AI mundur pantat-duluan sambil palu menghadap menjauh. Sekarang AI tidak pernah mundur bila lawan di belakangnya atau saat mode menyerang: ia berputar menghadap lawan (gas dikecilkan selama berputar) lalu menyerang palu-duluan; mundur hanya untuk mode jaga jarak/spin-up/bertahan/umpan saat sudah menghadap lawan. Kontrol pemain tidak berubah.<br><br>
 <b>v11.29</b> — FIX GLITCH HITAM BERPINDAH-PINDAH SAAT BATTLE MULAI (foto Nabilla: bercak hitam muncul di awal battle dan tempatnya berubah-ubah; di foto yang sama panel HUD terlihat dobel atas-bawah dan hurufnya hilang-hilangan). Hasil bedah menyeluruh + reproduksi: bukan satu bug, tapi tiga lapis yang bertumpuk persis di awal battle. (1) KAMERA MELUNCUR: kamera battle mewarisi posisi orbit menu (dekat, mengelilingi robot pratinjau) lalu meluncur ±1 detik ke posisi arena — selama meluncur lantai arena yang gelap menyapu layar dan terlihat seperti bercak hitam besar yang berpindah tempat, robot di pinggir layar. Sekarang kamera langsung snap ke posisi arena saat battle mulai, hitungan mundur framing-nya stabil. (2) TILE WEBVIEW KORUP: canvas di-resize berulang (awal battle + governor kualitas tiap ±0,3 detik bisa setSize) bersamaan HUD yang dibangun ulang lewat innerHTML tiap update dan bar kondisi beranimasi transisi — di WebView HP itu membuat tile gambar korup: panel dobel, huruf hilang, bercak hitam/abu berpindah mengikuti repaint. Sekarang resize canvas disiplin (awal battle hanya bila beda besar dan sebelum HUD tampil; di tengah battle hanya bila beban parah dan jeda minimal 6 detik, langkah langsung besar), sesudah resize HUD dipaksa gambar ulang bersih, bar kondisi dibangun sekali lalu di-update per node tanpa innerHTML dan tanpa transisi, bayangan/gradien HUD diringankan. (3) TERLALU HITAM: lantai arena diterangkan (panel baja biru-abu, bukan hitam pekat), asap gelap diterangkan, halo nama robot ditipiskan — tidak ada lagi bidang hitam besar yang terlihat seperti glitch. Audit scene: 0 vertex NaN, tidak ada mesh hitam nyasar. Damage, mekanik, dan kesulitan tidak berubah.<br><br>
@@ -307,6 +428,9 @@ h2{margin:18px 0 8px}
 "use strict";
 const ASSETS={"bigclang":"assets/bigclang.mp3","bigclang1":"assets/bigclang1.mp3","bigclang2":"assets/bigclang2.mp3","blueprint":"assets/blueprint.jpg","thumb|blueprint":"assets/thumb-blueprint.jpg","body-box":"assets/body-box.jpg","thumb|body-box":"assets/thumb-body-box.jpg","body-low":"assets/body-low.jpg","thumb|body-low":"assets/thumb-body-low.jpg","body-tank":"assets/body-tank.jpg","thumb|body-tank":"assets/thumb-body-tank.jpg","body-wedge":"assets/body-wedge.jpg","thumb|body-wedge":"assets/thumb-body-wedge.jpg","buzzer":"assets/buzzer.mp3","cat-body":"assets/cat-body.jpg","thumb|cat-body":"assets/thumb-cat-body.jpg","cat-front":"assets/cat-front.jpg","thumb|cat-front":"assets/thumb-cat-front.jpg","cat-pattern":"assets/cat-pattern.jpg","thumb|cat-pattern":"assets/thumb-cat-pattern.jpg","cat-preset":"assets/cat-preset.jpg","thumb|cat-preset":"assets/thumb-cat-preset.jpg","cat-weapon":"assets/cat-weapon.jpg","thumb|cat-weapon":"assets/thumb-cat-weapon.jpg","cat-wheels":"assets/cat-wheels.jpg","thumb|cat-wheels":"assets/thumb-cat-wheels.jpg","cinematic":"assets/cinematic.mp4","clang":"assets/clang.mp3","clang1":"assets/clang1.mp3","clang2":"assets/clang2.mp3","clang3":"assets/clang3.mp3","clang4":"assets/clang4.mp3","clank1":"assets/clank1.mp3","clank10":"assets/clank10.mp3","clank11":"assets/clank11.mp3","clank12":"assets/clank12.mp3","clank2":"assets/clank2.mp3","clank3":"assets/clank3.mp3","clank4":"assets/clank4.mp3","clank5":"assets/clank5.mp3","clank6":"assets/clank6.mp3","clank7":"assets/clank7.mp3","clank8":"assets/clank8.mp3","clank9":"assets/clank9.mp3","crusher":"assets/crusher.mp3","defeat":"assets/defeat.jpg","thumb|defeat":"assets/thumb-defeat.jpg","engine":"assets/engine.mp3","explosion":"assets/explosion.mp3","fanfare":"assets/fanfare.mp3","flame":"assets/flame.mp3","flip":"assets/flip.mp3","floor":"assets/floor-512.jpg","thumb|floor":"assets/thumb-floor.jpg","front-flat":"assets/front-flat.jpg","thumb|front-flat":"assets/thumb-front-flat.jpg","front-forks":"assets/front-forks.jpg","thumb|front-forks":"assets/thumb-front-forks.jpg","front-plow":"assets/front-plow.jpg","thumb|front-plow":"assets/thumb-front-plow.jpg","front-wedge":"assets/front-wedge.jpg","thumb|front-wedge":"assets/thumb-front-wedge.jpg","gallery0":"assets/gallery0.jpg","thumb|gallery0":"assets/thumb-gallery0.jpg","gallery1":"assets/gallery1.jpg","thumb|gallery1":"assets/thumb-gallery1.jpg","gallery2":"assets/gallery2.jpg","thumb|gallery2":"assets/thumb-gallery2.jpg","gallery3":"assets/gallery3.jpg","thumb|gallery3":"assets/thumb-gallery3.jpg","gallery4":"assets/gallery4.jpg","thumb|gallery4":"assets/thumb-gallery4.jpg","gallery5":"assets/gallery5.jpg","thumb|gallery5":"assets/thumb-gallery5.jpg","gallery6":"assets/gallery6.jpg","thumb|gallery6":"assets/thumb-gallery6.jpg","gallery7":"assets/gallery7.jpg","thumb|gallery7":"assets/thumb-gallery7.jpg","garage":"assets/garage.jpg","thumb|garage":"assets/thumb-garage.jpg","hammer":"assets/hammer.mp3","hazard":"assets/hazard.jpg","thumb|hazard":"assets/thumb-hazard.jpg","horn":"assets/horn.mp3","kerusakan":"assets/kerusakan.jpg","thumb|kerusakan":"assets/thumb-kerusakan.jpg","killsaw":"assets/killsaw.mp3","led":"assets/led.jpg","thumb|led":"assets/thumb-led.jpg","menu":"assets/menu.jpg","thumb|menu":"assets/thumb-menu.jpg","metal":"assets/metal-256.jpg","thumb|metal":"assets/thumb-metal.jpg","music":"assets/music.mp3","pat-api":"assets/pat-api.jpg","thumb|pat-api":"assets/thumb-pat-api.jpg","pat-bintang":"assets/pat-bintang.jpg","thumb|pat-bintang":"assets/thumb-pat-bintang.jpg","pat-garis":"assets/pat-garis.jpg","thumb|pat-garis":"assets/thumb-pat-garis.jpg","pat-kamu":"assets/pat-kamu.jpg","thumb|pat-kamu":"assets/thumb-pat-kamu.jpg","pat-loreng":"assets/pat-loreng.jpg","thumb|pat-loreng":"assets/thumb-pat-loreng.jpg","pat-petir":"assets/pat-petir.jpg","thumb|pat-petir":"assets/thumb-pat-petir.jpg","pit":"assets/pit.jpg","thumb|pit":"assets/thumb-pit.jpg","poster0":"assets/poster0.jpg","thumb|poster0":"assets/thumb-poster0.jpg","poster1":"assets/poster1.jpg","thumb|poster1":"assets/thumb-poster1.jpg","poster2":"assets/poster2.jpg","thumb|poster2":"assets/thumb-poster2.jpg","poster3":"assets/poster3.jpg","thumb|poster3":"assets/thumb-poster3.jpg","poster4":"assets/poster4.jpg","thumb|poster4":"assets/thumb-poster4.jpg","poster5":"assets/poster5.jpg","thumb|poster5":"assets/thumb-poster5.jpg","poster6":"assets/poster6.jpg","thumb|poster6":"assets/thumb-poster6.jpg","poster7":"assets/poster7.jpg","thumb|poster7":"assets/thumb-poster7.jpg","poster8":"assets/poster8.jpg","thumb|poster8":"assets/thumb-poster8.jpg","preset-balap":"assets/preset-balap.jpg","thumb|preset-balap":"assets/thumb-preset-balap.jpg","preset-naga":"assets/preset-naga.jpg","thumb|preset-naga":"assets/thumb-preset-naga.jpg","preset-ninja":"assets/preset-ninja.jpg","thumb|preset-ninja":"assets/thumb-preset-ninja.jpg","preset-tank":"assets/preset-tank.jpg","thumb|preset-tank":"assets/thumb-preset-tank.jpg","pulverizer":"assets/pulverizer.mp3","rusak0":"assets/rusak0.jpg","thumb|rusak0":"assets/thumb-rusak0.jpg","rusak1":"assets/rusak1.jpg","thumb|rusak1":"assets/thumb-rusak1.jpg","rusak2":"assets/rusak2.jpg","thumb|rusak2":"assets/thumb-rusak2.jpg","rusak3":"assets/rusak3.jpg","thumb|rusak3":"assets/thumb-rusak3.jpg","saw":"assets/saw.mp3","scrape1":"assets/scrape1.mp3","scrape2":"assets/scrape2.mp3","shop":"assets/shop.jpg","thumb|shop":"assets/thumb-shop.jpg","spear":"assets/spear.mp3","spinner":"assets/spinner.mp3","thud1":"assets/thud1.mp3","thud2":"assets/thud2.mp3","ultra0":"assets/ultra0.jpg","thumb|ultra0":"assets/thumb-ultra0.jpg","ultra1":"assets/ultra1.jpg","thumb|ultra1":"assets/thumb-ultra1.jpg","ultra10":"assets/ultra10.jpg","thumb|ultra10":"assets/thumb-ultra10.jpg","ultra11":"assets/ultra11.jpg","thumb|ultra11":"assets/thumb-ultra11.jpg","ultra12":"assets/ultra12.jpg","thumb|ultra12":"assets/thumb-ultra12.jpg","ultra13":"assets/ultra13.jpg","thumb|ultra13":"assets/thumb-ultra13.jpg","ultra14":"assets/ultra14.jpg","thumb|ultra14":"assets/thumb-ultra14.jpg","ultra15":"assets/ultra15.jpg","thumb|ultra15":"assets/thumb-ultra15.jpg","ultra16":"assets/ultra16.jpg","thumb|ultra16":"assets/thumb-ultra16.jpg","ultra17":"assets/ultra17.jpg","thumb|ultra17":"assets/thumb-ultra17.jpg","ultra18":"assets/ultra18.jpg","thumb|ultra18":"assets/thumb-ultra18.jpg","ultra19":"assets/ultra19.jpg","thumb|ultra19":"assets/thumb-ultra19.jpg","ultra2":"assets/ultra2.jpg","thumb|ultra2":"assets/thumb-ultra2.jpg","ultra20":"assets/ultra20.jpg","thumb|ultra20":"assets/thumb-ultra20.jpg","ultra21":"assets/ultra21.jpg","thumb|ultra21":"assets/thumb-ultra21.jpg","ultra22":"assets/ultra22.jpg","thumb|ultra22":"assets/thumb-ultra22.jpg","ultra23":"assets/ultra23.jpg","thumb|ultra23":"assets/thumb-ultra23.jpg","ultra3":"assets/ultra3.jpg","thumb|ultra3":"assets/thumb-ultra3.jpg","ultra4":"assets/ultra4.jpg","thumb|ultra4":"assets/thumb-ultra4.jpg","ultra5":"assets/ultra5.jpg","thumb|ultra5":"assets/thumb-ultra5.jpg","ultra6":"assets/ultra6.jpg","thumb|ultra6":"assets/thumb-ultra6.jpg","ultra7":"assets/ultra7.jpg","thumb|ultra7":"assets/thumb-ultra7.jpg","ultra8":"assets/ultra8.jpg","thumb|ultra8":"assets/thumb-ultra8.jpg","ultra9":"assets/ultra9.jpg","thumb|ultra9":"assets/thumb-ultra9.jpg","victory":"assets/victory.jpg","thumb|victory":"assets/thumb-victory.jpg","wheel-2":"assets/wheel-2.jpg","thumb|wheel-2":"assets/thumb-wheel-2.jpg","wheel-4":"assets/wheel-4.jpg","thumb|wheel-4":"assets/thumb-wheel-4.jpg","wheel-6":"assets/wheel-6.jpg","thumb|wheel-6":"assets/thumb-wheel-6.jpg","wpn-bar":"assets/wpn-bar.jpg","thumb|wpn-bar":"assets/thumb-wpn-bar.jpg","wpn-crusher":"assets/wpn-crusher.jpg","thumb|wpn-crusher":"assets/thumb-wpn-crusher.jpg","wpn-disc":"assets/wpn-disc.jpg","thumb|wpn-disc":"assets/thumb-wpn-disc.jpg","wpn-drum":"assets/wpn-drum.jpg","thumb|wpn-drum":"assets/thumb-wpn-drum.jpg","wpn-electric":"assets/wpn-electric.jpg","thumb|wpn-electric":"assets/thumb-wpn-electric.jpg","wpn-flail":"assets/wpn-flail.jpg","thumb|wpn-flail":"assets/thumb-wpn-flail.jpg","wpn-flatgrinder":"assets/wpn-flatgrinder.jpg","thumb|wpn-flatgrinder":"assets/thumb-wpn-flatgrinder.jpg","wpn-flipper":"assets/wpn-flipper.jpg","thumb|wpn-flipper":"assets/thumb-wpn-flipper.jpg","wpn-hammer":"assets/wpn-hammer.jpg","thumb|wpn-hammer":"assets/thumb-wpn-hammer.jpg","wpn-saw":"assets/wpn-saw.jpg","thumb|wpn-saw":"assets/thumb-wpn-saw.jpg","wpn-spear":"assets/wpn-spear.jpg","thumb|wpn-spear":"assets/thumb-wpn-spear.jpg"};
 const $=id=>document.getElementById(id);
+/* v11.32 log crash: breadcrumb + catat kejadian (aman bila perekam gagal) */
+const _crumb=m=>{try{window.__BBCRASH.crumb(m)}catch(e){}};
+const _crashLog=(type,msg,extra)=>{try{window.__BBCRASH.add(type,msg,extra||{})}catch(e){}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const angDiff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
 const WEAPONS={
@@ -636,12 +760,12 @@ function adaptQuality(dt,costMs){
  if(screen==="battle"&&!_hematFc&&!(B&&B.over)){
   quality._smoothCd=Math.max(0,(quality._smoothCd||0)-quality.checkT);
   if(quality.targetFps>30&&(quality.costEma>16||quality.frameEma>24)){
-   quality.targetFps=30;quality._smoothN=0;quality._smoothCd=6;
+   quality.targetFps=30;quality._smoothN=0;quality._smoothCd=6;_crumb("fps 60 terbukti berat -> turun 30 (frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
    quality._smoothDead=true} /* v11.31 ANTI-OSILASI (audit Farmterra): sekali 60fps terbukti berat di battle ini, jangan naik lagi di battle yang sama — siklus 30<->60 berulang adalah beban puncak yang membunuh renderer; costEma hanya mengukur CPU, GPU jenuh tidak terlihat di situ */
   else if(quality.targetFps<=30&&!quality._smoothDead&&!quality._beratBattle&&
           quality._smoothCd<=0&&quality.pixelRatio<=.85&&
           quality.costEma<9&&quality.frameEma<36){
-   if(++quality._smoothN>=12){quality.targetFps=60;quality._smoothN=0}}
+   if(++quality._smoothN>=12){quality.targetFps=60;quality._smoothN=0;_crumb("fps naik 30 -> 60 (biaya "+quality.costEma.toFixed(1)+"ms, resolusi "+quality.pixelRatio.toFixed(2)+")")}}
   else quality._smoothN=0}
  if(quality.frameEma>40||quality.costEma>22){ /* v11.31 ambang lebih awal lagi */ /* v11.28 ambang ditinggikan lagi: 38/20 terlalu gampang kena jitter 30fps, resolusi anjlok ke lantai dan grafik burik sepanjang battle; partikel tetap turun duluan */
   /* v11.15 BERTAHAP: partikel turun DULU tanpa realokasi framebuffer
@@ -663,7 +787,7 @@ function adaptQuality(dt,costMs){
      dipaksa gambar ulang bersih. */
   if(screen==="battle"&&!_parah){/* kunci resolusi selama battle normal */}
   else if(_resizeCd<=0&&(_parah||quality.particleScale<=.2)&&quality.pixelRatio>_prFloor){
-   quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-(screen==="battle"?.12:.07));
+   const _prLama=quality.pixelRatio;quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-(screen==="battle"?.12:.07));_crumb("resolusi turun "+_prLama.toFixed(2)+" -> "+quality.pixelRatio.toFixed(2)+" (frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
    _resizeCd=screen==="battle"?4:2;repaintHud();}} /* v11.31 jeda resize 6->4dtk */
  else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&
@@ -732,6 +856,8 @@ function initThree(){
    if(Date.now()-last>10000){sessionStorage.setItem("bbGlReload",Date.now());location.reload()}}catch(err){}});
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();
   try{localStorage.setItem("bbGlHemat",String(Date.now()))}catch(err){} /* v11.22: muatan berikutnya langsung mode hemat */
+   _crumb("WEBGL CONTEXT HILANG (GPU/memori penuh)");
+   _crashLog("webgl-hilang","Konteks WebGL hilang — GPU/memori HP penuh, game memulihkan diri dengan muat ulang"); /* v11.32 */
   /* v1.7 ANTI FORCE-CLOSE: konteks WebGL hilang (GPU/memori HP penuh,
      sering saat sembur api + asap + percikan bertumpuk) dulu cuma toast
      lalu layar beku dan proses WebView dibunuh Android = force close.
@@ -2042,6 +2168,7 @@ function startBattle(oppIdx,opts){
  if(_hematFc)toast("🛡️ Mode hemat aktif (battle sebelumnya terputus) — grafis diringankan");
  setTimeout(()=>{starting=false},400);
  buildCondBars();updateHUD();repaintHud(); /* v11.29 HUD bersih sejak frame pertama */
+ _crumb("battle mulai: "+save.weapon+" vs "+E.name+" ("+weapon+") kesulitan "+diff.name+(_hematFc?" mode hemat":"")+" resolusi "+quality.pixelRatio.toFixed(2)); /* v11.32 */
 }
 let _resultImgReady=null;
 function preloadResultImg(playerWon){ /* v11.14: decode gambar hasil LEBIH AWAL (sejak hitungan KO mulai, beban lagi ringan) supaya transisi ke halaman hasil tidak men-decode apa pun */
@@ -2051,6 +2178,7 @@ function preloadResultImg(playerWon){ /* v11.14: decode gambar hasil LEBIH AWAL 
   if(im.decode)im.decode().catch(()=>{})}catch(e){}}
 function endBattle(playerWon,reason){
  if(!B||B.over)return;B.over=true;hideKoCount();B.winner=playerWon?P:E;
+ _crumb("battle selesai normal: "+(playerWon?"MENANG":"KALAH")+" — "+reason); /* v11.32 */
  preloadResultImg(playerWon);
  $("hud").classList.add("over"); /* v11.14: kontrol HUD hilang, banner MENANG/KALAH tetap */
  try{localStorage.removeItem("bbBattleFlag")}catch(e){} /* v11.5: selesai normal */
@@ -2229,6 +2357,7 @@ function hurtComponent(bot,key,pts,attacker){
  return dealt;}
 function damage(target,amount,attacker,opts){
  if(!B||B.over||target.dead)return 0;opts=opts||{};
+ if(amount>=10)_crumb("hantaman besar "+Math.round(amount)+" "+(attacker?attacker.weapon:"arena")+" -> "+(target.isPlayer?"pemain":"lawan")+" (t="+B.t.toFixed(1)+"d)"); /* v11.32 */
  const ar=condR(target,"armor");
  /* 1) armor menyerap sebagian besar; tombak tembus sebagian */
  let armorPts=amount*(opts.pierce?.5:.92);
@@ -3710,7 +3839,8 @@ function show(name){
   if(!im.src){im.decoding="async";im.src=thumbSrc(im.dataset.asset)}
   if(im.dataset.full&&!im.dataset.vbound){im.dataset.vbound=1;
    im.onclick=()=>openViewer(im.dataset.full,"Ketuk untuk tutup")}});
- if(name==="menu"){showPreview();refreshMenu()}
+ if(name==="menu"){showPreview();refreshMenu();refreshCrashBadge()} /* v11.32 */
+ if(name==="crashlog")renderCrashLog(); /* v11.32 */
  if(name==="garage"){showPreview();refreshGarage()}
  if(name==="opponents"){renderDiffChips("diffRowOpp");refreshOpponents()}
  if(name==="free"){renderDiffChips("diffRowFree");refreshFree()}
@@ -3722,6 +3852,49 @@ function show(name){
 }
 function refreshMenu(){$("menuStats").textContent="💰 "+save.money+" koin • 🏆 "+save.wins+
  " kemenangan • Lawan terbuka: "+(save.unlocked+1)+"/"+OPPONENTS.length+" • Robot: "+save.name}
+/* ---------- v11.32 UI Log Crash ---------- */
+function _crashEntries(){try{return window.__BBCRASH.readLog()}catch(e){return[]}}
+function _fmtCrashEntry(e){
+ const tgl=new Date(e.prevT||e.t).toLocaleString("id-ID");
+ let out="["+tgl+"] "+String(e.type||"?").toUpperCase()+" ("+(e.prevVer||e.ver||"?")+")\n"+(e.msg||"");
+ if(e.durasiDtk!=null)out+="\nSesi berjalan ±"+e.durasiDtk+" detik sebelum terputus"+(e.hidden?" (aplikasi sedang di latar belakang)":"");
+ if(e.layar)out+="\nLayar: "+e.layar;
+ if(e.ua)out+="\nPerangkat: "+e.ua;
+ if(e.snap)out+="\nKondisi terakhir: "+JSON.stringify(e.snap);
+ if(e.stack)out+="\nStack: "+e.stack;
+ if(e.crumbs&&e.crumbs.length)out+="\nJejak terakhir:\n"+e.crumbs.map(c=>"  +"+(c.t/1000).toFixed(1)+"d "+c.m).join("\n");
+ return out}
+function crashLogText(){
+ const a=_crashEntries();
+ if(!a.length)return "Belum ada crash tercatat. Kalau nanti force close, buka lagi game ini lalu halaman Log Crash — detik-detik terakhir sebelum mati akan muncul di sini.";
+ return "LOG CRASH BATTLEBOTS ARENA ("+a.length+" kejadian, terbaru di atas)\n\n"+
+  a.slice().reverse().map(_fmtCrashEntry).join("\n\n---\n\n")}
+function renderCrashLog(){const el=$("crashList");if(el)el.textContent=crashLogText()}
+function refreshCrashBadge(){
+ const a=_crashEntries(),btn=$("crashBtn"),al=$("crashAlert");
+ if(btn)btn.textContent="🧾 Log Crash"+(a.length?" ("+a.length+" tercatat)":"");
+ let det=null;try{det=window.__BBCRASH.detected}catch(e){}
+ if(al){al.style.display=det?"block":"none";
+  if(det)$("crashAlertTxt").textContent="Sesi sebelumnya terputus tidak normal ±"+
+   new Date(det.prevT||det.t).toLocaleString("id-ID")+
+   ". Salin lognya dan tempel ke Terramus biar penyebabnya dibedah dari bukti."}}
+async function copyCrashLog(){
+ const txt=crashLogText();let ok=false;
+ try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+ if(!ok){try{const ta=document.createElement("textarea");ta.value=txt;
+   ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);
+   ta.select();ok=document.execCommand("copy");ta.remove()}catch(e){}}
+ toast(ok?"📋 Log crash tersalin — tempel ke chat Terramus ya":"⚠️ Salin otomatis gagal, tahan teks log lalu salin manual")}
+function downloadCrashLog(){
+ try{const b=new Blob([crashLogText()],{type:"text/plain"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);
+  a.download="battlebots-crashlog.txt";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("⬇️ Log crash diunduh")}catch(e){toast("⚠️ Unduh gagal di perangkat ini, pakai Salin Log")}}
+function clearCrashLog(){
+ if(!confirm("Hapus semua log crash?"))return;
+ try{window.__BBCRASH.clear()}catch(e){}
+ renderCrashLog();refreshCrashBadge();toast("🗑️ Log crash dihapus")}
 const hexCss=n=>"#"+new THREE.Color(n).getHexString();
 const BODY_OPTS=[["wedge","Wedge Lancip","Ramping, gampang menyusup ke bawah lawan"],
  ["box","Kotak Baja","Tinggi & kokoh, ruang senjata luas"],
@@ -3963,6 +4136,7 @@ $("quitBtn").addEventListener("click",()=>{
   banner("🏠 Ketuk KELUAR sekali lagi untuk ke menu",2400);return;}
  _quitArm=0;const bid=B.id;B=null;clearBots();
  try{localStorage.removeItem("bbBattleFlag")}catch(e){} /* v11.5: keluar normal */
+  _crumb("keluar battle ke menu (normal)"); /* v11.32 */
  input.weapon=input.fire=false;input.x=input.z=0;
  show("menu");toast("🏠 Kembali ke menu");});
 $("pauseBtn").addEventListener("click",()=>{if(!B||B.over)return;setPaused(!B.paused);
@@ -4055,6 +4229,8 @@ function loop(ts,gen){
      ditangkap, kualitas diturunkan, loop dijadwalkan ulang dan game
      lanjut; toast hanya sekali supaya tidak spam. */
   _loopErr++;
+   _crumb("ERROR LOOP #"+_loopErr+": "+(err&&err.message||err));
+   if(_loopErr===1||_loopErr%20===0)_crashLog("error-loop",String(err&&err.message||err),{stack:err&&err.stack?String(err.stack).slice(0,1200):"",ke:_loopErr}); /* v11.32 */
   if(_loopErr===1){try{toast("⚠️ Gangguan sesaat dipulihkan otomatis — game lanjut")}catch(e){}}
   if(_loopErr%5===0&&quality.pixelRatio>.55){quality.pixelRatio=Math.max(.55,quality.pixelRatio-.07); /* v11.31 */ /* v11.28 lantai sama dgn governor */
    quality.particleScale=Math.max(.2,quality.particleScale-.2);
@@ -4128,13 +4304,34 @@ window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,dr
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
  get P(){return P},get E(){return E},get B(){return B},get renderer(){return renderer},get scene(){return scene},get screen(){return screen},get debris(){return debris},launchBot,loops,get audioStarted(){return audioStarted},
  setCam:m=>{camMode=m},WEAPONS,OPPONENTS,DIFFS,get save(){return save}};
+/* v11.32: snapshot kondisi untuk heartbeat log crash (tiap 1 detik) */
+try{window.__BBCRASH.setProvider(()=>{
+ const bot=b=>b?{senjata:b.weapon,spin:+b.spin.toFixed(2),
+  armor:Math.round(condR(b,"armor")*100),baterai:Math.round(condR(b,"battery")*100),
+  x:+b.x.toFixed(1),z:+b.z.toFixed(1),y:+b.y.toFixed(1),api:!!b.flaming,terbalik:!!b.flipped}:null;
+ return{layar:screen,hemat:_hematFc,
+  battle:B?{t:+B.t.toFixed(1),sisa:B.duration?Math.max(0,Math.round(B.timeLeft)):null,
+   lawan:E?E.name:null,senjataLawan:E?E.weapon:null,
+   kesulitan:B.diff?B.diff.name:null,selesai:!!B.over,jeda:!!B.paused,
+   hitungMundur:B.count>0?+B.count.toFixed(1):0,
+   ko:B.koBot?(B.koBot.isPlayer?"pemain":"lawan"):null}:null,
+  pemain:bot(P),musuh:bot(E),
+  jarak:P&&E?+Math.hypot(P.x-E.x,P.z-E.z).toFixed(1):null,
+  kualitas:{resolusi:+quality.pixelRatio.toFixed(2),partikel:+quality.particleScale.toFixed(2),
+   fpsTarget:quality.targetFps,frameMs:+quality.frameEma.toFixed(1),biayaMs:+quality.costEma.toFixed(1)},
+  render:renderer?{drawCall:renderer.info.render.calls,segitiga:renderer.info.render.triangles,
+   canvas:renderer.domElement.width+"x"+renderer.domElement.height}:null,
+  audio:actx?actx.state:null,errorLoop:_loopErr,
+  memoriMB:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null}})}catch(e){}
 try{
  initThree();show("menu");
  $("loading").style.display="none";
+ try{window.__BBCRASH.ready.then(()=>{refreshCrashBadge();if(screen==="crashlog")renderCrashLog();if(window.__BBCRASH.detected)toast("⚠️ Crash sebelumnya tercatat — buka 🧾 Log Crash di menu")})}catch(e){} /* v11.32 deteksi async IndexedDB */
  rafGen++;requestAnimationFrame(t=>loop(t,rafGen));
  if(location.hash==="#autotest"){window.__AUTOTEST=true;save.flameMod=true;save.unlocked=7;
   setTimeout(()=>{startBattle(2);if(B)B.count=0;camMode=0},350);}
 }catch(err){
+ _crashLog("gagal-mulai",String(err&&err.message||err),{stack:err&&err.stack?String(err.stack).slice(0,1200):""}); /* v11.32 */
  $("loading").innerHTML="<h1>⚠️ WebGL tidak tersedia</h1><p>Game Three.js ini butuh browser dengan WebGL. "+
  "Coba Chrome terbaru di HP Android 8+. ("+String(err).slice(0,140)+")</p>";
 }
