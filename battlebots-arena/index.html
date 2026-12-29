@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.28 — Fix Ring Berubah, Grafik Burik & AI Legenda Terlalu Gampang</title>
+<title>BattleBots Arena 3D v11.29 — Fix Glitch Hitam Berpindah-Pindah di Awal Battle</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -37,7 +37,7 @@ input[type=text]{width:100%;padding:13px;border-radius:12px;border:2px solid #39
 #timer{background:rgba(5,8,18,.8);border:2px solid #ffd23f;color:#ffd23f;font-weight:900;font-size:22px;border-radius:12px;padding:8px 10px;text-align:center;min-width:78px}
 #koCount{pointer-events:none;position:absolute;top:34%;left:0;right:0;text-align:center;font-size:clamp(84px,24vw,150px);font-weight:1000;color:#ef4444;-webkit-text-stroke:3px #450a0a;text-shadow:0 5px 0 #450a0a,0 9px 0 rgba(0,0,0,.55);opacity:0;transition:opacity .15s;line-height:1} /* v11.16: TANPA blur sama sekali (permintaan Nabilla) — garis tepi + bayangan keras 0 blur, repaint juga paling ringan */
 #koLabel{pointer-events:none;position:absolute;top:29%;left:0;right:0;text-align:center;font-size:clamp(17px,4.6vw,26px);font-weight:1000;color:#fff;text-shadow:0 2px 0 #000,0 4px 0 rgba(0,0,0,.5);opacity:0;transition:opacity .15s} /* v11.16 label ikut tanpa blur */
-#banner{pointer-events:none;position:absolute;top:19%;left:0;right:0;text-align:center;font-size:clamp(30px,9vw,64px);font-weight:1000;color:#ffd23f;text-shadow:0 4px 0 #7a2b00,0 7px 14px #000;opacity:0;transition:opacity .18s}
+#banner{pointer-events:none;position:absolute;top:19%;left:0;right:0;text-align:center;font-size:clamp(30px,9vw,64px);font-weight:1000;color:#ffd23f;text-shadow:0 4px 0 #7a2b00,0 7px 0 rgba(0,0,0,.45); /* v11.29 tanpa blur bayangan: repaint banner tidak mengotori tile WebView */opacity:0;transition:opacity .18s}
 #telemetry{position:absolute;left:8px;bottom:158px;background:rgba(5,8,18,.66);border-radius:10px;padding:7px 9px;font-size:12px;line-height:1.5}
 #joyZone{position:absolute;left:0;bottom:0;width:52%;height:48%;z-index:4;pointer-events:auto;touch-action:none}
 /* v10 JOYSTICK DIAM: base terkunci di kiri bawah, tidak pernah pindah.
@@ -45,7 +45,7 @@ input[type=text]{width:100%;padding:13px;border-radius:12px;border:2px solid #39
 #joy{position:absolute;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:152px;height:152px;z-index:5;border-radius:50%;pointer-events:none;touch-action:none;
  background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.55),rgba(203,213,225,.42) 52%,rgba(100,116,139,.5) 78%,rgba(51,65,85,.65));
  border:3px solid rgba(71,85,105,.75);
- box-shadow:0 10px 26px rgba(15,23,42,.4),inset 0 3px 8px rgba(255,255,255,.8),inset 0 -10px 18px rgba(15,23,42,.35)}
+ box-shadow:inset 0 3px 8px rgba(255,255,255,.8),inset 0 -10px 18px rgba(15,23,42,.35)} /* v11.29 bayangan luar besar dibuang */
 #joy:before{content:"";position:absolute;inset:24px;border-radius:50%;
  background:radial-gradient(circle at 50% 45%,rgba(15,23,42,.34),rgba(15,23,42,.55) 75%);
  border:2px solid rgba(255,255,255,.5);box-shadow:inset 0 6px 14px rgba(0,0,0,.55),inset 0 -3px 6px rgba(255,255,255,.35)}
@@ -55,7 +55,7 @@ input[type=text]{width:100%;padding:13px;border-radius:12px;border:2px solid #39
  background:radial-gradient(circle at 35% 30%,#f8fafc,#94a3b8 55%,#475569);
  box-shadow:inset 0 -1px 2px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.35)}
 #joy .screw:after{content:"";position:absolute;left:1px;right:1px;top:4.5px;height:2px;background:rgba(30,41,59,.75);transform:rotate(38deg);border-radius:2px}
-#stick{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;will-change:transform;
+#stick{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%; /* v11.29 will-change dibuang: layer permanen joystick ikut membebani tile */
  background:repeating-radial-gradient(circle at 50% 42%,rgba(255,255,255,.16) 0 3px,rgba(0,0,0,.10) 3px 6px),radial-gradient(circle at 36% 28%,#ffe9b0,#ffb03a 42%,#f06414 72%,#b83a08);
  border:2px solid rgba(124,45,18,.65);
  box-shadow:0 8px 18px rgba(15,23,42,.55),inset 0 4px 8px rgba(255,255,255,.65),inset 0 -8px 14px rgba(124,45,18,.55)}
@@ -92,7 +92,7 @@ input[type=text],select,textarea{background:#fff!important;color:#17202e!importa
 #loading{background:#f4f6fa!important;color:#17202e}
 .spin{border-color:#e2e8f0!important;border-top-color:#f06414!important}
 .toast{background:#ffffff!important;color:#17202e;border-color:#f59e0b;box-shadow:0 6px 22px rgba(15,23,42,.18)}
-.fighter{background:rgba(255,255,255,.88)!important;border-color:#d7dee9!important;color:#17202e}
+.fighter{background:rgba(255,255,255,.96)!important; /* v11.29 nyaris solid: alpha blending panel besar = tile korup di WebView */border-color:#d7dee9!important;color:#17202e}
 #timer{background:rgba(255,255,255,.92)!important;color:#c2410c!important;border-color:#f59e0b!important}
 #telemetry{background:rgba(255,255,255,.88)!important;color:#17202e}
 /* v10: gaya joystick diatur blok #joy di atas (diam, realistis) */
@@ -110,7 +110,7 @@ label.fl{display:block;font-weight:800;margin-top:8px}
 .cond{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:5px}
 .cond .cb{font-size:10.5px;font-weight:800;line-height:1.25}
 .cond .cb .track{height:7px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-top:1px}
-.cond .cb .track>i{display:block;height:100%;border-radius:4px;transition:width .25s}
+.cond .cb .track>i{display:block;height:100%;border-radius:4px} /* v11.29 tanpa transisi lebar: animasi bar = repaint HUD terus-menerus */
 .btn,.chip,.card,.swatch{touch-action:manipulation}.act{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#hud{touch-action:none}
 select,input[type=text]{font-size:16px}
 
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.29</b> — FIX GLITCH HITAM BERPINDAH-PINDAH SAAT BATTLE MULAI (foto Nabilla: bercak hitam muncul di awal battle dan tempatnya berubah-ubah; di foto yang sama panel HUD terlihat dobel atas-bawah dan hurufnya hilang-hilangan). Hasil bedah menyeluruh + reproduksi: bukan satu bug, tapi tiga lapis yang bertumpuk persis di awal battle. (1) KAMERA MELUNCUR: kamera battle mewarisi posisi orbit menu (dekat, mengelilingi robot pratinjau) lalu meluncur ±1 detik ke posisi arena — selama meluncur lantai arena yang gelap menyapu layar dan terlihat seperti bercak hitam besar yang berpindah tempat, robot di pinggir layar. Sekarang kamera langsung snap ke posisi arena saat battle mulai, hitungan mundur framing-nya stabil. (2) TILE WEBVIEW KORUP: canvas di-resize berulang (awal battle + governor kualitas tiap ±0,3 detik bisa setSize) bersamaan HUD yang dibangun ulang lewat innerHTML tiap update dan bar kondisi beranimasi transisi — di WebView HP itu membuat tile gambar korup: panel dobel, huruf hilang, bercak hitam/abu berpindah mengikuti repaint. Sekarang resize canvas disiplin (awal battle hanya bila beda besar dan sebelum HUD tampil; di tengah battle hanya bila beban parah dan jeda minimal 6 detik, langkah langsung besar), sesudah resize HUD dipaksa gambar ulang bersih, bar kondisi dibangun sekali lalu di-update per node tanpa innerHTML dan tanpa transisi, bayangan/gradien HUD diringankan. (3) TERLALU HITAM: lantai arena diterangkan (panel baja biru-abu, bukan hitam pekat), asap gelap diterangkan, halo nama robot ditipiskan — tidak ada lagi bidang hitam besar yang terlihat seperti glitch. Audit scene: 0 vertex NaN, tidak ada mesh hitam nyasar. Damage, mekanik, dan kesulitan tidak berubah.<br><br>
 <b>v11.28</b> — FIX RING BERUBAH + GRAFIK BURIK + AI LEGENDA TERLALU GAMPANG (foto Nabilla: tabrakan kedua ring shell berubah gepeng, lantai arena jadi kuning hazard, grafik piksel kasar, dan Palu Petir kesulitan Legenda masih gampang). Hasil bedah: (1) lantai arena bergantung file tekstur eksternal — bila file itu gagal/kosong di bundel offline, lantai hilang dan apron hazard kuning di bawahnya yang tampil menutupi arena; sekarang lantai digambar prosedural di kode (gelap + lingkaran BATTLE BOX), tidak bergantung file apa pun. (2) Grafik burik karena resolusi render battle shell dipotong ke ×0,50 dan governor boleh turun sampai ×0,40 — di HP itu canvas ±180px dibentangkan ke layar 720px. Sekarang battle mulai ×0,88 (shell) s.d. ×1,05, governor hanya turun bila benar-benar berat dan lantainya ×0,68, tekstur memakai mipmaps + anisotropy supaya lantai/dinding tidak berbintik. Partikel & anggaran FX anti-force-close v11.24–v11.27 tetap. (3) Ring shell lebih tinggi (0,62→0,95) + pelat atas, dan senjata 360° tidak lagi dimiringkan pivot rusak sampai terlihat gepeng menyentuh lantai. (4) AI Legenda terukur headless 20 dtk melawan shell cuma memberi damage 8 (armornya habis) karena mode umpan 10 dtk + elak 6 dtk — palunya hampir tidak pernah menyerang. Sekarang umpan AI pintar maks ±1,1 dtk lalu menyerang habis-habisan 2,4 dtk, elak sodokan tidak berlaku melawan spinner 360°, Legenda hampir tidak mundur bertahan, ayunan palu/kapak dipicu lebih awal dan lebih berani, statistik Sulit/Legenda naik (Legenda: kecepatan ×1,22, damage ×1,65, armor ×1,75).<br><br>
 <b>v11.27</b> — FIX SHELL SPINNER TABRAK BODY PALU PETIR FORCE CLOSE (klarifikasi Nabilla: spinner sudah berputar penuh, ditabrakkan ke body Palu Petir yang palunya BELUM melancarkan senjata, langsung force close — jadi biangnya bukan adu palu). Hasil bedah: ring shell 360° yang ditekan maju tidak pernah pisah dari body lawan, hit penuh tiap 0,70 dtk dan tiap hit meledakkan percikan+clank+goresan tekstur+penyok panel (computeVertexNormals) di frame yang sama tanpa jeda napas. Sekarang: (1) hit shell memisahkan kedua robot lebih jauh (lawan 0,5 + penyerang recoil 0,3 + dorongan kecepatan pisah) seperti shell asli yang melempar lawan — lawan terpin dinding pun penyerang terpental mundur; (2) hit beruntun tanpa pisah (grinding, jeda &lt;1,05 dtk) cooldownnya memanjang bertahap 0,70→0,85→1,00 dtk dan FX-nya menyusut (percikan 22→14→10, clank mengecil, lapis sampel mati, goresan 0,45→0,9 dtk, penyok 0,7→1,4 dtk, partikel governor turun instan) — damage tiap hit tetap penuh; (3) penyok panel tidak lagi di frame yang sama dengan goresan tekstur, jadi kontak pertama tidak meledak seframe. Berlaku juga untuk bar/gerinda rata/undercutter yang menggerus nempel. Damage &amp; mekanik senjata tidak berubah.<br><br>
 <b>v11.26</b> — FIX SHELL SPINNER vs PALU PETIR FORCE CLOSE + AUDIT LONJAKAN FX SEMUA JALUR (laporan Nabilla: shell spinner melawan PALU PETIR force close, minta analisis mendalam dan pastikan semuanya benar). Hasil bedah+ukur headless pembanding: beban tetap shell-vs-palu justru paling ringan (94 draw call, asap maks 4) dibanding shell-vs-bar/disc — biangnya LONJAKAN yang bertumpuk tanpa jeda pisah: palu menghantam ke BAWAH (launch negatif, knock kecil) sehingga shell tidak pernah terlempar menjauh, kontak ring 360° nempel terus tiap 0,70 dtk bergantian hantaman palu tiap 1,15 dtk, dan tiap hantaman palu membunyikan TIGA lapis audio sekaligus (sampel palu + clank sintesis + bigclang karena damage palu ≥16 dan jeda FX sering ≥0,4 dtk) plus asap + goresan zona atas, sementara shell menggores zona samping — dua upload tekstur + penyok panel bergantian tanpa napas. Audit jalur lain menemukan lubang yang sama: burst percikan LANGSUNG (pulverizer 80, harpoon listrik 54/110, ledakan baterai 70, baterai terlempar 44, panel copot 36) lolos dari cap percikan damage() karena tidak lewat damage(). Sekarang: (1) ANGGARAN PERCIKAN GLOBAL token-bucket di burstSparks sendiri — semua jalur kena, burst beruntun rapat dipangkas bertahap, satu burst maks 40; (2) bigclang hanya untuk hantaman benar-benar besar (damage ≥22 / jeda ≥0,75 dtk), clank sintesis maks 2 suara bersamaan; (3) asap aktif maks 8–12 sprite, tumbuh lebih pelan dan umurnya lebih pendek (overdraw turun); (4) upload tekstur goresan maks 1 zona per giliran, goresan+penyok lebih renggang; (5) percikan palu 44→30, shell/bar/gerinda rata 26→22, pulverizer 80→44, listrik 54→36 & 110→64, ledakan baterai 70→48, baterai terlempar 44→32, panel copot 36→24, debris maks 16→12; (6) battle shell mulai resolusi maks ×0,50/partikel 45%, penjaga kualitas lantai resolusi ×0,40/partikel 20% dan cek 0,30 dtk. Damage &amp; mekanik semua senjata tidak berubah.<br><br>
@@ -592,6 +593,12 @@ const quality={pixelRatio:Math.min(window.devicePixelRatio||1,1),particleScale:.
 let _hematFc=false;
 try{if(localStorage.getItem("bbBattleFlag")||localStorage.getItem("bbGlHemat")){_hematFc=true;
  quality.pixelRatio=.75;quality.particleScale=.45;}}catch(e){} /* v11.22: +bbGlHemat; v11.28 hemat .62->.75 tetap tajam */
+let _resizeCd=0;
+function repaintHud(){ /* v11.29 paksa WebView menggambar ulang layer HUD sesudah
+   canvas di-resize / battle mulai: tile lama yang korup (panel dobel, huruf
+   hilang, bercak hitam berpindah) dibersihkan, bukan ditinggal. */
+ try{const h=$("hud");if(!h)return;h.style.transform="translateZ(0)";
+  requestAnimationFrame(()=>{h.style.transform="";void h.offsetHeight})}catch(e){}}
 function adaptQuality(dt,costMs){
  /* target 30fps stabil: frameEma = interval render (~33,3ms saat terkunci),
     costEma = biaya update+render sesungguhnya. Turun kualitas bila interval
@@ -600,7 +607,7 @@ function adaptQuality(dt,costMs){
  quality.frameEma=quality.frameEma*.88+Math.min(100,dt*1000)*.12; /* v11.25: EMA lebih cepat tanggap */
  if(costMs!=null)quality.costEma=quality.costEma*.8+Math.min(80,costMs)*.2;
  quality.fps=1000/Math.max(1,quality.frameEma);
- quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=screen==="battle"?.30:1.4; /* v11.26: cek .35->.30dtk di battle — dulu Android keburu membunuh renderer sebelum kualitas sempat turun (shell kontak 360 nempel terus) */
+ quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=screen==="battle"?.30:1.4;_resizeCd=Math.max(0,_resizeCd-quality.checkT); /* v11.29 */ /* v11.26: cek .35->.30dtk di battle — dulu Android keburu membunuh renderer sebelum kualitas sempat turun (shell kontak 360 nempel terus) */
  /* v11.9 ANTI FORCE-CLOSE (temuan analisis mendalam): dulu kualitas boleh
     NAIK di tengah battle tiap 1,4 dtk — tiap naik renderer.setSize()
     me-realokasi framebuffer MSAA persis saat kontak/hantaman, lonjakan
@@ -619,13 +626,23 @@ function adaptQuality(dt,costMs){
   const _parah=quality.frameEma>58||quality.costEma>36; /* v11.28 */
   if(quality.particleScale>.2)quality.particleScale=Math.max(.2,quality.particleScale-.2);
   const _prFloor=_hematFc?.55:.68; /* v11.28 lantai resolusi .40->.68: di bawah itu grafik tidak layak dilihat; beban dipangkas lewat partikel/FX, bukan piksel */
-  if((_parah||quality.particleScale<=.2)&&quality.pixelRatio>_prFloor){
-   quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-.07);
-   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}}
+  /* v11.29 RESIZE DISIPLIN (inti fix glitch hitam): setSize canvas di tengah
+     battle = realokasi framebuffer + tile WebView korup (bercak hitam/abu
+     berpindah, panel HUD dobel, huruf hilang — foto Nabilla). Di tengah
+     battle resolusi HANYA turun bila beban parah DAN jeda resize terakhir
+     >=6 dtk, langkahnya langsung besar (.12) supaya tidak resize berkali-kali;
+     beban biasa dipangkas lewat partikel/FX saja. Sesudah resize HUD
+     dipaksa gambar ulang bersih. */
+  if(screen==="battle"&&!_parah){/* kunci resolusi selama battle normal */}
+  else if(_resizeCd<=0&&(_parah||quality.particleScale<=.2)&&quality.pixelRatio>_prFloor){
+   quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-(screen==="battle"?.12:.07));
+   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
+   _resizeCd=screen==="battle"?6:2;repaintHud();}}
  else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&quality.pixelRatio<maxPr){
-  quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
   quality.particleScale=Math.min(1,quality.particleScale+.15);
-  renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}}const CAMNAMES=["Arena","Chase","Atas","Sinematik"];
+  if(_resizeCd<=0){quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
+   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
+   _resizeCd=2;repaintHud();}}}const CAMNAMES=["Arena","Chase","Atas","Sinematik"];
 let sawDiscs=[],screws=[],pulverizer,ledMat;
 const _texCache={};
 function texFrom(name,maxSize,repeat){const key=name+"|"+(maxSize||1024)+"|"+(repeat?repeat.join("x"):"");
@@ -657,13 +674,13 @@ function pixTex(w,h,draw,repeat){const c=document.createElement("canvas");c.widt
    seluruh arena ("ring berubah jadi begini", foto 2026-12-29). Sekarang
    lantai digambar langsung di kode: selalu ada, selalu gelap BATTLE BOX. */
 function floorTex(){const c=document.createElement("canvas");c.width=c.height=1024;
- const g=c.getContext("2d");g.fillStyle="#232833";g.fillRect(0,0,1024,1024);
+ const g=c.getContext("2d");g.fillStyle="#2e3646";g.fillRect(0,0,1024,1024); /* v11.29 lantai diterangkan: dulu nyaris hitam, terlihat seperti bercak glitch besar */
  let seed=1234567;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
- for(let y=0;y<8;y++)for(let x=0;x<8;x++){const v=30+rnd()*16;
+ for(let y=0;y<8;y++)for(let x=0;x<8;x++){const v=44+rnd()*18; /* v11.29 */
   g.fillStyle=`rgb(${v|0},${v+5|0},${v+13|0})`;g.fillRect(x*128+2,y*128+2,124,124);
-  g.fillStyle="rgba(255,255,255,.045)";g.beginPath();
+  g.fillStyle="rgba(255,255,255,.07)"; /* v11.29 */g.beginPath();
   g.ellipse(x*128+30+rnd()*68,y*128+30+rnd()*68,18+rnd()*30,9+rnd()*15,rnd()*3,0,6.3);g.fill()}
- g.strokeStyle="rgba(190,205,225,.28)";g.lineWidth=2;
+ g.strokeStyle="rgba(190,205,225,.4)"; /* v11.29 garis panel jelas */g.lineWidth=2;
  for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*128,0);g.lineTo(i*128,1024);g.stroke();
   g.beginPath();g.moveTo(0,i*128);g.lineTo(1024,i*128);g.stroke()}
  g.strokeStyle="rgba(230,238,248,.35)";g.lineWidth=2;
@@ -710,7 +727,7 @@ function initThree(){
  floor.position.y=-.25;scene.add(floor);
  const apron=new THREE.Mesh(new THREE.BoxGeometry(43,.3,43),
   new THREE.MeshBasicMaterial({map:pixTex(64,64,(g)=>{ /* hazard 16-bit */
-   g.fillStyle="#20242c";g.fillRect(0,0,64,64);g.fillStyle="#f2c230";
+   g.fillStyle="#333a46";g.fillRect(0,0,64,64);g.fillStyle="#f2c230"; /* v11.29 hitam hazard diterangkan */
    for(let i=-2;i<6;i++){g.save();g.translate(i*16,0);g.beginPath();
     g.moveTo(0,64);g.lineTo(16,48);g.lineTo(32,64);g.lineTo(16,80);g.closePath();g.fill();
     g.beginPath();g.moveTo(0,32);g.lineTo(16,16);g.lineTo(32,32);g.lineTo(16,48);g.closePath();g.fill();
@@ -793,7 +810,7 @@ function initThree(){
    camera.aspect=innerWidth/innerHeight;
    camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
    renderer.setPixelRatio(quality.pixelRatio);
-   renderer.setSize(innerWidth,innerHeight)},180)});
+   renderer.setSize(innerWidth,innerHeight);repaintHud()},180)}); /* v11.29 */
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
 }
 /* partikel: percikan, api, asap */
@@ -865,7 +882,7 @@ function puffSmoke(x,y,z,big,dark){
  if(!sp)return;
  sp.visible=true;
  sp.position.set(x+(Math.random()-.5)*.6,y,z+(Math.random()-.5)*.6);
- sp.scale.setScalar(big?1.7:.95); /* v11.26 asap lebih ramping lagi, overdraw turun */sp.material.opacity=dark?.5:.34;sp.material.color.setHex(dark?0x3a3f4a:0xc8cdd8);
+ sp.scale.setScalar(big?1.7:.95); /* v11.26 asap lebih ramping lagi, overdraw turun */sp.material.opacity=dark?.42:.34;sp.material.color.setHex(dark?0x5a6272:0xc8cdd8); /* v11.29 asap gelap diterangkan, bukan blob hitam */
  sp.userData.life=1.25;} /* v11.26 umur asap 1,6->1,25dtk */
 function confetti(){confettiData.life=4;confettiPts.material.opacity=1;
  for(let i=0;i<320;i++){confettiData.pos.set([(Math.random()-.5)*22,10+Math.random()*7,(Math.random()-.5)*22],i*3);
@@ -919,7 +936,7 @@ function updateParticles(dt){updateDebris(dt);
 }
 /* ---------- Pembangun robot 3D ---------- */
 function nameSprite(text,color){const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");
- g.font="bold 56px Arial";g.textAlign="center";g.lineWidth=10;g.strokeStyle="rgba(10,14,24,.85)";
+ g.font="bold 56px Arial";g.textAlign="center";g.lineWidth=7;g.strokeStyle="rgba(10,14,24,.55)"; /* v11.29 halo nama ditipiskan */
  const t=text.slice(0,18);g.strokeText(t,256,80);g.fillStyle=color;g.fillText(t,256,80);
  const tex=new THREE.CanvasTexture(c);tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false}));
@@ -1936,9 +1953,10 @@ function startBattle(oppIdx,opts){
     mulai paling ringan; menyapu berat berikutnya; sisanya tetap ringan. */
  const _shell=save.weapon==="shell"||weapon==="shell";
  const _capPr=Math.min(window.devicePixelRatio||1,980/Math.max(320,innerWidth),_hematFc?.72:_shell?.88:(_berat.includes(save.weapon)||_berat.includes(weapon))?.95:1.05); /* v11.28: shell .50->.88 dst (grafik jangan burik, permintaan Nabilla); dibatasi lebar canvas 980px + governor/partikel/FX tetap menjaga anti-force-close */
- if(Math.abs(quality.pixelRatio-_capPr)>.01){quality.pixelRatio=_capPr; /* naik/turun sekali saat hitungan mundur, bukan di tengah kontak */
+ if(Math.abs(quality.pixelRatio-_capPr)>.12){quality.pixelRatio=_capPr; /* v11.29 resize awal battle HANYA bila beda besar (beda kecil = tile korup tanpa manfaat), dan ini sebelum HUD tampil */
   if(renderer){renderer.setPixelRatio(quality.pixelRatio);
-   renderer.setSize(innerWidth,innerHeight)}}
+   renderer.setSize(innerWidth,innerHeight);_resizeCd=6}}
+ else quality.pixelRatio=_capPr; /* nilai logis ikut cap, canvas tidak disentuh */
  quality.particleScale=Math.min(quality.particleScale,_hematFc?.35:_shell?.45:(_berat.includes(save.weapon)||_berat.includes(weapon))?.5:.6); /* v11.26 partikel awal shell .5->.45 */
  quality.frameEma=33.3;quality.costEma=8;quality.checkT=.7; /* v11.25 penjaga kualitas mulai menilai lebih awal */
  P=makeBot({name:save.name||"ROBOT NABILLA",color:save.color,weapon:save.weapon,flame:save.flameMod,custom:save.custom},true);
@@ -1961,10 +1979,17 @@ function startBattle(oppIdx,opts){
  prewarmFlameFX(); /* v11.19 shader api/asap dihangatkan saat countdown, bukan saat API ditekan */
  $("weaponBtn").textContent=save.weapon==="electric"?"⚡ TEMBAK LISTRIK":
   WEAPONS[save.weapon].icon+" SENJATA";
+ /* v11.29 KAMERA SNAP (inti fix glitch hitam awal battle): dulu camPos
+    mewarisi orbit menu dekat lalu meluncur ~1 dtk ke posisi arena; lantai
+    gelap menyapu layar seperti bercak hitam besar berpindah-pindah dan
+    robot terpotong di pinggir. Sekarang langsung di posisi arena. */
+ if(camMode===0){const _port=innerWidth/innerHeight<.75;
+  camPos.set(0,_port?30:23,_port?43:36);camLook.set(0,0,-1);
+  if(camera){camera.position.copy(camPos);camera.lookAt(camLook)}}
  banner("SIAP…",1100);sfx("horn",.7);hideKoCount();_physAcc=0;
  if(_hematFc)toast("🛡️ Mode hemat aktif (battle sebelumnya terputus) — grafis diringankan");
  setTimeout(()=>{starting=false},400);
- updateHUD();
+ buildCondBars();updateHUD();repaintHud(); /* v11.29 HUD bersih sejak frame pertama */
 }
 let _resultImgReady=null;
 function preloadResultImg(playerWon){ /* v11.14: decode gambar hasil LEBIH AWAL (sejak hitungan KO mulai, beban lagi ringan) supaya transisi ke halaman hasil tidak men-decode apa pun */
@@ -3509,19 +3534,33 @@ function updateBattle(dt){
  for(let i=0;i<n;i++)updateBattleStep(h);
 }
 let hudT=0,hudAcc=1;
+const _condNodes={};
+function buildCondBars(){ /* v11.29 bar kondisi dibangun SEKALI per battle;
+   dulu innerHTML dibangun ulang tiap persen berubah = repaint tile HUD
+   terus-menerus, pemicu panel dobel/huruf hilang di WebView HP. */
+ [["pCond","P"],["eCond","E"]].forEach(([id,key])=>{
+  const host=$(id);host.innerHTML="";_condNodes[key]=[];
+  ["🛡️ Armor","🛞 Roda","⚔️ Senjata","🔋 Baterai"].forEach(label=>{
+   const cb=document.createElement("div");cb.className="cb";
+   const txt=document.createElement("span");txt.textContent=label+" 100%";
+   const track=document.createElement("div");track.className="track";
+   const fill=document.createElement("i");fill.style.width="100%";fill.style.background="#22c55e";
+   track.appendChild(fill);cb.appendChild(txt);cb.appendChild(track);host.appendChild(cb);
+   _condNodes[key].push({label,txt,fill,pct:-1})})});}
+function updateCondBars(bot,key){
+ const nodes=_condNodes[key];if(!nodes||!nodes.length)return;
+ const vals=[condR(bot,"armor"),driveR(bot),weaponR(bot),condR(bot,"battery")];
+ for(let i=0;i<4;i++){const pct=Math.round(vals[i]*100),nd=nodes[i];
+  if(nd.pct===pct)continue;nd.pct=pct;
+  nd.txt.textContent=nd.label+" "+pct+"%";
+  nd.fill.style.width=pct+"%";
+  nd.fill.style.background=pct>55?"#22c55e":pct>28?"#f59e0b":"#ef4444";}}
 function updateHUD(){
  if(!P||!E||!B)return;
- const condHTML=b=>[["🛡️ Armor",condR(b,"armor")],["🛞 Roda",driveR(b)],
-   ["⚔️ Senjata",weaponR(b)],["🔋 Baterai",condR(b,"battery")]].map(c=>{
-   const pct=Math.round(c[1]*100);
-   const col=pct>55?"#22c55e":pct>28?"#f59e0b":"#ef4444";
-   return "<div class='cb'>"+c[0]+" "+pct+"%<div class='track'><i style='width:"+pct+"%;background:"+col+"'></i></div></div>"}).join("");
- const _pc=condHTML(P),_ec=condHTML(E);
- if(P._condHtml!==_pc){P._condHtml=_pc;$("pCond").innerHTML=_pc}
- if(E._condHtml!==_ec){E._condHtml=_ec;$("eCond").innerHTML=_ec}
- if(B.duration){const mm=Math.floor(B.timeLeft/60),ss=Math.floor(B.timeLeft%60);
-  $("timer").textContent=mm+":"+String(ss).padStart(2,"0");}
- else $("timer").textContent="∞";
+ if(!_condNodes.P||!_condNodes.P.length)buildCondBars();
+ updateCondBars(P,"P");updateCondBars(E,"E"); /* v11.29 tanpa innerHTML */
+ const _timerTxt=B.duration?Math.floor(B.timeLeft/60)+":"+String(Math.floor(B.timeLeft%60)).padStart(2,"0"):"∞";
+ if(updateHUD._timer!==_timerTxt){updateHUD._timer=_timerTxt;$("timer").textContent=_timerTxt} /* v11.29 */
  const mini=b=>{const w=WEAPONS[b.weapon];
   const l1=w.icon+" "+SHORT[b.weapon]+(w.kind==="spin"||w.kind==="saw"||w.kind==="flail"||w.kind==="hammersaw"?" • RPM "+Math.round(b.spin*100)+"%":"");
   const bits=[];
@@ -3932,7 +3971,7 @@ function loop(ts,gen){
   if(_loopErr%5===0&&quality.pixelRatio>.68){quality.pixelRatio=Math.max(.68,quality.pixelRatio-.07); /* v11.28 lantai sama dgn governor */
    quality.particleScale=Math.max(.2,quality.particleScale-.2);
    try{renderer.setPixelRatio(quality.pixelRatio);
-    renderer.setSize(innerWidth,innerHeight)}catch(e){}}
+    renderer.setSize(innerWidth,innerHeight);repaintHud()}catch(e){}} /* v11.29 */
   lastTs=0;_physAcc=0;
   requestAnimationFrame(t=>loop(t,gen));}}
 function loopBody(ts,gen){
@@ -3994,7 +4033,7 @@ function loopBody(ts,gen){
 window.__BB={startBattle,show,damage,ejectBattery,burstSparks,tryWeapon,condR,driveR,weaponR,powerOf,mobilityOf,statusText,bodyLift,normCustom,thumbSrc,sfx,openViewer,
  playerControl,collideBots,weaponContact,gyroFactor,toggleGyro,syncGyroBtn,prewarmFlameFX,scratchBody,weaponShape,segmentVsBot,circleVsBot,obbPenetration,hammerStep,updateBot,aiControl,
  botHalf,worldToLocal,localToWorld,fireElectric,releaseElectric,updateElectric,updateBot,flameTick,
- input,quality,updateBattle,syncMesh,get camPos(){return camPos},get camLook(){return camLook},
+ input,quality,updateBattle,syncMesh,repaintHud,buildCondBars,get camPos(){return camPos},get camLook(){return camLook},
  get previewBot(){return previewBot},get sawDiscs(){return sawDiscs},get killsawUp(){return killsawUp},sfxClank,
  get P(){return P},get E(){return E},get B(){return B},get renderer(){return renderer},get scene(){return scene},get screen(){return screen},get debris(){return debris},launchBot,loops,get audioStarted(){return audioStarted},
  setCam:m=>{camMode=m},WEAPONS,OPPONENTS,DIFFS,get save(){return save}};
