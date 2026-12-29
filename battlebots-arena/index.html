@@ -16,7 +16,7 @@
    localStorage tetap jadi cermin cadangan bila IndexedDB tidak tersedia. */
 (function(){
 "use strict";
-var VER="v11.33",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
+var VER="v11.34",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
 var sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 var started=Date.now(),crumbs=[],provider=null,detected=null,lastErr={};
 var logMem=[],dbP=null,readyDone=false,resolveReady=null,leaving=false;
@@ -104,7 +104,7 @@ Promise.all([idbGet("live"),idbGet("log")]).then(function(vals){
  var prev=prevIdb&&(!prevLs||prevIdb.t>=prevLs.t)?prevIdb:prevLs;
  readyDone=true;
  if(prev&&!prev.clean&&prev.sid!==sid){
-  detected=add("terputus","Sesi sebelumnya berakhir tidak normal (force close / proses dibunuh Android / aplikasi ditutup paksa)",
+  detected=add("terputus",prev.hidden?"Sesi berakhir saat aplikasi di latar belakang (Android menutup prosesnya saat pindah aplikasi, atau aplikasi ditutup dari recent apps) — bukan crash saat bermain":"Sesi sebelumnya berakhir tidak normal (force close / proses dibunuh Android / aplikasi ditutup paksa)", /* v11.34 */
    {prevT:prev.t,prevVer:prev.ver,durasiDtk:Math.max(0,Math.round((prev.t-prev.started)/1000)),
     ua:prev.ua,layar:prev.layar,hidden:prev.hidden,snap:prev.snap,crumbs:prev.crumbs||[]});
  }else persistLog();
@@ -119,7 +119,7 @@ window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  get detected(){return detected}};
 })();
 </script>
-<title>BattleBots Arena 3D v11.33 — Log Crash Bersih dari Error Jinak</title>
+<title>BattleBots Arena 3D v11.34 — Governor Mengingat Resolusi Aman</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -256,7 +256,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.33</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.34</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
@@ -278,6 +278,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.34</b> — GOVERNOR MENGINGAT RESOLUSI AMAN (log kedua dari HP Nabilla 29/12/2026, terima kasih!): kabar baiknya lagi-lagi BUKAN crash saat main — battle lawan GERGAJI MALAM selesai normal, battle baru lawan PALU PETIR baru hitung mundur (armor/baterai 100/100), lalu aplikasi pindah ke latar belakang dan Android menutup prosesnya di sana (HP Android 7 memang agresif menutup aplikasi latar). Entri seperti itu sekarang dilabeli jujur "berakhir di latar belakang", bukan disamaratakan force close. Tapi log itu membongkar bug nyata lain: battle disc mulai di resolusi 1,05 dengan frame 71ms (sekitar 14fps), governor menurunkan resolusi bertahap sampai 0,55 selama ±12 detik sambil kamu dihajar disc berulang — lalu battle berikutnya langsung direset lagi ke 1,05, pelajarannya hilang. Sekarang resolusi aman hasil penurunan governor <b>diingat persisten</b> (juga sesudah aplikasi ditutup): battle berikutnya mulai dari resolusi aman itu + sedikit ruang coba, dan hanya naik pelan-pelan (+0,06) sesudah battle yang mulus tanpa penurunan. Saat frame sangat parah (&gt;65ms) langkah turunnya juga lebih besar sekali jalan (0,24), jadi lag beratnya tidak lagi berlangsung 12 detik dengan 5 kali resize. Menu pun tidak lagi menaikkan resolusi jauh di atas yang terbukti aman di HP kamu. Damage, mekanik, dan kesulitan tidak berubah.<br><br>
 <b>v11.33</b> — LOG CRASH BERSIH DARI ERROR JINAK (log pertama dari HP Nabilla 29/12/2026, terima kasih!): kabar baiknya log itu membuktikan TIDAK ada force close — battle selesai normal menang KO lawan KARAT BESI. Isinya 3 kejadian yang semuanya <b>ResizeObserver loop limit exceeded</b>, peringatan jinak Chrome soal layout yang bukan crash (game bahkan tidak memakai ResizeObserver) tapi ikut tercatat sebagai ERROR-JS dan menenggelamkan crash sungguhan. Sekarang peringatan itu disaring, entri lama sejenis otomatis dibuang dari log, dan error yang sama persis hanya dicatat sekali per 60 detik supaya 30 slot log tidak habis untuk spam. Jejak hantaman besar juga dibatasi maks 1 per 4 detik (+ jumlah hantaman lain yang dilewati) — dulu jejak isinya hantaman semua sampai kejadian penting lain tertimbun; hantaman selama hitungan KO kini dilabeli jelas karena jam battle memang berhenti di fase itu. Kalau sesudah update ini Log Crash kosong/bersih, itu bagus: artinya memang tidak ada crash.<br><br>
 <b>v11.32</b> — LOG CRASH KOTAK HITAM (ide Nabilla: "buat logcrash nanti kalau ada crash sudah tercatat"). Force close itu proses game dibunuh Android, jadi saat kejadian game tidak sempat mencatat apa-apa — makanya sekarang kondisi game direkam terus tiap 1 detik ke penyimpanan HP: layar, lawan &amp; senjata kedua robot, spin, armor/baterai, jarak, resolusi, partikel, fps, frame ms, draw call, memori, plus jejak kejadian penting (battle mulai, hantaman besar, kualitas turun, aplikasi disembunyikan). Kalau sesi berakhir tidak normal, saat game dibuka lagi crash-nya langsung terdeteksi dan muncul peringatan di menu; error JS, promise ditolak, aset gagal dimuat, dan WebGL hilang juga dicatat. Buka tombol <b>🧾 Log Crash</b> di menu → <b>📋 Salin Log</b> → tempel ke Terramus. Maks 30 kejadian, bisa diunduh .txt atau dihapus. Catatan jujur: yang tercatat adalah kondisi 1 detik terakhir sebelum mati, bukan pesan error dari Android-nya — tapi itu cukup untuk tahu persis lagi ngapain, lawan apa, dan seberat apa bebannya saat force close.<br><br>
 <b>v11.31</b> — FIX FORCE CLOSE LAGI (laporan Nabilla + audit gabungan Terramus &amp; Farmterra). Bedah menemukan beban yang belum disentuh v11.25–v11.30: (1) 60fps adaptif v11.30 BUTA GPU — biaya yang diukur hanya CPU, jadi HP GPU-lemah naik 60fps, jenuh, turun 30, lalu naik lagi berosilasi sepanjang battle; sekarang syarat naik jauh lebih ketat (biaya &lt;9ms, resolusi ≤0,85, bukan shell/senjata berat) dan sekali turun di satu battle tidak naik lagi di battle itu. (2) Cap resolusi battle sering TIDAK diterapkan: beda kecil dari menu membuat canvas tetap resolusi penuh 1,0–1,1 padahal governor mengira 0,88; sekarang cap selalu diterapkan dengan resize sekali saat hitungan mundur. (3) Node audio hantaman tidak pernah di-disconnect dan sampel clank 4,1 detik diputar penuh tiap hantaman — sekarang node dibersihkan sesudah bunyi dan ekor sampel panjang dipotong dengan fade. (4) Menu/garasi mengabaikan mode hemat dan menaikkan kualitas ke 1,1 di HP yang baru force close; sekarang mode hemat dihormati di semua layar. (5) Governor kini juga menjaga CPU: fisika 120Hz turun ke 60Hz bila biaya frame tinggi berkelanjutan, HUD diperbarui lebih jarang, dan lantai resolusi governor 0,68→0,55 (hemat 0,45) supaya penurunan benar-benar menolong sebelum Android membunuh aplikasi. Damage, mekanik, kesulitan, dan suara mesin tidak berubah.<br><br>
@@ -735,6 +736,18 @@ const quality={pixelRatio:Math.min(window.devicePixelRatio||1,1),particleScale:.
    dihapus saat battle selesai/keluar normal. Bila aplikasi dibuka dan flag
    masih ada, battle sebelumnya berakhir tidak normal (force close) ->
    mulai di mode hemat supaya tidak berulang di HP yg sama. */
+/* v11.34 GOVERNOR MENGINGAT (log Nabilla 29/12/2026 13.02): battle axe vs
+   GERGAJI MALAM (disc) mulai resolusi 1,05, frame 71ms (~14fps), governor
+   turun bertahap 1,05->0,93->0,81->0,69->0,57->0,55 selama ~12 detik sambil
+   pemain dihajar disc berulang — lalu battle BERIKUTNYA langsung direset
+   lagi ke 1,05. Pelajaran governor hilang tiap battle. Sekarang resolusi
+   aman hasil penurunan di battle diingat (persisten antar sesi) dan battle
+   berikutnya mulai dari situ + sedikit ruang coba; battle yang mulus tanpa
+   penurunan melonggarkan ingatan itu pelan-pelan (+0,06/battle). */
+try{const _lp=parseFloat(localStorage.getItem("bbLearnedPr")||"");
+ if(_lp>=.45&&_lp<=1.05)quality._learnedPr=_lp}catch(e){}
+function _simpanLearned(){try{if(quality._learnedPr)
+ localStorage.setItem("bbLearnedPr",quality._learnedPr.toFixed(2))}catch(e){}}
 let _hematFc=false;
 try{if(localStorage.getItem("bbBattleFlag")||localStorage.getItem("bbGlHemat")){_hematFc=true;
  quality.pixelRatio=.75;quality.particleScale=.45;}}catch(e){} /* v11.22: +bbGlHemat; v11.28 hemat .62->.75 tetap tajam */
@@ -796,13 +809,20 @@ function adaptQuality(dt,costMs){
      dipaksa gambar ulang bersih. */
   if(screen==="battle"&&!_parah){/* kunci resolusi selama battle normal */}
   else if(_resizeCd<=0&&(_parah||quality.particleScale<=.2)&&quality.pixelRatio>_prFloor){
-   const _prLama=quality.pixelRatio;quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-(screen==="battle"?.12:.07));_crumb("resolusi turun "+_prLama.toFixed(2)+" -> "+quality.pixelRatio.toFixed(2)+" (frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
+   const _prLama=quality.pixelRatio;
+   /* v11.34: frame >65ms = sangat parah, langkah turun .24 sekali jalan
+      (dulu .12 tiap 4 dtk = 5x resize selama 12 dtk lag di log Nabilla);
+      resize lebih sedikit = tile WebView lebih aman juga (v11.29). */
+   const _step=screen==="battle"?((quality.frameEma>65||quality.costEma>38)?.24:.12):.07;
+   quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-_step);
+   if(screen==="battle"){quality._learnedPr=quality.pixelRatio;quality._droppedBattle=true;_simpanLearned()} /* v11.34 */
+   _crumb("resolusi turun "+_prLama.toFixed(2)+" -> "+quality.pixelRatio.toFixed(2)+" (frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
    _resizeCd=screen==="battle"?4:2;repaintHud();}} /* v11.31 jeda resize 6->4dtk */
  else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&
-         quality.pixelRatio<(_hematFc?.75:maxPr)){ /* v11.31 menu/garasi hormati mode hemat (audit Farmterra): dulu HP baru FC tetap dinaikkan ke 1,1 di menu */
+         quality.pixelRatio<(_hematFc?.75:(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr))){ /* v11.31 menu hormati mode hemat; v11.34 menu juga tidak naik jauh di atas resolusi aman hasil belajar governor */
   quality.particleScale=Math.min(_hematFc?.45:1,quality.particleScale+.15);
-  if(_resizeCd<=0){quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
+  if(_resizeCd<=0){quality.pixelRatio=Math.min(_hematFc?.75:(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr),quality.pixelRatio+.08); /* v11.34 */
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
    _resizeCd=2;repaintHud();}}}const CAMNAMES=["Arena","Chase","Atas","Sinematik"];
 let sawDiscs=[],screws=[],pulverizer,ledMat;
@@ -2137,7 +2157,13 @@ function startBattle(oppIdx,opts){
  /* v11.25: shell (kontak 360 nempel terus, laporan masih kadang FC)
     mulai paling ringan; menyapu berat berikutnya; sisanya tetap ringan. */
  const _shell=save.weapon==="shell"||weapon==="shell";
- const _capPr=Math.min(window.devicePixelRatio||1,980/Math.max(320,innerWidth),_hematFc?.72:_shell?.88:(_berat.includes(save.weapon)||_berat.includes(weapon))?.95:1.05); /* v11.28: shell .50->.88 dst (grafik jangan burik, permintaan Nabilla); dibatasi lebar canvas 980px + governor/partikel/FX tetap menjaga anti-force-close */
+ /* v11.34: battle lalu mulus tanpa penurunan -> ingatan dilonggarkan
+    +0,06 (coba naik pelan-pelan, bukan langsung 1,05 lagi). */
+ if(quality._hadBattle&&!quality._droppedBattle&&quality._learnedPr&&quality._learnedPr<1.05){
+  quality._learnedPr=Math.min(1.05,quality._learnedPr+.06);_simpanLearned()}
+ quality._hadBattle=true;quality._droppedBattle=false;
+ const _capPr=Math.min(window.devicePixelRatio||1,980/Math.max(320,innerWidth),_hematFc?.72:_shell?.88:(_berat.includes(save.weapon)||_berat.includes(weapon))?.95:1.05,
+  quality._learnedPr?quality._learnedPr+.1:1.05); /* v11.28 cap per senjata; v11.34 + cap hasil belajar governor (log Nabilla: sesudah turun ke 0,55 battle berikutnya jangan reset 1,05) */
  quality.pixelRatio=_capPr; /* v11.31 CAP SELALU DITERAPKAN (audit Farmterra): dulu beda <=.12 membuat canvas tetap 1,0-1,1 padahal governor mengira .88 — battle shell mulai 29% lebih berat dari rencana. Resize sekali saat countdown + repaintHud aman. */
  if(renderer){renderer.setPixelRatio(quality.pixelRatio);
   renderer.setSize(innerWidth,innerHeight);_resizeCd=4}
