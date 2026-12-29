@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.30 — Fix Percikan Bocor, Glitch Hantaman Pertama, Mesin Keras, Smooth & AI Mundur</title>
+<title>BattleBots Arena 3D v11.31 — Fix Force Close Lagi (Audit Terramus + Farmterra)</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.31</b> — FIX FORCE CLOSE LAGI (laporan Nabilla + audit gabungan Terramus &amp; Farmterra). Bedah menemukan beban yang belum disentuh v11.25–v11.30: (1) 60fps adaptif v11.30 BUTA GPU — biaya yang diukur hanya CPU, jadi HP GPU-lemah naik 60fps, jenuh, turun 30, lalu naik lagi berosilasi sepanjang battle; sekarang syarat naik jauh lebih ketat (biaya &lt;9ms, resolusi ≤0,85, bukan shell/senjata berat) dan sekali turun di satu battle tidak naik lagi di battle itu. (2) Cap resolusi battle sering TIDAK diterapkan: beda kecil dari menu membuat canvas tetap resolusi penuh 1,0–1,1 padahal governor mengira 0,88; sekarang cap selalu diterapkan dengan resize sekali saat hitungan mundur. (3) Node audio hantaman tidak pernah di-disconnect dan sampel clank 4,1 detik diputar penuh tiap hantaman — sekarang node dibersihkan sesudah bunyi dan ekor sampel panjang dipotong dengan fade. (4) Menu/garasi mengabaikan mode hemat dan menaikkan kualitas ke 1,1 di HP yang baru force close; sekarang mode hemat dihormati di semua layar. (5) Governor kini juga menjaga CPU: fisika 120Hz turun ke 60Hz bila biaya frame tinggi berkelanjutan, HUD diperbarui lebih jarang, dan lantai resolusi governor 0,68→0,55 (hemat 0,45) supaya penurunan benar-benar menolong sebelum Android membunuh aplikasi. Damage, mekanik, kesulitan, dan suara mesin tidak berubah.<br><br>
 <b>v11.30</b> — FIX LINGKARAN MERAH + GLITCH HANTAMAN PERTAMA + MESIN + SMOOTH + AI MUNDUR (foto+caption Nabilla). (1) PERCIKAN BOCOR (lingkaran merah di bawah arena): percikan tidak punya batas dinding — terbang menembus dinding lalu memantul di lantai tak terlihat y=0,05 di ruang abu-abu luar arena. Sekarang percikan mati begitu melewati dinding (|x|/|z|>17,4) dan serpihan memantul balik dari dinding. (2) GLITCH HITAM HANTAMAN PERTAMA: kontak pertama menumpuk semua yang pertama kali — compile shader, upload buffer percikan, kilat lampu, decode sampel clank. Sekarang semuanya dihangatkan saat hitungan mundur (renderer.compile + percikan+kilat di bawah lantai + sampel clank/clang/palu di-decode duluan), hantaman pertama tinggal memakai. (3) SUARA MESIN: volume loop mesin dulu maks 0,08 (nyaris tak terdengar); sekarang idle 0,10 naik ke 0,34 mengikuti robot tercepat dan nada playbackRate naik mengikuti kecepatan, jadi jelas terdengar. (4) SMOOTH: sisa akumulator frame tidak lagi dibuang (pacing rata), kamera smoothing eksponensial, update volume audio 15Hz bukan 120Hz, dan render naik adaptif 30→60fps hanya bila biaya frame terbukti ringan berkelanjutan (langsung turun lagi ke 30 bila berat; mode hemat tetap 30). (5) AI MUNDUR KELIRU: setir bersama dulu memaksa mundur bila target di belakang — pemain di belakang robot palu membuat AI mundur pantat-duluan sambil palu menghadap menjauh. Sekarang AI tidak pernah mundur bila lawan di belakangnya atau saat mode menyerang: ia berputar menghadap lawan (gas dikecilkan selama berputar) lalu menyerang palu-duluan; mundur hanya untuk mode jaga jarak/spin-up/bertahan/umpan saat sudah menghadap lawan. Kontrol pemain tidak berubah.<br><br>
 <b>v11.29</b> — FIX GLITCH HITAM BERPINDAH-PINDAH SAAT BATTLE MULAI (foto Nabilla: bercak hitam muncul di awal battle dan tempatnya berubah-ubah; di foto yang sama panel HUD terlihat dobel atas-bawah dan hurufnya hilang-hilangan). Hasil bedah menyeluruh + reproduksi: bukan satu bug, tapi tiga lapis yang bertumpuk persis di awal battle. (1) KAMERA MELUNCUR: kamera battle mewarisi posisi orbit menu (dekat, mengelilingi robot pratinjau) lalu meluncur ±1 detik ke posisi arena — selama meluncur lantai arena yang gelap menyapu layar dan terlihat seperti bercak hitam besar yang berpindah tempat, robot di pinggir layar. Sekarang kamera langsung snap ke posisi arena saat battle mulai, hitungan mundur framing-nya stabil. (2) TILE WEBVIEW KORUP: canvas di-resize berulang (awal battle + governor kualitas tiap ±0,3 detik bisa setSize) bersamaan HUD yang dibangun ulang lewat innerHTML tiap update dan bar kondisi beranimasi transisi — di WebView HP itu membuat tile gambar korup: panel dobel, huruf hilang, bercak hitam/abu berpindah mengikuti repaint. Sekarang resize canvas disiplin (awal battle hanya bila beda besar dan sebelum HUD tampil; di tengah battle hanya bila beban parah dan jeda minimal 6 detik, langkah langsung besar), sesudah resize HUD dipaksa gambar ulang bersih, bar kondisi dibangun sekali lalu di-update per node tanpa innerHTML dan tanpa transisi, bayangan/gradien HUD diringankan. (3) TERLALU HITAM: lantai arena diterangkan (panel baja biru-abu, bukan hitam pekat), asap gelap diterangkan, halo nama robot ditipiskan — tidak ada lagi bidang hitam besar yang terlihat seperti glitch. Audit scene: 0 vertex NaN, tidak ada mesh hitam nyasar. Damage, mekanik, dan kesulitan tidak berubah.<br><br>
 <b>v11.28</b> — FIX RING BERUBAH + GRAFIK BURIK + AI LEGENDA TERLALU GAMPANG (foto Nabilla: tabrakan kedua ring shell berubah gepeng, lantai arena jadi kuning hazard, grafik piksel kasar, dan Palu Petir kesulitan Legenda masih gampang). Hasil bedah: (1) lantai arena bergantung file tekstur eksternal — bila file itu gagal/kosong di bundel offline, lantai hilang dan apron hazard kuning di bawahnya yang tampil menutupi arena; sekarang lantai digambar prosedural di kode (gelap + lingkaran BATTLE BOX), tidak bergantung file apa pun. (2) Grafik burik karena resolusi render battle shell dipotong ke ×0,50 dan governor boleh turun sampai ×0,40 — di HP itu canvas ±180px dibentangkan ke layar 720px. Sekarang battle mulai ×0,88 (shell) s.d. ×1,05, governor hanya turun bila benar-benar berat dan lantainya ×0,68, tekstur memakai mipmaps + anisotropy supaya lantai/dinding tidak berbintik. Partikel & anggaran FX anti-force-close v11.24–v11.27 tetap. (3) Ring shell lebih tinggi (0,62→0,95) + pelat atas, dan senjata 360° tidak lagi dimiringkan pivot rusak sampai terlihat gepeng menyentuh lantai. (4) AI Legenda terukur headless 20 dtk melawan shell cuma memberi damage 8 (armornya habis) karena mode umpan 10 dtk + elak 6 dtk — palunya hampir tidak pernah menyerang. Sekarang umpan AI pintar maks ±1,1 dtk lalu menyerang habis-habisan 2,4 dtk, elak sodokan tidak berlaku melawan spinner 360°, Legenda hampir tidak mundur bertahan, ayunan palu/kapak dipicu lebih awal dan lebih berani, statistik Sulit/Legenda naik (Legenda: kecepatan ×1,22, damage ×1,65, armor ×1,75).<br><br>
@@ -515,9 +516,15 @@ function sfx(name,vol){if(muted||!audioStarted||!actx)return;
   let node=g;
   if(actx.createStereoPanner){const pan=actx.createStereoPanner();
    pan.pan.value=(Math.random()-.5)*.7;g.connect(pan);node=pan}
-  src.onended=()=>{_sfxActive=Math.max(0,_sfxActive-1)};
+  src.onended=()=>{_sfxActive=Math.max(0,_sfxActive-1);
+   try{src.disconnect();g.disconnect();node.disconnect()}catch(e){}}; /* v11.31 node dibersihkan (audit Farmterra): dulu ribuan node selesai menempel di graf audio sepanjang battle */
   src.connect(g);node.connect(masterGain);
-  if(reverbIn)node.connect(reverbIn);src.start();_sfxActive++;}catch(e){}} /* v11.22: hitung sesudah start sukses — dulu start gagal membocorkan penghitung sampai SFX terblokir */
+  if(reverbIn)node.connect(reverbIn);src.start();_sfxActive++;
+  /* v11.31 ekor sampel panjang dipotong: clank 4,1dtk/hammer 3,7dtk tidak perlu diputar penuh tiap hantaman */
+  const _maxDur=name==="fanfare"||name==="horn"?2.2:1.1;
+  if(src.buffer&&src.buffer.duration>_maxDur){const _t=actx.currentTime;
+   try{g.gain.setValueAtTime(g.gain.value,_t+_maxDur-.18);
+    g.gain.linearRampToValueAtTime(.0001,_t+_maxDur);src.stop(_t+_maxDur+.02)}catch(e){}}}catch(e){}} /* v11.22: hitung sesudah start sukses — dulu start gagal membocorkan penghitung sampai SFX terblokir */
 /* v10 SUARA "CTAKK" BODY BAJA: seperti hentakan keras ke rangka/body
    sepeda baja — transien ctak tajam + dengung partial logam (bukan bel)
    + thump body rendah + desis gesekan, semuanya bergema di arena.
@@ -566,7 +573,8 @@ function sfxClank(intensity,pan,noSample){
   const tg=actx.createGain();tg.gain.setValueAtTime(.85*I,t);
   tg.gain.exponentialRampToValueAtTime(.001,t+.24);
   th.connect(tg);tg.connect(out);th.start(t);th.stop(t+.28);
-  setTimeout(()=>{_clankVoices=Math.max(0,_clankVoices-1)},420);
+  setTimeout(()=>{_clankVoices=Math.max(0,_clankVoices-1);
+   try{out.disconnect();node.disconnect()}catch(e){}},650); /* v11.31 */
  }catch(e){_clankVoices=Math.max(0,_clankVoices-1)}
  /* lapisi varian sampel hi-fi untuk hantaman sedang-keras */
  if(I>.42&&!noSample)sfx("clank",clamp(.35+.6*I,0,1));} /* v11.27 noSample: grinding cukup sintesis */
@@ -627,13 +635,15 @@ function adaptQuality(dt,costMs){
     6 dtk. HP lemah tetap 30 stabil, HP kuat dapat 60 mulus. */
  if(screen==="battle"&&!_hematFc&&!(B&&B.over)){
   quality._smoothCd=Math.max(0,(quality._smoothCd||0)-quality.checkT);
-  if(quality.targetFps>30&&(quality.costEma>19||quality.frameEma>26)){
-   quality.targetFps=30;quality._smoothN=0;quality._smoothCd=6}
-  else if(quality.targetFps<=30&&quality._smoothCd<=0&&
-          quality.costEma<13&&quality.frameEma<38){
-   if(++quality._smoothN>=8){quality.targetFps=60;quality._smoothN=0}}
+  if(quality.targetFps>30&&(quality.costEma>16||quality.frameEma>24)){
+   quality.targetFps=30;quality._smoothN=0;quality._smoothCd=6;
+   quality._smoothDead=true} /* v11.31 ANTI-OSILASI (audit Farmterra): sekali 60fps terbukti berat di battle ini, jangan naik lagi di battle yang sama — siklus 30<->60 berulang adalah beban puncak yang membunuh renderer; costEma hanya mengukur CPU, GPU jenuh tidak terlihat di situ */
+  else if(quality.targetFps<=30&&!quality._smoothDead&&!quality._beratBattle&&
+          quality._smoothCd<=0&&quality.pixelRatio<=.85&&
+          quality.costEma<9&&quality.frameEma<36){
+   if(++quality._smoothN>=12){quality.targetFps=60;quality._smoothN=0}}
   else quality._smoothN=0}
- if(quality.frameEma>44||quality.costEma>26){ /* v11.28 ambang ditinggikan lagi: 38/20 terlalu gampang kena jitter 30fps, resolusi anjlok ke lantai dan grafik burik sepanjang battle; partikel tetap turun duluan */
+ if(quality.frameEma>40||quality.costEma>22){ /* v11.31 ambang lebih awal lagi */ /* v11.28 ambang ditinggikan lagi: 38/20 terlalu gampang kena jitter 30fps, resolusi anjlok ke lantai dan grafik burik sepanjang battle; partikel tetap turun duluan */
   /* v11.15 BERTAHAP: partikel turun DULU tanpa realokasi framebuffer
      (setSize di tengah kontak itu sendiri bikin stutter); resolusi
      hanya turun bila partikel sudah minimum dan masih berat.
@@ -641,9 +651,9 @@ function adaptQuality(dt,costMs){
      dan beban PARAH (frame>55ms / biaya>32ms) langsung menurunkan
      partikel+resolusi sekaligus — stutter sesaat lebih baik daripada
      force close. */
-  const _parah=quality.frameEma>58||quality.costEma>36; /* v11.28 */
+  const _parah=quality.frameEma>52||quality.costEma>30; /* v11.31 */ /* v11.28 */
   if(quality.particleScale>.2)quality.particleScale=Math.max(.2,quality.particleScale-.2);
-  const _prFloor=_hematFc?.55:.68; /* v11.28 lantai resolusi .40->.68: di bawah itu grafik tidak layak dilihat; beban dipangkas lewat partikel/FX, bukan piksel */
+  const _prFloor=_hematFc?.45:.55; /* v11.31 lantai .68 terlalu tinggi untuk menolong HP lemah (audit gabungan); grafik tetap tajam karena battle mulai .88-1,05 dan turun hanya bila berat */ /* v11.28 lantai resolusi .40->.68: di bawah itu grafik tidak layak dilihat; beban dipangkas lewat partikel/FX, bukan piksel */
   /* v11.29 RESIZE DISIPLIN (inti fix glitch hitam): setSize canvas di tengah
      battle = realokasi framebuffer + tile WebView korup (bercak hitam/abu
      berpindah, panel HUD dobel, huruf hilang — foto Nabilla). Di tengah
@@ -655,9 +665,10 @@ function adaptQuality(dt,costMs){
   else if(_resizeCd<=0&&(_parah||quality.particleScale<=.2)&&quality.pixelRatio>_prFloor){
    quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-(screen==="battle"?.12:.07));
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
-   _resizeCd=screen==="battle"?6:2;repaintHud();}}
- else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&quality.pixelRatio<maxPr){
-  quality.particleScale=Math.min(1,quality.particleScale+.15);
+   _resizeCd=screen==="battle"?4:2;repaintHud();}} /* v11.31 jeda resize 6->4dtk */
+ else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&
+         quality.pixelRatio<(_hematFc?.75:maxPr)){ /* v11.31 menu/garasi hormati mode hemat (audit Farmterra): dulu HP baru FC tetap dinaikkan ke 1,1 di menu */
+  quality.particleScale=Math.min(_hematFc?.45:1,quality.particleScale+.15);
   if(_resizeCd<=0){quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
    _resizeCd=2;repaintHud();}}}const CAMNAMES=["Arena","Chase","Atas","Sinematik"];
@@ -1901,7 +1912,8 @@ function sfxElectric(){
   o.type="sawtooth";o.frequency.setValueAtTime(1400+Math.random()*900,t);
   o.frequency.exponentialRampToValueAtTime(180,t+.16);
   g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
-  o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+.2);}catch(e){}}
+  o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+.2);
+  o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}};}catch(e){}} /* v11.31 */
 
 /* ---------- Keadaan pertandingan ---------- */
 let screen="menu",P=null,E=null,B=null,previewBot=null,starting=false,_startingAt=0; /* v11.22 */
@@ -1991,10 +2003,11 @@ function startBattle(oppIdx,opts){
     mulai paling ringan; menyapu berat berikutnya; sisanya tetap ringan. */
  const _shell=save.weapon==="shell"||weapon==="shell";
  const _capPr=Math.min(window.devicePixelRatio||1,980/Math.max(320,innerWidth),_hematFc?.72:_shell?.88:(_berat.includes(save.weapon)||_berat.includes(weapon))?.95:1.05); /* v11.28: shell .50->.88 dst (grafik jangan burik, permintaan Nabilla); dibatasi lebar canvas 980px + governor/partikel/FX tetap menjaga anti-force-close */
- if(Math.abs(quality.pixelRatio-_capPr)>.12){quality.pixelRatio=_capPr; /* v11.29 resize awal battle HANYA bila beda besar (beda kecil = tile korup tanpa manfaat), dan ini sebelum HUD tampil */
-  if(renderer){renderer.setPixelRatio(quality.pixelRatio);
-   renderer.setSize(innerWidth,innerHeight);_resizeCd=6}}
- else quality.pixelRatio=_capPr; /* nilai logis ikut cap, canvas tidak disentuh */
+ quality.pixelRatio=_capPr; /* v11.31 CAP SELALU DITERAPKAN (audit Farmterra): dulu beda <=.12 membuat canvas tetap 1,0-1,1 padahal governor mengira .88 — battle shell mulai 29% lebih berat dari rencana. Resize sekali saat countdown + repaintHud aman. */
+ if(renderer){renderer.setPixelRatio(quality.pixelRatio);
+  renderer.setSize(innerWidth,innerHeight);_resizeCd=4}
+ quality._beratBattle=_shell||_berat.includes(save.weapon)||_berat.includes(weapon);
+ quality._smoothDead=false;quality._phys60=false;
  quality.particleScale=Math.min(quality.particleScale,_hematFc?.35:_shell?.45:(_berat.includes(save.weapon)||_berat.includes(weapon))?.5:.6); /* v11.26 partikel awal shell .5->.45 */
  quality.targetFps=30;quality._smoothN=0;quality._smoothCd=0; /* v11.30 battle selalu mulai 30fps, naik hanya terbukti ringan */
  quality.frameEma=33.3;quality.costEma=8;quality.checkT=.7; /* v11.25 penjaga kualitas mulai menilai lebih awal */
@@ -3559,7 +3572,7 @@ function updateBattleStep(dt){
  if(B.duration&&B.timeLeft<=0&&!B.over){
   const score=(b,foe)=>b.dmgDealt*2+b.aggro+b.control+(1-condAvg(foe))*90;
   endBattle(score(P,E)>=score(E,P),"⏱️ Waktu habis — keputusan juri (damage komponen + agresi + kontrol + kondisi lawan).");}
- hudAcc+=dt;if(hudAcc>=.22){hudAcc=0;updateHUD()}
+ hudAcc+=dt;if(hudAcc>=.35){hudAcc=0;updateHUD()} /* v11.31 repaint HUD 4,5x->2,9x/dtk */
  /* volume loop audio mengikuti keadaan — v11.30 cukup 15Hz (dulu tiap
     sub-langkah fisika 120Hz menulis .volume 5 elemen media = kerja DOM
     sia-sia yang ikut menggerus frame) */
@@ -3597,8 +3610,14 @@ function updateBattle(dt){
     sisa utang langkah dibuang supaya tidak spiral mengejar. */
  if(!B||B.paused){_physAcc=0;return}
  _physAcc+=Math.min(dt,1/24); /* 30fps: frame telat tetap maju maks 5 sub-langkah 120Hz, bukan slow-mo */
- const h=1/120;let n=Math.floor(_physAcc/h);
- if(n>5){n=5;_physAcc=0}else _physAcc-=n*h;
+ /* v11.31 GOVERNOR CPU (audit Farmterra): biaya frame tinggi berkelanjutan
+    -> fisika 60Hz (separuh alokasi AI/tabrak per detik); pulih ke 120Hz
+    bila enteng lagi. Kecepatan maks ~15m/s = .25m/langkah, aman. */
+ if(quality.costEma>20)quality._phys60=true;
+ else if(quality.costEma<11)quality._phys60=false;
+ const h=quality._phys60?1/60:1/120;let n=Math.floor(_physAcc/h);
+ const _nMax=quality._phys60?3:5;
+ if(n>_nMax){n=_nMax;_physAcc=0}else _physAcc-=n*h;
  for(let i=0;i<n;i++)updateBattleStep(h);
 }
 let hudT=0,hudAcc=1,_audioAcc=0; /* v11.30 */
@@ -4037,7 +4056,7 @@ function loop(ts,gen){
      lanjut; toast hanya sekali supaya tidak spam. */
   _loopErr++;
   if(_loopErr===1){try{toast("⚠️ Gangguan sesaat dipulihkan otomatis — game lanjut")}catch(e){}}
-  if(_loopErr%5===0&&quality.pixelRatio>.68){quality.pixelRatio=Math.max(.68,quality.pixelRatio-.07); /* v11.28 lantai sama dgn governor */
+  if(_loopErr%5===0&&quality.pixelRatio>.55){quality.pixelRatio=Math.max(.55,quality.pixelRatio-.07); /* v11.31 */ /* v11.28 lantai sama dgn governor */
    quality.particleScale=Math.max(.2,quality.particleScale-.2);
    try{renderer.setPixelRatio(quality.pixelRatio);
     renderer.setSize(innerWidth,innerHeight);repaintHud()}catch(e){}} /* v11.29 */

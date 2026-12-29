@@ -30,7 +30,8 @@ self.addEventListener("fetch", e => {
       const res = await fetch(e.request);
       /* v11.13: fetch precache dari halaman sudah cache.put sendiri di sana;
          jangan menulis dobel (beban storage+memori saat muat awal). */
-      if (res.ok && !e.request.headers.get("x-bb-precache")) cache.put(e.request, res.clone());
+      /* v11.31: jangan cache.put respons range/206 media (clone parsial berat+gagal di SW) */
+      if (res.ok && res.status === 200 && !e.request.headers.has("range") && !e.request.headers.get("x-bb-precache")) cache.put(e.request, res.clone());
       return res;
     } catch (err) {
       throw err;
