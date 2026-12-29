@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.29 — Fix Glitch Hitam Berpindah-Pindah di Awal Battle</title>
+<title>BattleBots Arena 3D v11.30 — Fix Percikan Bocor, Glitch Hantaman Pertama, Mesin Keras, Smooth & AI Mundur</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.30</b> — FIX LINGKARAN MERAH + GLITCH HANTAMAN PERTAMA + MESIN + SMOOTH + AI MUNDUR (foto+caption Nabilla). (1) PERCIKAN BOCOR (lingkaran merah di bawah arena): percikan tidak punya batas dinding — terbang menembus dinding lalu memantul di lantai tak terlihat y=0,05 di ruang abu-abu luar arena. Sekarang percikan mati begitu melewati dinding (|x|/|z|>17,4) dan serpihan memantul balik dari dinding. (2) GLITCH HITAM HANTAMAN PERTAMA: kontak pertama menumpuk semua yang pertama kali — compile shader, upload buffer percikan, kilat lampu, decode sampel clank. Sekarang semuanya dihangatkan saat hitungan mundur (renderer.compile + percikan+kilat di bawah lantai + sampel clank/clang/palu di-decode duluan), hantaman pertama tinggal memakai. (3) SUARA MESIN: volume loop mesin dulu maks 0,08 (nyaris tak terdengar); sekarang idle 0,10 naik ke 0,34 mengikuti robot tercepat dan nada playbackRate naik mengikuti kecepatan, jadi jelas terdengar. (4) SMOOTH: sisa akumulator frame tidak lagi dibuang (pacing rata), kamera smoothing eksponensial, update volume audio 15Hz bukan 120Hz, dan render naik adaptif 30→60fps hanya bila biaya frame terbukti ringan berkelanjutan (langsung turun lagi ke 30 bila berat; mode hemat tetap 30). (5) AI MUNDUR KELIRU: setir bersama dulu memaksa mundur bila target di belakang — pemain di belakang robot palu membuat AI mundur pantat-duluan sambil palu menghadap menjauh. Sekarang AI tidak pernah mundur bila lawan di belakangnya atau saat mode menyerang: ia berputar menghadap lawan (gas dikecilkan selama berputar) lalu menyerang palu-duluan; mundur hanya untuk mode jaga jarak/spin-up/bertahan/umpan saat sudah menghadap lawan. Kontrol pemain tidak berubah.<br><br>
 <b>v11.29</b> — FIX GLITCH HITAM BERPINDAH-PINDAH SAAT BATTLE MULAI (foto Nabilla: bercak hitam muncul di awal battle dan tempatnya berubah-ubah; di foto yang sama panel HUD terlihat dobel atas-bawah dan hurufnya hilang-hilangan). Hasil bedah menyeluruh + reproduksi: bukan satu bug, tapi tiga lapis yang bertumpuk persis di awal battle. (1) KAMERA MELUNCUR: kamera battle mewarisi posisi orbit menu (dekat, mengelilingi robot pratinjau) lalu meluncur ±1 detik ke posisi arena — selama meluncur lantai arena yang gelap menyapu layar dan terlihat seperti bercak hitam besar yang berpindah tempat, robot di pinggir layar. Sekarang kamera langsung snap ke posisi arena saat battle mulai, hitungan mundur framing-nya stabil. (2) TILE WEBVIEW KORUP: canvas di-resize berulang (awal battle + governor kualitas tiap ±0,3 detik bisa setSize) bersamaan HUD yang dibangun ulang lewat innerHTML tiap update dan bar kondisi beranimasi transisi — di WebView HP itu membuat tile gambar korup: panel dobel, huruf hilang, bercak hitam/abu berpindah mengikuti repaint. Sekarang resize canvas disiplin (awal battle hanya bila beda besar dan sebelum HUD tampil; di tengah battle hanya bila beban parah dan jeda minimal 6 detik, langkah langsung besar), sesudah resize HUD dipaksa gambar ulang bersih, bar kondisi dibangun sekali lalu di-update per node tanpa innerHTML dan tanpa transisi, bayangan/gradien HUD diringankan. (3) TERLALU HITAM: lantai arena diterangkan (panel baja biru-abu, bukan hitam pekat), asap gelap diterangkan, halo nama robot ditipiskan — tidak ada lagi bidang hitam besar yang terlihat seperti glitch. Audit scene: 0 vertex NaN, tidak ada mesh hitam nyasar. Damage, mekanik, dan kesulitan tidak berubah.<br><br>
 <b>v11.28</b> — FIX RING BERUBAH + GRAFIK BURIK + AI LEGENDA TERLALU GAMPANG (foto Nabilla: tabrakan kedua ring shell berubah gepeng, lantai arena jadi kuning hazard, grafik piksel kasar, dan Palu Petir kesulitan Legenda masih gampang). Hasil bedah: (1) lantai arena bergantung file tekstur eksternal — bila file itu gagal/kosong di bundel offline, lantai hilang dan apron hazard kuning di bawahnya yang tampil menutupi arena; sekarang lantai digambar prosedural di kode (gelap + lingkaran BATTLE BOX), tidak bergantung file apa pun. (2) Grafik burik karena resolusi render battle shell dipotong ke ×0,50 dan governor boleh turun sampai ×0,40 — di HP itu canvas ±180px dibentangkan ke layar 720px. Sekarang battle mulai ×0,88 (shell) s.d. ×1,05, governor hanya turun bila benar-benar berat dan lantainya ×0,68, tekstur memakai mipmaps + anisotropy supaya lantai/dinding tidak berbintik. Partikel & anggaran FX anti-force-close v11.24–v11.27 tetap. (3) Ring shell lebih tinggi (0,62→0,95) + pelat atas, dan senjata 360° tidak lagi dimiringkan pivot rusak sampai terlihat gepeng menyentuh lantai. (4) AI Legenda terukur headless 20 dtk melawan shell cuma memberi damage 8 (armornya habis) karena mode umpan 10 dtk + elak 6 dtk — palunya hampir tidak pernah menyerang. Sekarang umpan AI pintar maks ±1,1 dtk lalu menyerang habis-habisan 2,4 dtk, elak sodokan tidak berlaku melawan spinner 360°, Legenda hampir tidak mundur bertahan, ayunan palu/kapak dipicu lebih awal dan lebih berani, statistik Sulit/Legenda naik (Legenda: kecepatan ×1,22, damage ×1,65, armor ×1,75).<br><br>
 <b>v11.27</b> — FIX SHELL SPINNER TABRAK BODY PALU PETIR FORCE CLOSE (klarifikasi Nabilla: spinner sudah berputar penuh, ditabrakkan ke body Palu Petir yang palunya BELUM melancarkan senjata, langsung force close — jadi biangnya bukan adu palu). Hasil bedah: ring shell 360° yang ditekan maju tidak pernah pisah dari body lawan, hit penuh tiap 0,70 dtk dan tiap hit meledakkan percikan+clank+goresan tekstur+penyok panel (computeVertexNormals) di frame yang sama tanpa jeda napas. Sekarang: (1) hit shell memisahkan kedua robot lebih jauh (lawan 0,5 + penyerang recoil 0,3 + dorongan kecepatan pisah) seperti shell asli yang melempar lawan — lawan terpin dinding pun penyerang terpental mundur; (2) hit beruntun tanpa pisah (grinding, jeda &lt;1,05 dtk) cooldownnya memanjang bertahap 0,70→0,85→1,00 dtk dan FX-nya menyusut (percikan 22→14→10, clank mengecil, lapis sampel mati, goresan 0,45→0,9 dtk, penyok 0,7→1,4 dtk, partikel governor turun instan) — damage tiap hit tetap penuh; (3) penyok panel tidak lagi di frame yang sama dengan goresan tekstur, jadi kontak pertama tidak meledak seframe. Berlaku juga untuk bar/gerinda rata/undercutter yang menggerus nempel. Damage &amp; mekanik senjata tidak berubah.<br><br>
@@ -476,6 +477,9 @@ function ensureBattleLoops(){if(!audioStarted)startAudio();
   if(loops.flame&&!loops.flame._warmed){loops.flame._warmed=true;
    loops.flame.preload="auto";try{loops.flame.load()}catch(e){}}
   if(!_hematFc)playLoop(loops.engine); /* v11.25: loop spinner TIDAK diputar dari awal — decoder 62dtk hanya hidup saat senjata benar-benar berputar (lihat volume loop di updateBattleLogic) */
+  /* v11.30 sampel hantaman pertama di-decode SEKARANG (hitungan mundur),
+     bukan fetch+decode di frame kontak pertama */
+  if(actx)["clank1","clang1","hammer","bigclang1"].forEach(n=>loadBuf(n));
   /* v11.23 mode hemat: loop mesin/spinner (62 dtk, volume nyaris nol)
      tidak di-decode sama sekali selama battle — decoder bebas.
      flame & killsaw diputar hanya saat benar-benar bunyi (hemat decoder) */
@@ -615,6 +619,20 @@ function adaptQuality(dt,costMs){
     kualitas HANYA boleh turun; naik lagi hanya di menu/garasi (beban
     ringan, bukan saat hantaman), cap .85. */
  const maxPr=Math.min(window.devicePixelRatio||1,1.1,1100/Math.max(320,innerWidth)); /* v11.28: menu boleh tajam s.d. 1,1 (dibatasi lebar canvas 1100px) */
+ /* v11.30 SMOOTH 60FPS ADAPTIF (permintaan Nabilla "harus smooth"):
+    render naik 30->60 HANYA bila biaya frame terbukti ringan
+    berkelanjutan (8 cek beruntun ~2,4 dtk, biaya <13ms) dan bukan
+    mode hemat; begitu biaya naik (>19ms) atau interval frame melebar
+    (>26ms = GPU kewalahan) langsung turun lagi ke 30 + jeda naik
+    6 dtk. HP lemah tetap 30 stabil, HP kuat dapat 60 mulus. */
+ if(screen==="battle"&&!_hematFc&&!(B&&B.over)){
+  quality._smoothCd=Math.max(0,(quality._smoothCd||0)-quality.checkT);
+  if(quality.targetFps>30&&(quality.costEma>19||quality.frameEma>26)){
+   quality.targetFps=30;quality._smoothN=0;quality._smoothCd=6}
+  else if(quality.targetFps<=30&&quality._smoothCd<=0&&
+          quality.costEma<13&&quality.frameEma<38){
+   if(++quality._smoothN>=8){quality.targetFps=60;quality._smoothN=0}}
+  else quality._smoothN=0}
  if(quality.frameEma>44||quality.costEma>26){ /* v11.28 ambang ditinggikan lagi: 38/20 terlalu gampang kena jitter 30fps, resolusi anjlok ke lantai dan grafik burik sepanjang battle; partikel tetap turun duluan */
   /* v11.15 BERTAHAP: partikel turun DULU tanpa realokasi framebuffer
      (setSize di tengah kontak itu sendiri bikin stutter); resolusi
@@ -905,6 +923,9 @@ function updateDebris(dt){
  for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;
   if(!d.landed){d.vy-=21*dt;d.mesh.position.x+=d.vx*dt;d.mesh.position.y+=d.vy*dt;
    d.mesh.position.z+=d.vz*dt;d.mesh.rotation.x+=d.rx*dt;d.mesh.rotation.z+=d.rz*dt;
+   /* v11.30 serpihan memantul balik dari dinding, tidak mendarat di luar arena */
+   if(Math.abs(d.mesh.position.x)>17.1){d.mesh.position.x=Math.sign(d.mesh.position.x)*17.1;d.vx*=-.45}
+   if(Math.abs(d.mesh.position.z)>17.1){d.mesh.position.z=Math.sign(d.mesh.position.z)*17.1;d.vz*=-.45}
    const floorY=d.kind==="battery"?.24:.1;
    if(d.mesh.position.y<=floorY){d.mesh.position.y=floorY;
     if(Math.abs(d.vy)>3.2){d.vy*=-.34;d.vx*=.55;d.vz*=.55;
@@ -923,6 +944,12 @@ function updateParticles(dt){updateDebris(dt);
  for(let k=0;k<sparkData.N;k++){if(sparkData.life[k]<=0)continue;_anySpark=true;sparkData.life[k]-=dt;
   sparkData.vel[k*3+1]-=16*dt;
   for(let j=0;j<3;j++)sparkData.pos[k*3+j]+=sparkData.vel[k*3+j]*dt;
+  /* v11.30 LINGKARAN MERAH: percikan dulu tidak punya batas dinding —
+     terbang menembus dinding arena lalu memantul di lantai tak
+     terlihat y=.05 di ruang abu-abu luar arena (titik-titik melayang
+     di bawah arena, foto Nabilla). Sekarang mati di dinding. */
+  if(Math.abs(sparkData.pos[k*3])>17.4||Math.abs(sparkData.pos[k*3+2])>17.4||
+     sparkData.pos[k*3+1]<-.5){sparkData.life[k]=0;sparkData.pos[k*3+1]=-50;continue}
   if(sparkData.pos[k*3+1]<.05){sparkData.pos[k*3+1]=.05;sparkData.vel[k*3+1]*=-.45}
   if(sparkData.life[k]<=0)sparkData.pos[k*3+1]=-50;}
  if(_anySpark)sparkPts.geometry.attributes.position.needsUpdate=true;
@@ -1673,7 +1700,18 @@ function makeFlameFX(){
 function prewarmFlameFX(){[P,E].forEach(b=>{if(b)b.fx.warm=3});
  if(smokePool.length){const sp=smokePool[0];
   if(sp.userData.life<=0){sp.position.set(0,-50,0);sp.scale.setScalar(.1);
-   sp.material.opacity=0;sp.visible=true;sp.userData.warm=true}}}
+   sp.material.opacity=0;sp.visible=true;sp.userData.warm=true}}
+ /* v11.30 GLITCH HITAM HANTAMAN PERTAMA (caption Nabilla): kontak
+    pertama dulu menumpuk semua yang pertama kali dalam satu frame —
+    compile shader material yang baru tampil, upload buffer warna+
+    posisi percikan, kilat PointLight pertama, decode sampel clank —
+    frame tersendat dan tile WebView tampil hitam sesaat. Sekarang
+    semuanya dipanaskan saat hitungan mundur: percikan+kilat digambar
+    di bawah lantai (tidak terlihat), semua shader di-compile, dan
+    sampel hantaman di-decode duluan (lihat ensureBattleLoops). */
+ try{burstSparks(0,-30,0,16,.5);
+  if(flashLight){flashLight.position.set(0,-30,0);flashLight.intensity=.01}
+  if(renderer&&scene&&camera)renderer.compile(scene,camera)}catch(e){}}
 function updateFlameFX(bot,dt){
  const fx=bot.fx,on=bot.flaming&&!bot.dead;
  if(fx.warm>0){fx.warm--;fx.pts.visible=true; /* v11.19 prewarm di bawah lantai */
@@ -1958,6 +1996,7 @@ function startBattle(oppIdx,opts){
    renderer.setSize(innerWidth,innerHeight);_resizeCd=6}}
  else quality.pixelRatio=_capPr; /* nilai logis ikut cap, canvas tidak disentuh */
  quality.particleScale=Math.min(quality.particleScale,_hematFc?.35:_shell?.45:(_berat.includes(save.weapon)||_berat.includes(weapon))?.5:.6); /* v11.26 partikel awal shell .5->.45 */
+ quality.targetFps=30;quality._smoothN=0;quality._smoothCd=0; /* v11.30 battle selalu mulai 30fps, naik hanya terbukti ringan */
  quality.frameEma=33.3;quality.costEma=8;quality.checkT=.7; /* v11.25 penjaga kualitas mulai menilai lebih awal */
  P=makeBot({name:save.name||"ROBOT NABILLA",color:save.color,weapon:save.weapon,flame:save.flameMod,custom:save.custom},true);
  E=makeBot({name:opp.name,color:opp.color,weapon:opp.weapon,flame:opp.flame,dur:opp.dur,speed:opp.speed,skill:opp.skill,dmgMul:opp.dmgMul,style:opp.style,custom:oppCustom(oppIdx,weapon)},false);
@@ -2834,7 +2873,19 @@ function aiControl(bot,foe,dt){
  else if(myKind==="flame")aiWeapon=dist<5.9&&facing<.46;
  else aiWeapon=dist<WEAPONS[bot.weapon].range+(skill>=.78?.95:.6)&&facing<(skill>=.78?.9:.7)&&foe.y<.5; /* v11.28 AI pintar memicu palu/kapak/flipper lebih awal & berani (ayunan butuh waktu mendarat) */
  const tdist=Math.hypot(tx-bot.x,tz-bot.z);
- return{moveX:Math.cos(want),moveZ:-Math.sin(want),
+ /* v11.30 AI MUNDUR KELIRU (caption Nabilla): setir bersama di
+    updateBot memaksa mundur bila target di belakang robot. Pemain di
+    belakang robot palu = target AI di belakangnya = AI mundur
+    pantat-duluan ke pemain sementara palu di depan menghadap menjauh,
+    tidak pernah berputar. Sekarang AI dilarang mundur bila lawan di
+    belakangnya (|sudut lawan|>1,85 rad) atau saat mode menyerang;
+    mundur hanya sah untuk mode jaga jarak/spin-up/bertahan/umpan/
+    lepas saat sudah menghadap lawan. */
+ const _foeBehind=Math.abs(angDiff(Math.atan2(-dz,dx),bot.ang))>1.85;
+ const _retreatMode=bot.aiMode==="spinup"||bot.aiMode==="bertahan"||
+  bot.aiMode==="umpan"||bot.aiMode==="lepas"||bot.aiMode==="jagajarak";
+ const noReverse=_foeBehind||!_retreatMode;
+ return{moveX:Math.cos(want),moveZ:-Math.sin(want),noReverse,
   mag:clamp(bot.aiMag*clamp(.45+tdist*.55,.55,1),0,1),weapon:aiWeapon,world:true, /* v11.8 gas melunak bertahap dekat target, bukan langkah .55 mendadak */
   fire:!!bot.cfg.flame&&dist<6.8&&facing<.5&&bot.fuel>4}; /* v11.17 AI menyembur sejauh api benar-benar kena */
 }
@@ -2924,7 +2975,10 @@ function updateBot(bot,foe,ctrl,dt){
       (melambat saat hampir lurus), (3) percepatan sudut terbatas
       sehingga belokan membentuk busur mulus. Berlaku AI + pemain. */
    let turn=angDiff(want,bot.ang);
-   if(bot.driveSign>0&&Math.abs(turn)>2.05)bot.driveSign=-1;
+   /* v11.30 AI noReverse: paksa maju+berputar menghadap target, jangan
+      mundur pantat-duluan (pemain tetap boleh mundur searah jempol) */
+   if(ctrl.noReverse)bot.driveSign=1;
+   else if(bot.driveSign>0&&Math.abs(turn)>2.05)bot.driveSign=-1;
    else if(bot.driveSign<0&&Math.abs(turn)<1.30)bot.driveSign=1;
    const driveSign=bot.driveSign;
    if(driveSign<0)turn=angDiff(want+Math.PI,bot.ang);
@@ -2947,8 +3001,13 @@ function updateBot(bot,foe,ctrl,dt){
    if(_sS<.5)bot.angVel*=Math.pow(1-.5*_gyro,dt*3); /* gyro meredam putaran liar habis hantaman saat menyetir */
    if(bot.electricShockT>0)bot.ang+=(Math.random()-.5)*dt*2.2; /* kesetrum: oleng */
    const fx=Math.cos(bot.ang),fz=-Math.sin(bot.ang);
-   const target=bot.speed*speedMul*mag*driveSign*
+   let target=bot.speed*speedMul*mag*driveSign*
     (bot.isPlayer?playerStats().battery:1);
+   /* v11.30 selama AI berputar menghadap lawan di belakangnya, gas
+      dikecilkan sebanding sisa sudut — berputar di tempat dulu, baru
+      menerjang palu-duluan, bukan melaju menjauh sambil berputar */
+   if(ctrl.noReverse&&Math.abs(turn)>1.1)
+    target*=clamp(1.25-Math.abs(turn)*.55,.1,1);
    const vF=bot.vx*fx+bot.vz*fz;              /* kecepatan searah hidung */
    const vL=-bot.vx*fz+bot.vz*fx;             /* kecepatan menyamping */
    /* v11.11 INTI KEPENTAL: dulu accel 17 + grip lateral pow(.0016,dt)
@@ -3501,17 +3560,26 @@ function updateBattleStep(dt){
   const score=(b,foe)=>b.dmgDealt*2+b.aggro+b.control+(1-condAvg(foe))*90;
   endBattle(score(P,E)>=score(E,P),"⏱️ Waktu habis — keputusan juri (damage komponen + agresi + kontrol + kondisi lawan).");}
  hudAcc+=dt;if(hudAcc>=.22){hudAcc=0;updateHUD()}
- /* volume loop audio mengikuti keadaan */
- if(audioStarted&&!muted){
-  /* v7: volume loop di-lerp halus & jauh lebih pelan (dulu flame lompat
-     0<->.42, spinner .20, engine .18 — semua bertumpuk di atas musik). */
-  const lv=(a,t)=>{if(a)a.volume+=(clamp(t,0,1)-a.volume)*Math.min(1,dt*5)};
-  lv(loops.engine,.02+clamp(Math.hypot(P.vx,P.vz)/9,0,1)*.06);
+ /* volume loop audio mengikuti keadaan — v11.30 cukup 15Hz (dulu tiap
+    sub-langkah fisika 120Hz menulis .volume 5 elemen media = kerja DOM
+    sia-sia yang ikut menggerus frame) */
+ _audioAcc+=dt;
+ if(audioStarted&&!muted&&_audioAcc>=1/15){
+  const adt=_audioAcc;_audioAcc=0;
+  const lv=(a,t)=>{if(a)a.volume+=(clamp(t,0,1)-a.volume)*Math.min(1,adt*5)};
+  /* v11.30 SUARA MESIN JELAS+KERAS (permintaan Nabilla): dulu volume
+     mesin maks .08 — tenggelam. Sekarang idle .10 naik ke .34 mengikuti
+     robot tercepat (kedua robot terdengar), dan nada naik mengikuti
+     kecepatan seperti RPM motor sungguhan. */
+  const _spdR=clamp(Math.max(Math.hypot(P.vx,P.vz),Math.hypot(E.vx,E.vz))/9,0,1);
+  lv(loops.engine,.10+_spdR*.24);
+  if(loops.engine){const _pr=.82+_spdR*.55;
+   if(Math.abs((loops.engine.playbackRate||1)-_pr)>.03)loops.engine.playbackRate=_pr}
   const _spinMax=Math.max(P.spin,E.spin);
   if(loops.spinner&&!_hematFc){ /* v11.25 decoder spinner hanya saat berputar */
    if(_spinMax>.03&&loops.spinner.paused)playLoop(loops.spinner);
    else if(_spinMax<=.01&&!loops.spinner.paused&&loops.spinner.volume<.01)loops.spinner.pause()}
-  lv(loops.spinner,_spinMax*.09);
+  lv(loops.spinner,_spinMax*.13); /* v11.30 spinner ikut lebih jelas */
   const _flaming=(P.flaming||E.flaming)&&!_hematFc; /* v11.19 mode hemat: tanpa decoder api */
   if(loops.flame){if(_flaming&&loops.flame.paused)playLoop(loops.flame);
    else if(!_flaming&&!loops.flame.paused&&loops.flame.volume<.01)loops.flame.pause()}
@@ -3533,7 +3601,7 @@ function updateBattle(dt){
  if(n>5){n=5;_physAcc=0}else _physAcc-=n*h;
  for(let i=0;i<n;i++)updateBattleStep(h);
 }
-let hudT=0,hudAcc=1;
+let hudT=0,hudAcc=1,_audioAcc=0; /* v11.30 */
 const _condNodes={};
 function buildCondBars(){ /* v11.29 bar kondisi dibangun SEKALI per battle;
    dulu innerHTML dibangun ulang tiap persen berubah = repaint tile HUD
@@ -3954,7 +4022,8 @@ function updateCamera(dt){ /* v9: vektor pakai ulang, nol alokasi/frame */
   else{const mx=(P.x+E.x)/2,port=camera.aspect<.75;
    _tp.set(mx*.3,port?30:23,port?43:36);_tl.set(mx*.5,0,-1)} /* v11.28 kamera lebih dekat: robot lebih besar & jelas di HP potret */
  }else{const a=clockT*.22;_tp.set(Math.sin(a)*15,8.5,Math.cos(a)*15);_tl.set(0,1,0)}
- const k=Math.min(1,dt*3.2);camPos.lerp(_tp,k);camLook.lerp(_tl,k);
+ const k=1-Math.exp(-3.2*dt); /* v11.30 smoothing kamera konsisten di fps berapa pun */
+ camPos.lerp(_tp,k);camLook.lerp(_tl,k);
  camera.position.copy(camPos);camera.lookAt(camLook);
 }
 let lastTs=0,rafGen=0,_frame=0,_menuAcc=0,_battleAcc=0,_loopErr=0;
@@ -3989,9 +4058,12 @@ function loopBody(ts,gen){
   _battleAcc+=rawDt;
   /* v11.14: sesudah battle selesai (jeda 2,8 dtk ke hasil) render cukup
      15fps — GPU separuh beban persis di momen transisi yang dulu force close */
-  const _fpsCap=(B&&B.over)?1/15:1/30;
+  const _fpsCap=(B&&B.over)?1/15:1/(quality.targetFps||30); /* v11.30 fps adaptif */
   if(_battleAcc<_fpsCap-.006){requestAnimationFrame(t=>loop(t,gen));return}
-  frameDt=_battleAcc;_battleAcc=0;}
+  /* v11.30 PACING MULUS: sisa akumulator dipertahankan (dulu dibuang =
+     frame berikutnya telat, ritme 30fps goyang). Sisa dibatasi satu
+     frame supaya jeda panjang tidak jadi ledakan frame susulan. */
+  frameDt=_battleAcc;_battleAcc=Math.min(_battleAcc-_fpsCap,_fpsCap);}
  const _cost0=performance.now();
  const dt=frozen?0:clamp(frameDt,0,screen==="battle"?1/24:.05);clockT+=dt;_frame++;
  if(screen!=="battle"){
