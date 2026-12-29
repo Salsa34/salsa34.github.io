@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.26 — Fix Shell Spinner vs Palu Petir Force Close</title>
+<title>BattleBots Arena 3D v11.27 — Fix Shell Spinner Tabrak Body Palu Petir Force Close</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -138,7 +138,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.26</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.27</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.27</b> — FIX SHELL SPINNER TABRAK BODY PALU PETIR FORCE CLOSE (klarifikasi Nabilla: spinner sudah berputar penuh, ditabrakkan ke body Palu Petir yang palunya BELUM melancarkan senjata, langsung force close — jadi biangnya bukan adu palu). Hasil bedah: ring shell 360° yang ditekan maju tidak pernah pisah dari body lawan, hit penuh tiap 0,70 dtk dan tiap hit meledakkan percikan+clank+goresan tekstur+penyok panel (computeVertexNormals) di frame yang sama tanpa jeda napas. Sekarang: (1) hit shell memisahkan kedua robot lebih jauh (lawan 0,5 + penyerang recoil 0,3 + dorongan kecepatan pisah) seperti shell asli yang melempar lawan — lawan terpin dinding pun penyerang terpental mundur; (2) hit beruntun tanpa pisah (grinding, jeda &lt;1,05 dtk) cooldownnya memanjang bertahap 0,70→0,85→1,00 dtk dan FX-nya menyusut (percikan 22→14→10, clank mengecil, lapis sampel mati, goresan 0,45→0,9 dtk, penyok 0,7→1,4 dtk, partikel governor turun instan) — damage tiap hit tetap penuh; (3) penyok panel tidak lagi di frame yang sama dengan goresan tekstur, jadi kontak pertama tidak meledak seframe. Berlaku juga untuk bar/gerinda rata/undercutter yang menggerus nempel. Damage &amp; mekanik senjata tidak berubah.<br><br>
 <b>v11.26</b> — FIX SHELL SPINNER vs PALU PETIR FORCE CLOSE + AUDIT LONJAKAN FX SEMUA JALUR (laporan Nabilla: shell spinner melawan PALU PETIR force close, minta analisis mendalam dan pastikan semuanya benar). Hasil bedah+ukur headless pembanding: beban tetap shell-vs-palu justru paling ringan (94 draw call, asap maks 4) dibanding shell-vs-bar/disc — biangnya LONJAKAN yang bertumpuk tanpa jeda pisah: palu menghantam ke BAWAH (launch negatif, knock kecil) sehingga shell tidak pernah terlempar menjauh, kontak ring 360° nempel terus tiap 0,70 dtk bergantian hantaman palu tiap 1,15 dtk, dan tiap hantaman palu membunyikan TIGA lapis audio sekaligus (sampel palu + clank sintesis + bigclang karena damage palu ≥16 dan jeda FX sering ≥0,4 dtk) plus asap + goresan zona atas, sementara shell menggores zona samping — dua upload tekstur + penyok panel bergantian tanpa napas. Audit jalur lain menemukan lubang yang sama: burst percikan LANGSUNG (pulverizer 80, harpoon listrik 54/110, ledakan baterai 70, baterai terlempar 44, panel copot 36) lolos dari cap percikan damage() karena tidak lewat damage(). Sekarang: (1) ANGGARAN PERCIKAN GLOBAL token-bucket di burstSparks sendiri — semua jalur kena, burst beruntun rapat dipangkas bertahap, satu burst maks 40; (2) bigclang hanya untuk hantaman benar-benar besar (damage ≥22 / jeda ≥0,75 dtk), clank sintesis maks 2 suara bersamaan; (3) asap aktif maks 8–12 sprite, tumbuh lebih pelan dan umurnya lebih pendek (overdraw turun); (4) upload tekstur goresan maks 1 zona per giliran, goresan+penyok lebih renggang; (5) percikan palu 44→30, shell/bar/gerinda rata 26→22, pulverizer 80→44, listrik 54→36 & 110→64, ledakan baterai 70→48, baterai terlempar 44→32, panel copot 36→24, debris maks 16→12; (6) battle shell mulai resolusi maks ×0,50/partikel 45%, penjaga kualitas lantai resolusi ×0,40/partikel 20% dan cek 0,30 dtk. Damage &amp; mekanik semua senjata tidak berubah.<br><br>
 <b>v11.25</b> — FIX SHELL SPINNER MASIH KADANG FORCE CLOSE (laporan Nabilla: beberapa battle shell force close, beberapa cuma berat). Hasil ukur: bebannya tergantung lawan — kontak 360° shell yang nempel terus menumpuk asap besar (s.d. 22 sprite transparan raksasa = overdraw GPU), percikan, upload tekstur goresan, dan decoder suara spinner yang jalan sepanjang battle walau spin nol; penjaga kualitas lama bereaksi terlalu lambat (cek 0,8 detik, lantai resolusi ×0,55) sehingga Android keburu membunuh aplikasi sebelum kualitas turun. Sekarang: (1) penjaga kualitas bereaksi jauh lebih cepat di battle (cek 0,35 detik, ambang lebih awal, lantai resolusi ×0,45 + partikel 25%, beban parah langsung turun dua-duanya); (2) battle yang melibatkan shell mulai lebih ringan lagi (resolusi maks ×0,55, partikel 50%), senjata menyapu berat ×0,58/55%, lainnya ×0,62/60%; (3) asap aktif dibatasi maks 12–18 sprite sesuai kualitas dan ukurannya dipangkas; (4) decoder loop spinner hanya hidup saat senjata benar-benar berputar, mati sendiri saat spin habis; (5) upload tekstur goresan maks 2 zona per giliran dan lebih renggang; (6) ring shell 28→22 segmen, gigi 10→8. Damage &amp; mekanik semua senjata tidak berubah.<br><br>
 <b>v11.24</b> — FIX FORCE CLOSE UNDERCUTTER + AUDIT SEMUA SENJATA (laporan Nabilla: pakai Undercutter langsung force close, minta analisis lagi supaya semua senjata tidak force close). Hasil bedah kode: mesh Undercutter sebenarnya kecil, yang membunuh adalah BEBAN PUNCAK yang bertumpuk — (1) kualitas partikel+resolusi naik sendiri selama di menu/garasi, lalu battle DIMULAI di beban penuh dan kontak pertama menghantam di puncak itu; sekarang battle selalu mulai ringan untuk SEMUA senjata (resolusi maks ×0,66, senjata menyapu berat ×0,60, partikel maks 65%) dan kualitas hanya boleh turun selama battle. (2) Undercutter: cakram segmen 28→24, gigi 12→10, jeda hantaman 0,58→0,66 detik, percikan 30→24 (kontak lingkarannya paling sering nempel lawan). (3) Audit percikan semua senjata: palu 64→44, tombak 48→36, cakram/drum/eggbeater 46→36, hammer-saw 44→34, crusher 40→32, flipper 34→28, kapak 36→32, bar/gerinda rata/shell 30→26, gerinda tegak jeda 0,38→0,44 + percikan 36→28, batas percikan global 46→36, ledakan baterai 110→70. (4) Suara tombak &amp; pulverizer dulu baru di-decode di tengah battle pada pemakaian pertama — sekarang ikut di-preload bertahap seperti suara lain. (5) Penanda anti-force-close kini dipasang di AWAL battle (dulu di akhir pembuatan robot, jadi crash saat robot dibuat tidak tercatat dan mode hemat tidak aktif di muatan berikutnya). (6) Upload tekstur goresan dua robot tidak lagi bersamaan (digeser fasenya), goresan+penyok panel lebih renggang. Damage &amp; mekanik semua senjata tidak berubah.<br><br>
@@ -516,7 +517,7 @@ function sfx(name,vol){if(muted||!audioStarted||!actx)return;
    + thump body rendah + desis gesekan, semuanya bergema di arena.
    intensity 0..1 dari kerasnya hantaman; tiap pukulan beda nada. */
 let _clankLast=0,_clankVoices=0;
-function sfxClank(intensity,pan){
+function sfxClank(intensity,pan,noSample){
  if(muted||!audioStarted||!actx)return;
  const now=performance.now();
  if(now-_clankLast<130||_clankVoices>=2)return; /* v11.26: maks 2 clank sintesis bersamaan (tiap clank = 8 node audio + reverb convolver; palu+shell bergantian cepat menumpuknya) */
@@ -562,7 +563,7 @@ function sfxClank(intensity,pan){
   setTimeout(()=>{_clankVoices=Math.max(0,_clankVoices-1)},420);
  }catch(e){_clankVoices=Math.max(0,_clankVoices-1)}
  /* lapisi varian sampel hi-fi untuk hantaman sedang-keras */
- if(I>.42)sfx("clank",clamp(.35+.6*I,0,1));}
+ if(I>.42&&!noSample)sfx("clank",clamp(.35+.6*I,0,1));} /* v11.27 noSample: grinding cukup sintesis */
 function toggleMute(){muted=!muted;$("muteBtn").textContent=muted?"🔇 Suara: MATI":"🔊 Suara: NYALA";
  /* v11.22: unmute dulu memutar SEMUA loop (api/gerinda/mesin/spinner)
     walau sedang di menu = 4 decoder MP3 hidup sia-sia. Sekarang hanya
@@ -2032,7 +2033,9 @@ function applyBodyDamage(bot,amount,opts){
   (()=>{const side=opts.sideAng==null?0:opts.sideAng;
    if(Math.abs(Math.sin(side))>.6)return Math.sin(side)>0?"kanan":"kiri";
    return Math.cos(side)>0?"depan":"belakang"})();
- if(!bot._scratchT||clockT-bot._scratchT>.45){bot._scratchT=clockT; /* v11.26 goresan .35->.45: shell (samping)+palu (atas) menggores dua zona bergantian */
+ const _grind=opts.grind||0;
+ const _scratched=!bot._scratchT||clockT-bot._scratchT>(_grind>=1?.9:.45);
+ if(_scratched){bot._scratchT=clockT; /* v11.27 goresan kontak nempel beruntun (grinding shell ke body) .45->.9: canvas+upload tidak tiap hit */
   /* v11.18: gores hanya tekstur zona yang kena, bukan seluruh bodi */
   scratchBody((bot.mesh.zoneTex&&bot.mesh.zoneTex[zone])||bot.mesh.bodyTex,
    Math.min(6,Math.max(1,Math.round(amount*.55))),sev,_scorch);}
@@ -2049,7 +2052,7 @@ function applyBodyDamage(bot,amount,opts){
  else pl=cands[Math.floor(Math.random()*cands.length)];
  pl.userData.hp-=Math.min(amount,9)*.62*(zone==="atas"?.92:1); /* v11.1 anti body-hitam: panel tidak copot 1-2 pukulan */
  pl.userData.bend=clamp(pl.userData.bend+amount*.014,0,.9);
- if(amount>=7&&(!bot._dentT||clockT-bot._dentT>.7)) /* v11.26: .55->.7 computeVertexNormals lebih renggang */{bot._dentT=clockT;dentPanel(pl,amount,zone)} /* v10 throttle: computeVertexNormals tidak tiap pukulan */
+ if(amount>=7&&!_scratched&&(!bot._dentT||clockT-bot._dentT>(_grind>=1?1.4:.7))) /* v11.27: penyok (computeVertexNormals) TIDAK di frame yang sama dengan goresan tekstur — dulu hit pertama shell = goresan+penyok+percikan+clank meledak seframe persis saat ring menyentuh body; grinding: .7->1,4 */{bot._dentT=clockT;dentPanel(pl,amount,zone)}
  const bend=pl.userData.bend;
  if(zone==="atas"){pl.rotation.x=bend*.55;pl.rotation.z=bend*.4;
   pl.position.y=pl.userData.home[1]-bend*.1}
@@ -2156,7 +2159,7 @@ function damage(target,amount,attacker,opts){
  if(attacker)attacker.aggro+=amount*.55;
  target._lastHitT=clockT; /* v11.5 anti-tumpuk: crash damage tidak ikut di sekejap yg sama */
  applyBodyDamage(target,amount,{sideAng:side,top:opts.top,scorch:opts.scorch,
-  zone:opts.zone,contactLocal:opts.contactLocal});
+  zone:opts.zone,contactLocal:opts.contactLocal,grind:opts.grind||0});
  const cx=opts.x==null?target.x:opts.x,cz=opts.z==null?target.z:opts.z;
  /* v11.15 ANGGARAN FX GLOBAL: dulu tiap damage meledakkan sparks x1.35
     (bar 58->78) + clank + bigclang, tanpa peduli hit sebelumnya baru
@@ -2167,7 +2170,7 @@ function damage(target,amount,attacker,opts){
  const _fxScale=(_fxGap<.18?.35:_fxGap<.4?.6:1)*(B.koBot?.6:1); /* v11.16 serangan selama hitungan KO: damage penuh, percikan 60% supaya beban puncak tidak balik */
  burstSparks(cx,.85+target.y,cz,Math.max(4,Math.round(Math.min(36, /* v11.24 cap percikan global 46->36 */
   opts.sparks==null?14+amount*2.4:opts.sparks)*_fxScale)),opts.power||1); /* v11.24 cap di bawah */
- if(amount>4)sfxClank(clamp(amount/17,.22,1));
+ if(amount>4)sfxClank(clamp(amount/17,.22,1)*((opts.grind||0)>=2?.55:(opts.grind||0)>=1?.75:1),(opts.grind||0)>=2); /* v11.27 clank grinding menyusut, lapis sampel mati di grind>=2 */
  if(amount>=22&&_fxGap>=.75&&!B.koBot)sfx("bigclang",clamp(.3+amount/45,0,.8)); /* v11.26: dulu damage>=16+jeda>=.4 = tiap hantaman palu (19,9) membunyikan palu+clank+bigclang TIGA lapis sekaligus bergantian kontak shell; sekarang bigclang hanya hantaman benar-benar besar */
  if(opts.knock){const a=opts.knockAng!=null?opts.knockAng:
    Math.atan2(-(target.z-(attacker?attacker.z:target.z)),target.x-(attacker?attacker.x:target.x-1));
@@ -2403,7 +2406,22 @@ function tryWeapon(bot,foe,pressed){
   /* v11.21 shell hitCd .58->.70: kontak lingkaran penuh 360° tidak
      boleh menghantam+percikan+clank sesering senjata depan; jeda
      lebih panjang = beban puncak turun, damage per hit tetap. */
-  bot.hitCd=clash?.68:w.kind==="saw"?.44:bot.weapon==="shell"?.7:bot.weapon==="undercutter"?.66:(bot.weapon==="bar"||bot.weapon==="flatgrinder")?.58:.5; /* v11.24 undercutter .58->.66 (kontak lingkarannya paling sering), saw .38->.44 */
+  /* v11.27 KONTAK NEMPEL (inti laporan: shell spin penuh ditabrakkan ke
+     BODY Palu Petir yang palunya BELUM aktif, langsung force close):
+     ring 360 tidak pernah pisah dari body selama pemain menekan maju —
+     hit penuh tiap .70dtk, tiap hit percikan+clank+goresan+penyok
+     seframe, tanpa jeda napas untuk GPU/HP (fix v11.26 mengira biangnya
+     adu palu aktif; ternyata grinding ring-ke-body saja sudah cukup).
+     Hit beruntun dengan jeda <1,05dtk = grinding: cooldown memanjang
+     bertahap (.70->.85->1,0 shell) dan FX menyusut, damage TETAP.
+     Pisah sungguhan (jeda >1,05dtk) mengembalikan hit penuh berikutnya. */
+  const _gapHit=clockT-(bot._lastSpinHitT==null?-9:bot._lastSpinHitT);
+  bot._grind=_gapHit<1.05?Math.min(3,(bot._grind||0)+1):0;
+  bot._lastSpinHitT=clockT;
+  const _grind=clash?0:bot._grind;
+  if(_grind===2&&quality.particleScale>.25)quality.particleScale=Math.max(.25,quality.particleScale-.1); /* sekali per rantai grinding */ /* governor instan tanpa realokasi framebuffer */
+  bot.hitCd=(clash?.68:w.kind==="saw"?.44:bot.weapon==="shell"?.7:bot.weapon==="undercutter"?.66:(bot.weapon==="bar"||bot.weapon==="flatgrinder")?.58:.5)
+   +(_grind>=2?.3:_grind>=1?.15:0); /* v11.27 grinding: jeda hit memanjang bertahap */
   const wcond=.35+.65*weaponR(bot);
   const base=w.dmg*bot.weaponMul*wcond*bot.spin*(w.kind==="saw"?.42:1)*(clash?.35:1);
   damage(foe,base,bot,{comp:bot.weapon==="undercutter"?(hit.local&&hit.local.z>0?"driveR":"driveL"):undefined,
@@ -2412,7 +2430,8 @@ function tryWeapon(bot,foe,pressed){
    /* v11.21 percikan senjata menyapu 360° (bar/gerinda rata/
       undercutter/shell) 46->30: kontaknya paling sering, percikan
       additive besar = overdraw; senjata depan tetap 46. */
-   sparks:clash?22:w.kind==="saw"?28:bot.weapon==="undercutter"?24:(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="shell")?22:36 /* v11.26 kontak 360: 26->22 */,power:clash?1.15:1.5,x:hit.x,z:hit.z, /* v11.24 percikan semua spinner dipangkas */
+   sparks:Math.round((clash?22:w.kind==="saw"?28:bot.weapon==="undercutter"?24:(bot.weapon==="bar"||bot.weapon==="flatgrinder"||bot.weapon==="shell")?22:36)
+    *(_grind>=2?.45:_grind>=1?.65:1)) /* v11.27 percikan grinding 22->14->10 */,power:clash?1.15:1.5,x:hit.x,z:hit.z,grind:_grind,
    zone:contactZone(foe,hit,false),contactLocal:hit.local});
   if(clash){/* v11.21 ring shell = armor berputar: kurasan spin-nya
      saat adu senjata dipangkas 65% — dulu shell spin-nya mati
@@ -2424,7 +2443,14 @@ function tryWeapon(bot,foe,pressed){
   /* recoil + pisahkan: v11.15 lebih jauh (.3/.16, dulu .1/.05) supaya
      tidak langsung kontak lagi di sub-langkah berikutnya */
   const px=foe.x-bot.x,pz=foe.z-bot.z,pm=Math.hypot(px,pz)||1;
-  foe.x+=px/pm*.3;foe.z+=pz/pm*.3;bot.x-=px/pm*.16;bot.z-=pz/pm*.16;
+  /* v11.27 PISAH PAKSA SHELL: ring asli melempar lawan menjauh; dulu pisah
+     cuma .3/.16 sehingga pemain yang menekan maju langsung nempel lagi dan
+     grinding tanpa jeda. Sekarang shell .5/.3 + dorongan kecepatan pisah
+     (lawan terpin dinding pun penyerang terpental mundur, ada jeda napas). */
+  const _sepF=bot.weapon==="shell"?.5:.3,_sepB=bot.weapon==="shell"?.3:.16;
+  foe.x+=px/pm*_sepF;foe.z+=pz/pm*_sepF;bot.x-=px/pm*_sepB;bot.z-=pz/pm*_sepB;
+  if(bot.weapon==="shell"&&!clash){foe.vx+=px/pm*1.1;foe.vz+=pz/pm*1.1;
+   bot.vx-=px/pm*.7;bot.vz-=pz/pm*.7}
   if(bot.weapon==="undercutter"&&!clash)
    hurtComponent(foe,hit.local&&hit.local.z>0?"driveR":"driveL",
     2.4*bot.spin*wcond,bot); /* v11.20 undercutter menggerus roda dari bawah */
