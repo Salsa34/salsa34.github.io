@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BattleBots Arena 3D v11.24 — Fix Force Close Undercutter + Semua Senjata</title>
+<title>BattleBots Arena 3D v11.25 — Fix Shell Spinner Masih Force Close</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -138,7 +138,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.24</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.25</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
  <button class="btn" onclick="show('opponents')">🏆 MODE TURNAMEN — PILIH LAWAN</button>
@@ -151,6 +151,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.25</b> — FIX SHELL SPINNER MASIH KADANG FORCE CLOSE (laporan Nabilla: beberapa battle shell force close, beberapa cuma berat). Hasil ukur: bebannya tergantung lawan — kontak 360° shell yang nempel terus menumpuk asap besar (s.d. 22 sprite transparan raksasa = overdraw GPU), percikan, upload tekstur goresan, dan decoder suara spinner yang jalan sepanjang battle walau spin nol; penjaga kualitas lama bereaksi terlalu lambat (cek 0,8 detik, lantai resolusi ×0,55) sehingga Android keburu membunuh aplikasi sebelum kualitas turun. Sekarang: (1) penjaga kualitas bereaksi jauh lebih cepat di battle (cek 0,35 detik, ambang lebih awal, lantai resolusi ×0,45 + partikel 25%, beban parah langsung turun dua-duanya); (2) battle yang melibatkan shell mulai lebih ringan lagi (resolusi maks ×0,55, partikel 50%), senjata menyapu berat ×0,58/55%, lainnya ×0,62/60%; (3) asap aktif dibatasi maks 12–18 sprite sesuai kualitas dan ukurannya dipangkas; (4) decoder loop spinner hanya hidup saat senjata benar-benar berputar, mati sendiri saat spin habis; (5) upload tekstur goresan maks 2 zona per giliran dan lebih renggang; (6) ring shell 28→22 segmen, gigi 10→8. Damage &amp; mekanik semua senjata tidak berubah.<br><br>
 <b>v11.24</b> — FIX FORCE CLOSE UNDERCUTTER + AUDIT SEMUA SENJATA (laporan Nabilla: pakai Undercutter langsung force close, minta analisis lagi supaya semua senjata tidak force close). Hasil bedah kode: mesh Undercutter sebenarnya kecil, yang membunuh adalah BEBAN PUNCAK yang bertumpuk — (1) kualitas partikel+resolusi naik sendiri selama di menu/garasi, lalu battle DIMULAI di beban penuh dan kontak pertama menghantam di puncak itu; sekarang battle selalu mulai ringan untuk SEMUA senjata (resolusi maks ×0,66, senjata menyapu berat ×0,60, partikel maks 65%) dan kualitas hanya boleh turun selama battle. (2) Undercutter: cakram segmen 28→24, gigi 12→10, jeda hantaman 0,58→0,66 detik, percikan 30→24 (kontak lingkarannya paling sering nempel lawan). (3) Audit percikan semua senjata: palu 64→44, tombak 48→36, cakram/drum/eggbeater 46→36, hammer-saw 44→34, crusher 40→32, flipper 34→28, kapak 36→32, bar/gerinda rata/shell 30→26, gerinda tegak jeda 0,38→0,44 + percikan 36→28, batas percikan global 46→36, ledakan baterai 110→70. (4) Suara tombak &amp; pulverizer dulu baru di-decode di tengah battle pada pemakaian pertama — sekarang ikut di-preload bertahap seperti suara lain. (5) Penanda anti-force-close kini dipasang di AWAL battle (dulu di akhir pembuatan robot, jadi crash saat robot dibuat tidak tercatat dan mode hemat tidak aktif di muatan berikutnya). (6) Upload tekstur goresan dua robot tidak lagi bersamaan (digeser fasenya), goresan+penyok panel lebih renggang. Damage &amp; mekanik semua senjata tidak berubah.<br><br>
 <b>v11.23</b> — ANALISIS STABILITAS LANJUTAN (permintaan Nabilla di Terramus, lapisan di atas v11.22 Farmterra). Temuan: vertex battle sebenarnya kecil (±17 ribu), yang berat adalah JUMLAH mesh — ±180 mesh per robot (gigi senjata, lug roda, rangka, panel depan, interior) = ratusan draw call per frame yang membebani CPU/GPU HP walau resolusi sudah diturunkan. Sekarang semua mesh STATIS digabung per material jadi satu geometri (bodi, interior, baterai, kipas, lug tiap roda, gigi senjata, dinding arena): tampilan sama persis, mesh bergerak (panel copot/bengkok, roda, senjata, kipas, LED, mata) tetap terpisah. Draw call battle turun jauh lagi di atas penghematan interior v11.22. Plus: aplikasi disembunyikan (pindah aplikasi/layar mati) kini men-jeda AudioContext + musik (decoder tidak jalan di latar), konteks audio 'interrupted' sesudah telepon ikut dipulihkan, dan di mode hemat loop mesin/spinner tidak lagi di-decode selama battle.<br><br>
 <b>v11.22</b> — AUDIT STABILITAS MENYELURUH (permintaan Nabilla: analisis APK agar lebih stabil, bug langsung diperbaiki). Temuan + perbaikan: (1) INTERIOR ROBOT (±70 mesh per robot: baterai, motor, ESC, kabel, kipas) dulu ikut digambar tiap frame walau tertutup panel armor — sekarang interior hanya digambar bila X-ray nyala atau ada panel copot (lubang nyata), draw call battle turun ±390→±250, GPU HP jauh lebih lega. (2) Musik menu 6,9MB yang sudah mulai di menu dulu TERUS streaming/decode selama battle — sekarang jeda saat battle, lanjut lagi di menu/hasil. (3) Tombol mute→unmute dulu memutar SEMUA loop (api/gerinda/mesin) walau di menu — sekarang hanya yang sesuai layar. (4) Resize layar (rotasi/bilah) dulu realokasi framebuffer tiap event — sekarang digabung + diabaikan bila ukuran sama. (5) Konteks WebGL hilang kini menandai mode hemat untuk muatan berikutnya + pulih saat konteks kembali. (6) SFX: file gagal unduh tidak di-fetch berulang tiap hantaman, penghitung suara aktif tidak bocor bila start gagal. (7) Foto penuh galeri yang belum terunduh offline kini jatuh ke thumbnail, bukan gambar rusak. Pasangannya APK v1.9.4: unduhan offline dipangkas ±122MB→±48MB (foto ultra/galeri penuh tidak lagi wajib), cek update tidak dobel, dialog tidak muncul sesudah aplikasi ditutup.<br><br>
@@ -470,7 +471,7 @@ function ensureBattleLoops(){if(!audioStarted)startAudio();
      ringan). Di mode hemat loop api tidak diputar sama sekali. */
   if(loops.flame&&!loops.flame._warmed){loops.flame._warmed=true;
    loops.flame.preload="auto";try{loops.flame.load()}catch(e){}}
-  if(!_hematFc){playLoop(loops.engine);playLoop(loops.spinner)}
+  if(!_hematFc)playLoop(loops.engine); /* v11.25: loop spinner TIDAK diputar dari awal — decoder 62dtk hanya hidup saat senjata benar-benar berputar (lihat volume loop di updateBattleLogic) */
   /* v11.23 mode hemat: loop mesin/spinner (62 dtk, volume nyaris nol)
      tidak di-decode sama sekali selama battle — decoder bebas.
      flame & killsaw diputar hanya saat benar-benar bunyi (hemat decoder) */
@@ -566,7 +567,7 @@ function toggleMute(){muted=!muted;$("muteBtn").textContent=muted?"🔇 Suara: M
     walau sedang di menu = 4 decoder MP3 hidup sia-sia. Sekarang hanya
     loop yang sesuai layar: battle=mesin+spinner, selain itu musik. */
  if(muted)Object.values(loops).forEach(a=>a.pause());
- else if(screen==="battle"&&!_hematFc){playLoop(loops.engine);playLoop(loops.spinner)} /* v11.23 hemat: tanpa decoder mesin/spinner */
+ else if(screen==="battle"&&!_hematFc)playLoop(loops.engine); /* v11.25 spinner menyusul sendiri saat berputar */
  else playLoop(loops.music);
  if(masterGain)masterGain.gain.value=muted?0:.9;
  if(!muted)startAudio();}
@@ -593,10 +594,10 @@ function adaptQuality(dt,costMs){
     costEma = biaya update+render sesungguhnya. Turun kualitas bila interval
     sering lewat 42ms (<24fps) atau biaya frame >26ms; naik lagi hanya bila
     biaya ringan (<10ms) dan interval sehat, supaya tidak osilasi. */
- quality.frameEma=quality.frameEma*.94+Math.min(100,dt*1000)*.06;
- if(costMs!=null)quality.costEma=quality.costEma*.9+Math.min(80,costMs)*.1;
+ quality.frameEma=quality.frameEma*.88+Math.min(100,dt*1000)*.12; /* v11.25: EMA lebih cepat tanggap */
+ if(costMs!=null)quality.costEma=quality.costEma*.8+Math.min(80,costMs)*.2;
  quality.fps=1000/Math.max(1,quality.frameEma);
- quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=screen==="battle"?.8:1.4; /* v11.15: reaksi lag lebih cepat di battle */
+ quality.checkT-=dt;if(quality.checkT>0||!renderer)return;quality.checkT=screen==="battle"?.35:1.4; /* v11.25: cek .8->.35dtk di battle — dulu Android keburu membunuh renderer sebelum kualitas sempat turun (shell kontak 360 nempel terus) */
  /* v11.9 ANTI FORCE-CLOSE (temuan analisis mendalam): dulu kualitas boleh
     NAIK di tengah battle tiap 1,4 dtk — tiap naik renderer.setSize()
     me-realokasi framebuffer MSAA persis saat kontak/hantaman, lonjakan
@@ -604,12 +605,18 @@ function adaptQuality(dt,costMs){
     kualitas HANYA boleh turun; naik lagi hanya di menu/garasi (beban
     ringan, bukan saat hantaman), cap .85. */
  const maxPr=Math.min(window.devicePixelRatio||1,.72); /* v11.13: menu tidak naik ke .85 lagi (realokasi framebuffer + beban GPU saat unduhan/menu) */
- if(quality.frameEma>42||quality.costEma>24){
+ if(quality.frameEma>38||quality.costEma>20){ /* v11.25 ambang lebih awal (42/24->38/20) */
   /* v11.15 BERTAHAP: partikel turun DULU tanpa realokasi framebuffer
      (setSize di tengah kontak itu sendiri bikin stutter); resolusi
-     hanya turun bila partikel sudah minimum dan masih berat. */
-  if(quality.particleScale>.35)quality.particleScale=Math.max(.35,quality.particleScale-.2);
-  else if(quality.pixelRatio>.55){quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
+     hanya turun bila partikel sudah minimum dan masih berat.
+     v11.25: lantai lebih rendah (partikel .35->.25, resolusi .55->.45)
+     dan beban PARAH (frame>55ms / biaya>32ms) langsung menurunkan
+     partikel+resolusi sekaligus — stutter sesaat lebih baik daripada
+     force close. */
+  const _parah=quality.frameEma>55||quality.costEma>32;
+  if(quality.particleScale>.25)quality.particleScale=Math.max(.25,quality.particleScale-.25);
+  if((_parah||quality.particleScale<=.25)&&quality.pixelRatio>.45){
+   quality.pixelRatio=Math.max(.45,quality.pixelRatio-.1);
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);}}
  else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&quality.pixelRatio<maxPr){
   quality.pixelRatio=Math.min(maxPr,quality.pixelRatio+.08);
@@ -799,13 +806,21 @@ function burstSparks(x,y,z,n,power,palette){power=power||1;
  if(n>=18&&flashLight){flashLight.position.set(x,y+.6,z);
   flashLight.intensity=Math.min(3.4,.9+n*.04);}}
 let _smokeIdx=0;
-function puffSmoke(x,y,z,big,dark){let sp=null;
+function puffSmoke(x,y,z,big,dark){
+ /* v11.25 ANTI FORCE-CLOSE SHELL: sprite asap transparan besar =
+    overdraw GPU paling mahal di battle; kontak shell 360 + baterai
+    rusak + api bisa menumpuk 22+ sprite raksasa bersamaan (terukur).
+    Sekarang asap aktif dibatasi mengikuti kualitas (12-18 sprite);
+    puff baru yang melebihi batas dilewati — asap lama tetap terlihat. */
+ let _aktif=0;for(const c of smokePool)if(c.userData.life>0)_aktif++;
+ if(_aktif>=Math.round(8+10*quality.particleScale))return;
+ let sp=null;
  for(let i=0;i<smokePool.length;i++){const c=smokePool[(_smokeIdx+i)%smokePool.length];
   if(c.userData.life<=0){sp=c;_smokeIdx=(_smokeIdx+i+1)%smokePool.length;break}}
  if(!sp)return;
  sp.visible=true;
  sp.position.set(x+(Math.random()-.5)*.6,y,z+(Math.random()-.5)*.6);
- sp.scale.setScalar(big?2.4:1.3);sp.material.opacity=dark?.55:.38;sp.material.color.setHex(dark?0x3a3f4a:0xc8cdd8);
+ sp.scale.setScalar(big?2.0:1.1); /* v11.25 asap lebih ramping, overdraw turun */sp.material.opacity=dark?.55:.38;sp.material.color.setHex(dark?0x3a3f4a:0xc8cdd8);
  sp.userData.life=1.6;}
 function confetti(){confettiData.life=4;confettiPts.material.opacity=1;
  for(let i=0;i<320;i++){confettiData.pos.set([(Math.random()-.5)*22,10+Math.random()*7,(Math.random()-.5)*22],i*3);
@@ -1444,13 +1459,13 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
       Sekarang satu sisi + material senjata bersama (sudah hangat dari
       senjata lain), segmen 40->28. Dari atas/luar tampilannya sama;
       sisi dalam ring memang tidak perlu digambar. */
-   const ring=new THREE.Mesh(new THREE.CylinderGeometry(2.02,2.02,.62,28,1,true),bladeMat);
+   const ring=new THREE.Mesh(new THREE.CylinderGeometry(2.02,2.02,.62,22,1,true) /* v11.25 segmen 28->22 */,bladeMat);
    weaponMesh.add(ring);
-   const lip=new THREE.Mesh(new THREE.TorusGeometry(2.02,.09,7,28),accMat);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(2.02,.09,6,22) /* v11.25 */,accMat);
    lip.rotation.x=Math.PI/2;lip.position.y=.31;weaponMesh.add(lip);
    const lip2=lip.clone();lip2.position.y=-.31;weaponMesh.add(lip2);
-   for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
-    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.34,.5,.22),accMat);
+   for(let i=0;i<8;i++){const a=i/8*Math.PI*2; /* v11.25 gigi 10->8 */
+    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.38,.5,.22),accMat);
     tooth.position.set(Math.cos(a)*2.1,0,Math.sin(a)*2.1);
     tooth.rotation.y=-a+.5;weaponMesh.add(tooth);}
    weaponPivot.add(weaponMesh);
@@ -1867,12 +1882,15 @@ function startBattle(oppIdx,opts){
     persis di puncak itu. Sekarang battle SELALU mulai ringan untuk
     senjata apa pun: resolusi maks .66 (menyapu berat .60, hemat .55),
     partikel maks 65% (hemat 45%); selama battle kualitas hanya turun. */
- const _capPr=_hematFc?.55:(_berat.includes(save.weapon)||_berat.includes(weapon))?.60:.66;
+ /* v11.25: shell (kontak 360 nempel terus, laporan masih kadang FC)
+    mulai paling ringan; menyapu berat berikutnya; sisanya tetap ringan. */
+ const _shell=save.weapon==="shell"||weapon==="shell";
+ const _capPr=_hematFc?.5:_shell?.55:(_berat.includes(save.weapon)||_berat.includes(weapon))?.58:.62;
  if(quality.pixelRatio>_capPr){quality.pixelRatio=_capPr;
   if(renderer){renderer.setPixelRatio(quality.pixelRatio);
    renderer.setSize(innerWidth,innerHeight)}}
- quality.particleScale=Math.min(quality.particleScale,_hematFc?.45:.65);
- quality.frameEma=33.3;quality.costEma=8;quality.checkT=1.4;
+ quality.particleScale=Math.min(quality.particleScale,_hematFc?.4:_shell?.5:(_berat.includes(save.weapon)||_berat.includes(weapon))?.55:.6);
+ quality.frameEma=33.3;quality.costEma=8;quality.checkT=.7; /* v11.25 penjaga kualitas mulai menilai lebih awal */
  P=makeBot({name:save.name||"ROBOT NABILLA",color:save.color,weapon:save.weapon,flame:save.flameMod,custom:save.custom},true);
  E=makeBot({name:opp.name,color:opp.color,weapon:opp.weapon,flame:opp.flame,dur:opp.dur,speed:opp.speed,skill:opp.skill,dmgMul:opp.dmgMul,style:opp.style,custom:oppCustom(oppIdx,weapon)},false);
  B={oppIdx,opp,t:0,duration,timeLeft:duration,over:false,paused:false,count:3.6,koT:0,koBot:null,koCount:0,koShown:-1,resumeGrace:0,
@@ -2986,8 +3004,8 @@ function updateBot(bot,foe,ctrl,dt){
  else bot.immobileT=Math.max(0,bot.immobileT-dt*2);
  bot.texUploadT-=dt;
  if(bot.texUploadT<=0){const _dirty=(bot.mesh.allTex||[bot.mesh.bodyTex]).filter(t=>t.dirty);
-  if(_dirty.length){bot.texUploadT=1.2; /* v11.18: upload maks ~0,8x/dtk per robot, hanya zona yang berubah */
-   _dirty.forEach(t=>{t.tex.needsUpdate=true;t.dirty=false})}
+  if(_dirty.length){bot.texUploadT=_dirty.length>2?.9:1.8; /* v11.25: maks 2 zona per giliran, sisanya menyusul — upload tekstur tidak menumpuk bareng hantaman shell beruntun */
+   _dirty.slice(0,2).forEach(t=>{t.tex.needsUpdate=true;t.dirty=false})}
   else bot.texUploadT=.3} /* v11.22: dulu filter+alokasi array tiap sub-langkah 120Hz walau tidak ada yang kotor */
 }
 const _liftE=new THREE.Euler(),_liftV=new THREE.Vector3(),_liftC=new THREE.Vector3();
@@ -3370,7 +3388,11 @@ function updateBattleStep(dt){
      0<->.42, spinner .20, engine .18 — semua bertumpuk di atas musik). */
   const lv=(a,t)=>{if(a)a.volume+=(clamp(t,0,1)-a.volume)*Math.min(1,dt*5)};
   lv(loops.engine,.02+clamp(Math.hypot(P.vx,P.vz)/9,0,1)*.06);
-  lv(loops.spinner,Math.max(P.spin,E.spin)*.09);
+  const _spinMax=Math.max(P.spin,E.spin);
+  if(loops.spinner&&!_hematFc){ /* v11.25 decoder spinner hanya saat berputar */
+   if(_spinMax>.03&&loops.spinner.paused)playLoop(loops.spinner);
+   else if(_spinMax<=.01&&!loops.spinner.paused&&loops.spinner.volume<.01)loops.spinner.pause()}
+  lv(loops.spinner,_spinMax*.09);
   const _flaming=(P.flaming||E.flaming)&&!_hematFc; /* v11.19 mode hemat: tanpa decoder api */
   if(loops.flame){if(_flaming&&loops.flame.paused)playLoop(loops.flame);
    else if(!_flaming&&!loops.flame.paused&&loops.flame.volume<.01)loops.flame.pause()}
@@ -3813,8 +3835,8 @@ function loop(ts,gen){
      lanjut; toast hanya sekali supaya tidak spam. */
   _loopErr++;
   if(_loopErr===1){try{toast("⚠️ Gangguan sesaat dipulihkan otomatis — game lanjut")}catch(e){}}
-  if(_loopErr%5===0&&quality.pixelRatio>.55){quality.pixelRatio=Math.max(.55,quality.pixelRatio-.13);
-   quality.particleScale=Math.max(.35,quality.particleScale-.2);
+  if(_loopErr%5===0&&quality.pixelRatio>.45){quality.pixelRatio=Math.max(.45,quality.pixelRatio-.1); /* v11.25 lantai sama dgn governor */
+   quality.particleScale=Math.max(.25,quality.particleScale-.25);
    try{renderer.setPixelRatio(quality.pixelRatio);
     renderer.setSize(innerWidth,innerHeight)}catch(e){}}
   lastTs=0;_physAcc=0;
