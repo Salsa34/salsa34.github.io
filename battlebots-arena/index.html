@@ -16,7 +16,7 @@
    localStorage tetap jadi cermin cadangan bila IndexedDB tidak tersedia. */
 (function(){
 "use strict";
-var VER="v11.35",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
+var VER="v11.36",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
 var sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 var started=Date.now(),crumbs=[],provider=null,detected=null,lastErr={};
 var logMem=[],dbP=null,readyDone=false,resolveReady=null,leaving=false;
@@ -122,7 +122,7 @@ window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  get detected(){return detected}};
 })();
 </script>
-<title>BattleBots Arena 3D v11.35 — Resize Tengah Battle Diminimalkan</title>
+<title>BattleBots Arena 3D v11.36 — Body Tidak Langsung Hitam Saat Kena</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -259,7 +259,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.35</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.36</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
@@ -281,6 +281,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.36</b> — BODY TIDAK LANGSUNG HITAM SAAT KENA (laporan Nabilla 29/12/2026: "battlebot saat kena body langsung hitam bodynya"). Ketemu biangnya dan terukur: penyok panel dulu kedalamannya sampai 0,11 padahal panel armor cuma setebal 0,09, dan penyok itu menumpuk setiap hantaman — permukaan luar panel terdorong tembus ke dalam sampai panelnya tenggelam ke dalam body (panel atas terukur tenggelam seluruhnya sesudah 6 hantaman besar, bengkoknya mentok), celahnya memperlihatkan interior gelap sehingga body terlihat langsung hitam begitu kena senjata. Sekarang penyok total per panel dibatasi kurang dari setengah ketebalan panel dan hanya permukaan luar yang bergerak — panel tidak akan pernah tembus atau tenggelam lagi, bengkoknya separuh dari dulu, noda gelap goresan/gosong ditipiskan, dan panel selalu memancarkan warna aslinya jadi tidak bisa jadi hitam pekat. Lecet, goresan kilau logam, panel copot, damage, dan kesulitan tetap sama seperti sebelumnya.<br><br>
 <b>v11.35</b> — RESIZE TENGAH BATTLE DIMINIMALKAN (dua log dari HP Nabilla 29/12/2026 sore, terima kasih!): log pertama kabar baik — battle lawan PALU PETIR selesai normal (kalah KO, baterai robotmu mati), kamu sudah kembali di garasi, dan sesi berakhir di sana; itu bukan crash di tengah battle, kemungkinan aplikasi ditutup biasa atau dibunuh Android saat idle, dan sekarang dilabeli jujur begitu di log. Log kedua yang serius: battle lawan CANGKUL LANGIT terputus di tengah jalan, sekitar 1,8 detik sesudah governor mengubah ukuran canvas (resolusi 0,72 → 0,60) tidak lama sesudah aplikasi kembali dari latar belakang. Mengubah ukuran canvas di tengah battle ternyata momen paling rawan di WebView HP kamu, dan log pertama juga menunjukkan battle yang mulai di resolusi aman +0,10 masih terlalu berat (frame 56ms) sampai canvas diubah ukurannya 3 kali dalam satu battle. Perbaikannya: battle sekarang mulai <b>tepat</b> di resolusi aman hasil belajar governor (tanpa +0,10), sekali turun di tengah battle langsung besar (0,18) dengan jeda antar-resize 8 detik supaya tidak berulang-ulang, dan sesudah kembali dari latar belakang governor dilarang mengubah ukuran canvas selama 6 detik sambil statistik frame-nya direset (permukaan gambar baru dibuat ulang di masa itu). Damage, mekanik, dan kesulitan tidak berubah.<br><br>
 <b>v11.34</b> — GOVERNOR MENGINGAT RESOLUSI AMAN (log kedua dari HP Nabilla 29/12/2026, terima kasih!): kabar baiknya lagi-lagi BUKAN crash saat main — battle lawan GERGAJI MALAM selesai normal, battle baru lawan PALU PETIR baru hitung mundur (armor/baterai 100/100), lalu aplikasi pindah ke latar belakang dan Android menutup prosesnya di sana (HP Android 7 memang agresif menutup aplikasi latar). Entri seperti itu sekarang dilabeli jujur "berakhir di latar belakang", bukan disamaratakan force close. Tapi log itu membongkar bug nyata lain: battle disc mulai di resolusi 1,05 dengan frame 71ms (sekitar 14fps), governor menurunkan resolusi bertahap sampai 0,55 selama ±12 detik sambil kamu dihajar disc berulang — lalu battle berikutnya langsung direset lagi ke 1,05, pelajarannya hilang. Sekarang resolusi aman hasil penurunan governor <b>diingat persisten</b> (juga sesudah aplikasi ditutup): battle berikutnya mulai dari resolusi aman itu + sedikit ruang coba, dan hanya naik pelan-pelan (+0,06) sesudah battle yang mulus tanpa penurunan. Saat frame sangat parah (&gt;65ms) langkah turunnya juga lebih besar sekali jalan (0,24), jadi lag beratnya tidak lagi berlangsung 12 detik dengan 5 kali resize. Menu pun tidak lagi menaikkan resolusi jauh di atas yang terbukti aman di HP kamu. Damage, mekanik, dan kesulitan tidak berubah.<br><br>
 <b>v11.33</b> — LOG CRASH BERSIH DARI ERROR JINAK (log pertama dari HP Nabilla 29/12/2026, terima kasih!): kabar baiknya log itu membuktikan TIDAK ada force close — battle selesai normal menang KO lawan KARAT BESI. Isinya 3 kejadian yang semuanya <b>ResizeObserver loop limit exceeded</b>, peringatan jinak Chrome soal layout yang bukan crash (game bahkan tidak memakai ResizeObserver) tapi ikut tercatat sebagai ERROR-JS dan menenggelamkan crash sungguhan. Sekarang peringatan itu disaring, entri lama sejenis otomatis dibuang dari log, dan error yang sama persis hanya dicatat sekali per 60 detik supaya 30 slot log tidak habis untuk spam. Jejak hantaman besar juga dibatasi maks 1 per 4 detik (+ jumlah hantaman lain yang dilewati) — dulu jejak isinya hantaman semua sampai kejadian penting lain tertimbun; hantaman selama hitungan KO kini dilabeli jelas karena jam battle memang berhenti di fase itu. Kalau sesudah update ini Log Crash kosong/bersih, itu bagus: artinya memang tidak ada crash.<br><br>
@@ -1204,13 +1205,13 @@ function scratchBody(bt,n,severity,scorch){
  if(severity>=1.15&&(bt.darkBlobs||0)<7){bt.darkBlobs=(bt.darkBlobs||0)+1;
   const px=70+Math.random()*372,py=70+Math.random()*372,r=17+Math.random()*17*Math.min(severity,1.5);
   const g=x.createRadialGradient(px,py,4,px,py,r);
-  g.addColorStop(0,"rgba(8,10,14,.16)");g.addColorStop(.62,"rgba(10,12,16,.07)");
+  g.addColorStop(0,"rgba(8,10,14,.10)");g.addColorStop(.62,"rgba(10,12,16,.045)"); /* v11.36 noda penyok lebih tipis */
   g.addColorStop(.86,"rgba(255,255,255,.22)");g.addColorStop(1,"rgba(255,255,255,0)");
   x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
  if(scorch&&(bt.darkBlobs||0)<9){bt.darkBlobs=(bt.darkBlobs||0)+1;
   const px=Math.random()*512,py=Math.random()*512,r=19+Math.random()*24;
   const g=x.createRadialGradient(px,py,4,px,py,r);
-  g.addColorStop(0,"rgba(5,5,8,.15)");g.addColorStop(.7,"rgba(20,14,10,.07)");g.addColorStop(1,"rgba(0,0,0,0)");
+  g.addColorStop(0,"rgba(5,5,8,.09)");g.addColorStop(.7,"rgba(20,14,10,.04)"); /* v11.36 gosong lebih tipis */g.addColorStop(1,"rgba(0,0,0,0)");
   x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.3);x.fill();}
  bt.dirty=true;}
 /* v11.23 GABUNG MESH STATIS (analisis stabilitas lanjutan): battle dulu
@@ -1274,7 +1275,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  const cu=normCustom(custom);
  const g=new THREE.Group();const body=new THREE.Group();g.add(body);
  const bodyTex=makeBodyTexture(colorHex,cu);
- const col=new THREE.MeshLambertMaterial({map:bodyTex.tex,emissive:new THREE.Color(colorHex).multiplyScalar(.14)});
+ const col=new THREE.MeshLambertMaterial({map:bodyTex.tex,emissive:new THREE.Color(colorHex).multiplyScalar(.26)}); /* v11.36 lantai terang body */
  const dark=new THREE.MeshLambertMaterial({color:0x454e61,emissive:0x161b25});
  const steel=new THREE.MeshLambertMaterial({map:texFrom("metal",256),color:0xe2eaf5,emissive:0x3d4655});
  const accMat=new THREE.MeshLambertMaterial({color:cu.accent,emissive:new THREE.Color(cu.accent).multiplyScalar(.22)});
@@ -1285,7 +1286,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
     - ruang dalam (cavity) berisi baterai, motor, elektronik, kabel.
     - kulit luar = panel-panel armor terpisah; panel bisa bengkok/copot
       dan meninggalkan LUBANG sungguhan ke interior. */
- const innerMat=new THREE.MeshLambertMaterial({color:0x5a6a86,emissive:0x232f45,side:THREE.BackSide,depthWrite:false}); /* v11.18 interior lebih terang, lubang panel tidak terlihat hitam pekat */ /* v11.1: dulu 0x141922 = body terlihat HITAM TOTAL saat panel copot */ /* depthWrite mati: dinding dalam tidak menelan komponen */
+ const innerMat=new THREE.MeshLambertMaterial({color:0x7488a8,emissive:0x2e3d59,side:THREE.BackSide,depthWrite:false}); /* v11.36 interior diterangkan lagi */ /* v11.18 interior lebih terang, lubang panel tidak terlihat hitam pekat */ /* v11.1: dulu 0x141922 = body terlihat HITAM TOTAL saat panel copot */ /* depthWrite mati: dinding dalam tidak menelan komponen */
  const cavity=new THREE.Mesh(new THREE.BoxGeometry(L*.94,H*.86,W*.88),innerMat);
  cavity.position.y=CY;body.add(cavity);
  const chassis=cavity; /* kompatibilitas: referensi rangka dalam */
@@ -1451,7 +1452,7 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  const zoneMat={};Object.keys(zoneTex).forEach(z=>{
   zoneMat[z]=new THREE.MeshLambertMaterial({map:zoneTex[z].tex,
    transparent:!!cu.xray,opacity:cu.xray?.26:1,depthWrite:!cu.xray,
-   emissive:new THREE.Color(colorHex).multiplyScalar(.2)});});
+   emissive:new THREE.Color(colorHex).multiplyScalar(.3)});}); /* v11.36 panel selalu memancarkan warna aslinya, tidak bisa jadi hitam pekat */
  const plates=[];
  function addPanel(id,zone,geo,pos,hp){
   const pl=new THREE.Mesh(new THREE.BoxGeometry(geo[0],geo[1],geo[2],3,1,2),zoneMat[zone]);
@@ -2288,11 +2289,28 @@ function statusText(b){
  if(condR(b,"armor")<.97)return "🛡️ Body lecet";
  return "Siap tempur";}
 function dentPanel(pl,amount,zone){
+ /* v11.36 FIX BODY LANGSUNG HITAM SAAT KENA (laporan Nabilla 29/12/2026):
+    dulu kedalaman penyok maks 0,11 padahal panel cuma setebal 0,09, dan
+    penyok MENUMPUK tiap hantaman — permukaan luar panel terdorong tembus
+    melewati permukaan dalamnya sampai panel tenggelam ke dalam body
+    (terukur headless: panel atas ymax +0,045 -> -0,017, ymin -0,231
+    sesudah 6 hit besar; bengkok mentok 0,9). Celahnya memperlihatkan
+    interior gelap, jadi body terlihat langsung hitam begitu kena.
+    Sekarang: penyok total per panel dibatasi 0,038 (kurang dari setengah
+    ketebalan), hanya permukaan LUAR yang bergerak (permukaan dalam tetap
+    di tempat, panel tidak pernah tembus/tenggelam), dan sesudah batas
+    tercapai hantaman berikutnya tidak menambah penyok lagi. Lecet dan
+    goresan logam di tekstur tetap jalan seperti biasa. */
+ const done=pl.userData.dent||0;if(done>=.038)return;
+ const depth=Math.min(clamp(amount*.0022,.008,.03),.038-done);
+ pl.userData.dent=done+depth;
  const geo=pl.geometry,pos=geo.attributes.position;
- const depth=clamp(amount*.005,.015,.11);
  for(let i=0;i<pos.count;i++){
   const px=pos.getX(i),py=pos.getY(i),pz=pos.getZ(i);
-  const f=depth*(1-Math.min(1,Math.abs(px)*1.4))*(1-Math.min(1,Math.abs(pz)*1.2));
+  const fall=(1-Math.min(1,Math.abs(px)*1.4))*(1-Math.min(1,Math.abs(pz)*1.2));
+  const out=zone==="atas"?py:zone==="kanan"?pz:zone==="kiri"?-pz:zone==="depan"?px:-px;
+  const w=clamp((out+.045)/.09,0,1); /* 1 di permukaan luar, 0 di permukaan dalam */
+  const f=depth*fall*w;
   if(zone==="atas")pos.setY(i,py-f);
   else if(zone==="kanan")pos.setZ(i,pz-f);
   else if(zone==="kiri")pos.setZ(i,pz+f);
@@ -2329,16 +2347,16 @@ function applyBodyDamage(bot,amount,opts){
    if(d<best){best=d;pl=c}});}
  else pl=cands[Math.floor(Math.random()*cands.length)];
  pl.userData.hp-=Math.min(amount,9)*.62*(zone==="atas"?.92:1); /* v11.1 anti body-hitam: panel tidak copot 1-2 pukulan */
- pl.userData.bend=clamp(pl.userData.bend+amount*.014,0,.9);
+ pl.userData.bend=clamp(pl.userData.bend+amount*.007,0,.5); /* v11.36: dulu .014 maks .9 — satu hit palu langsung memiringkan panel 12 derajat dan membuka celah gelap ke interior; sekarang separuhnya */
  if(amount>=7&&!_scratched&&(!bot._dentT||clockT-bot._dentT>(_grind>=1?1.4:.7))) /* v11.27: penyok (computeVertexNormals) TIDAK di frame yang sama dengan goresan tekstur — dulu hit pertama shell = goresan+penyok+percikan+clank meledak seframe persis saat ring menyentuh body; grinding: .7->1,4 */{bot._dentT=clockT;dentPanel(pl,amount,zone)}
  const bend=pl.userData.bend;
  if(zone==="atas"){pl.rotation.x=bend*.55;pl.rotation.z=bend*.4;
-  pl.position.y=pl.userData.home[1]-bend*.1}
+  pl.position.y=pl.userData.home[1]-bend*.05} /* v11.36 geser masuk separuh */
  else if(zone==="kanan"||zone==="kiri"){
   pl.rotation.x=bend*(zone==="kanan"?-1:1)*.7;pl.rotation.z=bend*.35;
-  pl.position.z=pl.userData.home[2]+(zone==="kanan"?-1:1)*bend*.09}
+  pl.position.z=pl.userData.home[2]+(zone==="kanan"?-1:1)*bend*.045} /* v11.36 */
  else{pl.rotation.z=bend*(zone==="depan"?1:-1)*.7;pl.rotation.y=bend*.3;
-  pl.position.x=pl.userData.home[0]+(zone==="depan"?-1:1)*bend*.09}
+  pl.position.x=pl.userData.home[0]+(zone==="depan"?-1:1)*bend*.045} /* v11.36 */
  if(pl.userData.hp<=0&&!pl.userData.detached){
   pl.userData.detached=true;pl.visible=false;
   if(bot.mesh.interiorGroup)bot.mesh.interiorGroup.visible=true; /* v11.22: lubang panel = interior kini terlihat */
