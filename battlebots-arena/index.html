@@ -16,7 +16,7 @@
    localStorage tetap jadi cermin cadangan bila IndexedDB tidak tersedia. */
 (function(){
 "use strict";
-var VER="v11.37",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
+var VER="v11.38",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
 var sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 var started=Date.now(),crumbs=[],provider=null,detected=null,lastErr={};
 var logMem=[],dbP=null,readyDone=false,resolveReady=null,leaving=false;
@@ -113,7 +113,7 @@ Promise.all([idbGet("live"),idbGet("log")]).then(function(vals){
  }else persistLog();
  heartbeat(false);resolveReady(detected);
 }).catch(function(){readyDone=true;heartbeat(false);resolveReady(null)});
-setInterval(function(){if(readyDone&&!document.hidden)heartbeat(false)},1000);
+var _hbN=0;setInterval(function(){if(!readyDone||document.hidden)return;if(window.__BBSELAMAT&&(++_hbN%2))return; /* v11.38 mode selamat: heartbeat 2 dtk, snapshot tetap cukup segar untuk log crash */heartbeat(false)},1000);
 window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  readLog:function(){return logMem.slice()},
  clear:function(){logMem=[];detected=null;
@@ -122,7 +122,7 @@ window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  get detected(){return detected}};
 })();
 </script>
-<title>BattleBots Arena 3D v11.37 — Body Tidak Hitam di Hantaman Pertama</title>
+<title>BattleBots Arena 3D v11.38 — Mode Selamat Anti Terputus</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -259,7 +259,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.37</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.38</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
@@ -281,6 +281,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.38</b> — MODE SELAMAT ANTI TERPUTUS (log crash Nabilla 30/12/2026 07.02, terima kasih log-nya — sangat membantu). Bedah log-nya: battle lifter vs PALU PETIR Legenda terputus di tengah jalan, TAPI bukan error game — errorLoop 0, memori cuma 10MB, segitiga cuma 4.644, drawCall 92. Yang terjadi: HP kamu sudah di mode hemat paling ringan (resolusi 0,45, partikel 0,2 — lantai terendah governor) tapi frame tetap 59,7ms, jadi governor kehabisan tuas: tidak ada lagi yang bisa diturunkan, dan game terus memaksa target 30fps tanpa jeda napas sampai Android membunuh prosesnya. Sekarang ada MODE SELAMAT: kalau beban parah bertahan padahal kualitas sudah di lantai — atau HP terbukti di lantai sejak battle sebelumnya terputus, seperti HP kamu — game langsung turun ke render 20fps sejak hitungan mundur supaya CPU/GPU dapat jeda napas tiap frame dan tidak kepanasan, fisika tetap 60Hz realtime (gerakan tidak slow-mo), HUD/suara/log crash direnggangkan. Menu mode hemat juga tidak lagi naik resolusi mengabaikan resolusi aman (di log kamu menu sempat turun dua kali sebelum battle mulai). Damage, mekanik, dan kesulitan tidak berubah — battle-nya saja yang dibuat sanggup diselesaikan HP kamu sampai akhir.<br><br>
 <b>v11.37</b> — BODY TIDAK HITAM DI HANTAMAN PERTAMA (laporan Nabilla 30/12/2026: "bug body hantaman pertama hitam" — v11.36 kemarin belum tuntas, maaf ya). Kali ini biang sebenarnya ketemu dan terukur: bukan tekstur dan bukan penyok (tekstur zona yang kena tetap terang, penyok bahkan belum jalan di hantaman pertama), melainkan BENGKOK panelnya. Tiap damage menaikkan bengkok panel tanpa jeda, jadi kontak spinner pertama saja (4 hantaman beruntun dalam ~2 detik) sudah membuat panel miring 20 derajat — satu tepinya tenggelam ke dalam body dan celahnya memperlihatkan interior gelap, makanya body terlihat langsung hitam begitu kena. Sekarang bengkok panel lajunya seperempat dari dulu dengan batas miring sekitar 5 derajat saja, dinding dalam body dicat warna robot itu sendiri jadi celah antar-panel tidak akan pernah terlihat hitam, panel selalu memancarkan warna aslinya, dan noda gelap goresan/gosong ditipiskan lagi. Lecet kilau logam, panel copot, damage, dan kesulitan tidak berubah.<br><br>
 <b>v11.36</b> — BODY TIDAK LANGSUNG HITAM SAAT KENA (laporan Nabilla 29/12/2026: "battlebot saat kena body langsung hitam bodynya"). Ketemu biangnya dan terukur: penyok panel dulu kedalamannya sampai 0,11 padahal panel armor cuma setebal 0,09, dan penyok itu menumpuk setiap hantaman — permukaan luar panel terdorong tembus ke dalam sampai panelnya tenggelam ke dalam body (panel atas terukur tenggelam seluruhnya sesudah 6 hantaman besar, bengkoknya mentok), celahnya memperlihatkan interior gelap sehingga body terlihat langsung hitam begitu kena senjata. Sekarang penyok total per panel dibatasi kurang dari setengah ketebalan panel dan hanya permukaan luar yang bergerak — panel tidak akan pernah tembus atau tenggelam lagi, bengkoknya separuh dari dulu, noda gelap goresan/gosong ditipiskan, dan panel selalu memancarkan warna aslinya jadi tidak bisa jadi hitam pekat. Lecet, goresan kilau logam, panel copot, damage, dan kesulitan tetap sama seperti sebelumnya.<br><br>
 <b>v11.35</b> — RESIZE TENGAH BATTLE DIMINIMALKAN (dua log dari HP Nabilla 29/12/2026 sore, terima kasih!): log pertama kabar baik — battle lawan PALU PETIR selesai normal (kalah KO, baterai robotmu mati), kamu sudah kembali di garasi, dan sesi berakhir di sana; itu bukan crash di tengah battle, kemungkinan aplikasi ditutup biasa atau dibunuh Android saat idle, dan sekarang dilabeli jujur begitu di log. Log kedua yang serius: battle lawan CANGKUL LANGIT terputus di tengah jalan, sekitar 1,8 detik sesudah governor mengubah ukuran canvas (resolusi 0,72 → 0,60) tidak lama sesudah aplikasi kembali dari latar belakang. Mengubah ukuran canvas di tengah battle ternyata momen paling rawan di WebView HP kamu, dan log pertama juga menunjukkan battle yang mulai di resolusi aman +0,10 masih terlalu berat (frame 56ms) sampai canvas diubah ukurannya 3 kali dalam satu battle. Perbaikannya: battle sekarang mulai <b>tepat</b> di resolusi aman hasil belajar governor (tanpa +0,10), sekali turun di tengah battle langsung besar (0,18) dengan jeda antar-resize 8 detik supaya tidak berulang-ulang, dan sesudah kembali dari latar belakang governor dilarang mengubah ukuran canvas selama 6 detik sambil statistik frame-nya direset (permukaan gambar baru dibuat ulang di masa itu). Damage, mekanik, dan kesulitan tidak berubah.<br><br>
@@ -824,11 +825,29 @@ function adaptQuality(dt,costMs){
    if(screen==="battle"){quality._learnedPr=quality.pixelRatio;quality._droppedBattle=true;_simpanLearned()} /* v11.34 */
    _crumb("resolusi turun "+_prLama.toFixed(2)+" -> "+quality.pixelRatio.toFixed(2)+" (frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
-   _resizeCd=screen==="battle"?8:2;repaintHud();}} /* v11.35 jeda resize battle 4->8dtk: realokasi framebuffer tengah battle diminimalkan */
+   _resizeCd=screen==="battle"?8:2;repaintHud();}
+  /* v11.38 MODE SELAMAT (log Nabilla 30/12/2026 07.02, Redmi Note 5A Android
+     7.1.2, lifter vs PALU PETIR Legenda): battle SUDAH mulai di lantai hemat
+     (resolusi 0,45, partikel 0,2) tapi frame tetap 59,7ms / biaya 40,2ms,
+     drawCall cuma 92, segitiga 4.644, memori 10MB, errorLoop 0 — jadi bukan
+     error JS dan bukan geometri; governor kehabisan tuas (tidak ada lagi
+     yang bisa diturunkan) dan game terus memaksa target 30fps tanpa jeda
+     napas sampai proses WebView dibunuh Android di t=27,4. Sekarang bila
+     beban parah bertahan ±1,8 dtk padahal kualitas sudah di lantai, game
+     masuk MODE SELAMAT untuk sisa battle itu: render 20fps (CPU/GPU dapat
+     jeda napas tiap frame, panas turun), fisika tetap 60Hz realtime,
+     HUD/audio/heartbeat direnggangkan. Sekali masuk tidak keluar di battle
+     yang sama (anti-osilasi seperti fps 60 v11.31). */
+  if(screen==="battle"&&_parah&&quality.particleScale<=.2&&quality.pixelRatio<=_prFloor+.001){
+   if(++quality._selamatN>=6&&!quality._selamat){quality._selamat=true;
+    try{window.__BBSELAMAT=true}catch(e){}
+    _crumb("MODE SELAMAT 20fps (sudah di lantai kualitas tapi frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
+    try{toast("🛡️ Mode selamat 20fps — HP diringankan supaya battle tidak terputus")}catch(e){}}}
+  else if(!_parah)quality._selamatN=0;}
  else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&
-         quality.pixelRatio<(_hematFc?.75:(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr))){ /* v11.31 menu hormati mode hemat; v11.34 menu juga tidak naik jauh di atas resolusi aman hasil belajar governor */
+         quality.pixelRatio<(_hematFc?Math.min(.75,quality._learnedPr?quality._learnedPr+.15:.75):(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr))) /* v11.38: menu hemat dulu naik ke .75 mengabaikan learned .45 (log 30/12: menu turun .75->.68->.61 sebelum battle, 2x resize + panas sebelum mulai) — sekarang menu hemat maks learned+.15 */{ /* v11.31 menu hormati mode hemat; v11.34 menu juga tidak naik jauh di atas resolusi aman hasil belajar governor */
   quality.particleScale=Math.min(_hematFc?.45:1,quality.particleScale+.15);
-  if(_resizeCd<=0){quality.pixelRatio=Math.min(_hematFc?.75:(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr),quality.pixelRatio+.08); /* v11.34 */
+  if(_resizeCd<=0){quality.pixelRatio=Math.min(_hematFc?Math.min(.75,quality._learnedPr?quality._learnedPr+.15:.75):(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr),quality.pixelRatio+.08); /* v11.38 */ /* v11.34 */
    renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
    _resizeCd=2;repaintHud();}}}const CAMNAMES=["Arena","Chase","Atas","Sinematik"];
 let sawDiscs=[],screws=[],pulverizer,ledMat;
@@ -2174,7 +2193,13 @@ function startBattle(oppIdx,opts){
  if(renderer){renderer.setPixelRatio(quality.pixelRatio);
   renderer.setSize(innerWidth,innerHeight);_resizeCd=4}
  quality._beratBattle=_shell||_berat.includes(save.weapon)||_berat.includes(weapon);
- quality._smoothDead=false;quality._phys60=false;
+ quality._smoothDead=false;quality._phys60=false;quality._selamatN=0;
+ /* v11.38: HP yang battle sebelumnya terputus DAN resolusi amannya sudah di
+    lantai hemat (.45) terbukti tidak sanggup target 30fps — langsung mode
+    selamat 20fps sejak hitungan mundur, jangan tunggu governor membuktikan
+    lagi sambil HP kepanasan (log 30/12: frame 59,7ms sejak awal battle). */
+ quality._selamat=!!(_hematFc&&quality._learnedPr&&quality._learnedPr<=.46);
+ try{window.__BBSELAMAT=quality._selamat}catch(e){}
  quality.particleScale=Math.min(quality.particleScale,_hematFc?.35:_shell?.45:(_berat.includes(save.weapon)||_berat.includes(weapon))?.5:.6); /* v11.26 partikel awal shell .5->.45 */
  quality.targetFps=30;quality._smoothN=0;quality._smoothCd=0; /* v11.30 battle selalu mulai 30fps, naik hanya terbukti ringan */
  quality.frameEma=33.3;quality.costEma=8;quality.checkT=.7; /* v11.25 penjaga kualitas mulai menilai lebih awal */
@@ -2206,10 +2231,11 @@ function startBattle(oppIdx,opts){
   camPos.set(0,_port?30:23,_port?43:36);camLook.set(0,0,-1);
   if(camera){camera.position.copy(camPos);camera.lookAt(camLook)}}
  banner("SIAP…",1100);sfx("horn",.7);hideKoCount();_physAcc=0;
- if(_hematFc)toast("🛡️ Mode hemat aktif (battle sebelumnya terputus) — grafis diringankan");
+ if(quality._selamat)toast("🛡️ Mode selamat 20fps aktif — HP diringankan supaya battle tidak terputus");
+ else if(_hematFc)toast("🛡️ Mode hemat aktif (battle sebelumnya terputus) — grafis diringankan");
  setTimeout(()=>{starting=false},400);
  buildCondBars();updateHUD();repaintHud(); /* v11.29 HUD bersih sejak frame pertama */
- _crumb("battle mulai: "+save.weapon+" vs "+E.name+" ("+weapon+") kesulitan "+diff.name+(_hematFc?" mode hemat":"")+" resolusi "+quality.pixelRatio.toFixed(2)); /* v11.32 */
+ _crumb("battle mulai: "+save.weapon+" vs "+E.name+" ("+weapon+") kesulitan "+diff.name+(_hematFc?" mode hemat":"")+(quality._selamat?" mode selamat 20fps":"")+" resolusi "+quality.pixelRatio.toFixed(2)); /* v11.32 */
 }
 let _resultImgReady=null;
 function preloadResultImg(playerWon){ /* v11.14: decode gambar hasil LEBIH AWAL (sejak hitungan KO mulai, beban lagi ringan) supaya transisi ke halaman hasil tidak men-decode apa pun */
@@ -2219,6 +2245,7 @@ function preloadResultImg(playerWon){ /* v11.14: decode gambar hasil LEBIH AWAL 
   if(im.decode)im.decode().catch(()=>{})}catch(e){}}
 function endBattle(playerWon,reason){
  if(!B||B.over)return;B.over=true;hideKoCount();B.winner=playerWon?P:E;
+ quality._selamat=false;quality._selamatN=0;try{window.__BBSELAMAT=false}catch(e){} /* v11.38: mode selamat hanya selama battle itu; menu/hasil kembali normal */
  _crumb("battle selesai normal: "+(playerWon?"MENANG":"KALAH")+" — "+reason); /* v11.32 */
  preloadResultImg(playerWon);
  $("hud").classList.add("over"); /* v11.14: kontrol HUD hilang, banner MENANG/KALAH tetap */
@@ -3761,12 +3788,12 @@ function updateBattleStep(dt){
  if(B.duration&&B.timeLeft<=0&&!B.over){
   const score=(b,foe)=>b.dmgDealt*2+b.aggro+b.control+(1-condAvg(foe))*90;
   endBattle(score(P,E)>=score(E,P),"⏱️ Waktu habis — keputusan juri (damage komponen + agresi + kontrol + kondisi lawan).");}
- hudAcc+=dt;if(hudAcc>=.35){hudAcc=0;updateHUD()} /* v11.31 repaint HUD 4,5x->2,9x/dtk */
+ hudAcc+=dt;if(hudAcc>=(quality._selamat?.8:.35)){hudAcc=0;updateHUD()} /* v11.31 repaint HUD 4,5x->2,9x/dtk; v11.38 selamat 1,25x/dtk */
  /* volume loop audio mengikuti keadaan — v11.30 cukup 15Hz (dulu tiap
     sub-langkah fisika 120Hz menulis .volume 5 elemen media = kerja DOM
     sia-sia yang ikut menggerus frame) */
  _audioAcc+=dt;
- if(audioStarted&&!muted&&_audioAcc>=1/15){
+ if(audioStarted&&!muted&&_audioAcc>=(quality._selamat?1/6:1/15)){ /* v11.38 selamat: volume loop 6Hz cukup */
   const adt=_audioAcc;_audioAcc=0;
   const lv=(a,t)=>{if(a)a.volume+=(clamp(t,0,1)-a.volume)*Math.min(1,adt*5)};
   /* v11.30 SUARA MESIN JELAS+KERAS (permintaan Nabilla): dulu volume
@@ -3798,11 +3825,11 @@ function updateBattle(dt){
     (frame basi sesudah jeda/tab tidak meneleport robot menembus lawan),
     sisa utang langkah dibuang supaya tidak spiral mengejar. */
  if(!B||B.paused){_physAcc=0;return}
- _physAcc+=Math.min(dt,1/24); /* 30fps: frame telat tetap maju maks 5 sub-langkah 120Hz, bukan slow-mo */
+ _physAcc+=Math.min(dt,quality._selamat?1/18:1/24); /* 30fps: frame telat tetap maju maks 5 sub-langkah 120Hz, bukan slow-mo; v11.38 selamat 20fps: akumulator .05 = 3 sub-langkah 60Hz persis realtime */
  /* v11.31 GOVERNOR CPU (audit Farmterra): biaya frame tinggi berkelanjutan
     -> fisika 60Hz (separuh alokasi AI/tabrak per detik); pulih ke 120Hz
     bila enteng lagi. Kecepatan maks ~15m/s = .25m/langkah, aman. */
- if(quality.costEma>20)quality._phys60=true;
+ if(quality._selamat||quality.costEma>20)quality._phys60=true; /* v11.38 mode selamat fisika selalu 60Hz */
  else if(quality.costEma<11)quality._phys60=false;
  const h=quality._phys60?1/60:1/120;let n=Math.floor(_physAcc/h);
  const _nMax=quality._phys60?3:5;
@@ -4320,14 +4347,14 @@ function loopBody(ts,gen){
   _battleAcc+=rawDt;
   /* v11.14: sesudah battle selesai (jeda 2,8 dtk ke hasil) render cukup
      15fps — GPU separuh beban persis di momen transisi yang dulu force close */
-  const _fpsCap=(B&&B.over)?1/15:1/(quality.targetFps||30); /* v11.30 fps adaptif */
+  const _fpsCap=(B&&B.over)?1/15:quality._selamat?1/20:1/(quality.targetFps||30); /* v11.30 fps adaptif; v11.38 mode selamat 20fps = jeda napas CPU/GPU tiap frame */
   if(_battleAcc<_fpsCap-.006){requestAnimationFrame(t=>loop(t,gen));return}
   /* v11.30 PACING MULUS: sisa akumulator dipertahankan (dulu dibuang =
      frame berikutnya telat, ritme 30fps goyang). Sisa dibatasi satu
      frame supaya jeda panjang tidak jadi ledakan frame susulan. */
   frameDt=_battleAcc;_battleAcc=Math.min(_battleAcc-_fpsCap,_fpsCap);}
  const _cost0=performance.now();
- const dt=frozen?0:clamp(frameDt,0,screen==="battle"?1/24:.05);clockT+=dt;_frame++;
+ const dt=frozen?0:clamp(frameDt,0,screen==="battle"?(quality._selamat?1/18:1/24):.05);clockT+=dt;_frame++; /* v11.38: 20fps tetap realtime (dt .05 tidak dipotong 1/24 jadi slow-mo) */
  if(screen!=="battle"){
   _menuAcc+=dt;
   if(_menuAcc<1/30){requestAnimationFrame(t=>loop(t,gen));return}
@@ -4385,7 +4412,7 @@ try{window.__BBCRASH.setProvider(()=>{
   pemain:bot(P),musuh:bot(E),
   jarak:P&&E?+Math.hypot(P.x-E.x,P.z-E.z).toFixed(1):null,
   kualitas:{resolusi:+quality.pixelRatio.toFixed(2),partikel:+quality.particleScale.toFixed(2),
-   fpsTarget:quality.targetFps,frameMs:+quality.frameEma.toFixed(1),biayaMs:+quality.costEma.toFixed(1)},
+   fpsTarget:quality._selamat?20:quality.targetFps,selamat:!!quality._selamat,frameMs:+quality.frameEma.toFixed(1),biayaMs:+quality.costEma.toFixed(1)}, /* v11.38 */
   render:renderer?{drawCall:renderer.info.render.calls,segitiga:renderer.info.render.triangles,
    canvas:renderer.domElement.width+"x"+renderer.domElement.height}:null,
   audio:actx?actx.state:null,errorLoop:_loopErr,
