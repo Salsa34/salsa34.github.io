@@ -1,4 +1,4 @@
-// BattleBots v11.13 PWA: cache STABIL (nama tidak ganti tiap update) — aset lama
+// BattleBots v12.1 PWA (cache stabil sejak v11.13): cache STABIL (nama tidak ganti tiap update) — aset lama
 // tetap dipakai, hanya file baru yang diunduh. Update INKREMENTAL anti force-close.
 // - index.html: network-first (versi baru langsung kepakai, fallback cache offline)
 // - aset lain: cache-first, boleh dari cache versi lama lalu disalin ke cache

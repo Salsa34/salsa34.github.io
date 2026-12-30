@@ -122,7 +122,7 @@ window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  get detected(){return detected}};
 })();
 </script>
-<title>BattleBots Arena 3D v12.0 — WebGL Langsung Tanpa Library</title>
+<title>BattleBots Arena 3D v12.1 — Skeletal, Normal Map, Sky Dome, Light Baking</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -259,7 +259,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v12.0</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v12.1</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
@@ -396,6 +396,7 @@ h2{margin:18px 0 8px}
 <b>🔥 API:</b> tahan untuk menyembur. Api membakar lawan (damage lanjut + asap), tapi tangki habis &amp; nozzle bisa overheat — lepas sebentar untuk mendingin.<br>
 <b>KAMERA:</b> Arena → Chase → Atas → Sinematik.<br>
 <b>Bahaya arena:</b> gerinda lantai (killsaw) yang tenggelam di lantai lalu naik berkala setelah slot berkedip kuning, sekrup dinding, palu pulverizer di pojok.<br>
+<b>🎨 Grafis v12.1 (versi online/PWA & APK Full v5.1.0):</b> skeletal animation (bendera pojok arena &amp; pennant antena robot melambai dengan rig tulang + skinning), texture mapping diperluas (carbon, panel baja, brushed metal), normal mapping (detail permukaan kena cahaya), sky dome stadion senja berbintang, dan light baking (cahaya spotlight + bayangan tepi dipanggang ke lightmap lantai &amp; dinding).<br>
 <b>🆓 Free Battle:</b> semua lawan terbuka, atur kesulitan (Mudah/Normal/Sulit/Legenda), senjata lawan, dan durasi (termasuk tanpa batas sampai KO).<br>
 <b>Tanpa nyawa — kerusakan nyata per komponen:</b> 🛡️ armor, 🛞 roda kiri/kanan, ⚔️ senjata, 🔋 baterai, 📡 elektronik. Body tersusun dari panel-panel armor: bisa <b>lecet, penyok, bengkok, copot, sampai bolong</b> — lewat lubangnya kelihatan rangka, motor, kabel, elektronik, dan baterai di dalam. Roda rusak = robot pincang &amp; belok sendiri; senjata rusak = RPM &amp; damage turun.<br>
 <b>🔋 Baterai di dalam body:</b> pack baterai terpasang di ruang dalam chassis, bukan nempel di atas body. Ia sulit kena selama panel armor utuh — baru bisa kena kalau panel sudah bolong/jebol lalu dihantam keras, ditusuk tombak/harpoon listrik, dibakar lama, atau mendarat sangat keras. Di Garasi aktifkan <b>X-ray</b> untuk melihatnya. Baterai kena = <b>berasap + performa menurun</b>; crash parah bisa membuat <b>baterai terlempar keluar lewat lubang body</b> dan robot nyaris tak bertenaga.<br>
@@ -805,6 +806,11 @@ class Material{
   this.color=new Color(opts.color!==undefined?opts.color:0xffffff);
   this.emissive=new Color(opts.emissive!==undefined?opts.emissive:0x000000);
   this.map=opts.map||null;
+  /* v12.1 normal mapping + light baking */
+  this.normalMap=opts.normalMap||null;
+  this.normalScale=opts.normalScale!==undefined?opts.normalScale:1;
+  this.lightMap=opts.lightMap||null;
+  this.lightMapIntensity=opts.lightMapIntensity!==undefined?opts.lightMapIntensity:1;
   this.transparent=!!opts.transparent;
   this.opacity=opts.opacity!==undefined?opts.opacity:1;
   this.side=opts.side!==undefined?opts.side:FrontSide;
@@ -818,6 +824,8 @@ class Material{
  dispose(){}
  clone(){const m=new Material(this.type,{},this._lit);
   m.color.copy(this.color);m.emissive.copy(this.emissive);m.map=this.map;
+  m.normalMap=this.normalMap;m.normalScale=this.normalScale;
+  m.lightMap=this.lightMap;m.lightMapIntensity=this.lightMapIntensity;
   m.transparent=this.transparent;m.opacity=this.opacity;m.side=this.side;
   m.depthWrite=this.depthWrite;m.depthTest=this.depthTest;m.blending=this.blending;
   m.vertexColors=this.vertexColors;m.fog=this.fog;m.size=this.size;
@@ -882,6 +890,97 @@ class Sprite extends Object3D{
  constructor(material){super();this.material=material;this.isSprite=true;
   this.center={x:.5,y:.5}}
 }
+/* ---------- Skeletal animation (v12.1) ----------
+   Rig tulang sungguhan: Bone berhierarki, Skeleton menyimpan invers
+   bind-pose, SkinnedMesh men-skin vertex dari atribut skinIndex/
+   skinWeight (CPU skinning: geometri bendera/pennant kecil, aman di
+   WebGL1 HP lama tanpa uniform array tulang di shader), dan
+   AnimationClip/Mixer memutar keyframe rotasi tulang. Matriks tulang
+   dihitung RELATIF ruang induk mesh supaya gerakan robot/arena tidak
+   terhitung dua kali. */
+class Bone extends Object3D{
+ constructor(){super();this.isBone=true}
+}
+class Skeleton{
+ constructor(bones){this.bones=bones||[];
+  this.boneInverses=this.bones.map(()=>new Matrix4())}
+}
+class SkinnedMesh extends Mesh{
+ constructor(geometry,material){super(geometry,material);
+  this.isSkinnedMesh=true;this.skeleton=null;
+  this._bindPos=null;this._bindNor=null}
+ bind(skeleton){this.skeleton=skeleton;
+  let r=this;while(r.parent)r=r.parent;r.updateMatrixWorld(true);
+  const parentInv=new Matrix4().copy(
+   this.parent?this.parent.matrixWorld:new Matrix4()).invert();
+  skeleton.bones.forEach((b,i)=>{
+   const rel=new Matrix4().multiplyMatrices(parentInv,b.matrixWorld);
+   skeleton.boneInverses[i].copy(rel).invert()});
+  this._bindPos=this.geometry.attributes.position.array.slice();
+  const n=this.geometry.attributes.normal;
+  this._bindNor=n?n.array.slice():null;
+  return this}
+ updateSkinning(){const sk=this.skeleton;
+  if(!sk||!this._bindPos)return;
+  const geo=this.geometry;
+  const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
+  if(!si||!sw)return;
+  const parentInv=new Matrix4().copy(
+   this.parent?this.parent.matrixWorld:new Matrix4()).invert();
+  /* M_i = parentInv * boneWorld_i * boneInverse_i (ruang induk mesh) */
+  const mats=sk.bones.map((b,i)=>new Matrix4().multiplyMatrices(
+   new Matrix4().multiplyMatrices(parentInv,b.matrixWorld),
+   sk.boneInverses[i]));
+  const bp=this._bindPos,bn=this._bindNor;
+  const pos=geo.attributes.position.array;
+  const nor=geo.attributes.normal?geo.attributes.normal.array:null;
+  const count=geo.attributes.position.count;
+  for(let v=0;v<count;v++){
+   const x=bp[v*3],y=bp[v*3+1],z=bp[v*3+2];
+   let ox=0,oy=0,oz=0,nx=0,ny=0,nz=0;
+   for(let k=0;k<4;k++){
+    const w=sw.array[v*4+k];if(!w)continue;
+    const e=mats[Math.min(si.array[v*4+k]|0,mats.length-1)].elements;
+    ox+=w*(e[0]*x+e[4]*y+e[8]*z+e[12]);
+    oy+=w*(e[1]*x+e[5]*y+e[9]*z+e[13]);
+    oz+=w*(e[2]*x+e[6]*y+e[10]*z+e[14]);
+    if(bn&&nor){const bx=bn[v*3],by=bn[v*3+1],bz=bn[v*3+2];
+     nx+=w*(e[0]*bx+e[4]*by+e[8]*bz);
+     ny+=w*(e[1]*bx+e[5]*by+e[9]*bz);
+     nz+=w*(e[2]*bx+e[6]*by+e[10]*bz)}}
+   pos[v*3]=ox;pos[v*3+1]=oy;pos[v*3+2]=oz;
+   if(nor){const l=Math.hypot(nx,ny,nz)||1;
+    nor[v*3]=nx/l;nor[v*3+1]=ny/l;nor[v*3+2]=nz/l}}
+  geo.attributes.position.needsUpdate=true;
+  if(geo.attributes.normal)geo.attributes.normal.needsUpdate=true}
+}
+class AnimationClip{
+ constructor(name,duration,tracks){
+  this.name=name;this.duration=duration||1;this.tracks=tracks||[]}
+}
+class AnimationMixer{
+ constructor(root){this.root=root;this.time=0;this._actions=[]}
+ clipAction(clip){const a={clip,enabled:false,
+   play(){this.enabled=true;return this},
+   stop(){this.enabled=false;return this}};
+  this._actions.push(a);return a}
+ update(dt){this.time+=dt;
+  for(const a of this._actions){if(!a.enabled)continue;
+   const clip=a.clip,dur=clip.duration||1;
+   const t=((this.time%dur)+dur)%dur;
+   for(const tr of clip.tracks){
+    const times=tr.times,vals=tr.values;
+    let i=0;while(i<times.length-2&&t>times[i+1])i++;
+    const t0=times[i],t1=times[i+1];
+    let f=t1>t0?(t-t0)/(t1-t0):0;
+    f=f*f*(3-2*f); /* smoothstep antar keyframe */
+    const A=vals[i],B=vals[Math.min(i+1,vals.length-1)];
+    if(tr.property==="position")
+     tr.bone.position.set(A[0]+(B[0]-A[0])*f,
+      A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f);
+    else tr.bone.rotation.set(A[0]+(B[0]-A[0])*f,
+      A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f)}}}
+}
 class AmbientLight extends Object3D{
  constructor(color,intensity=1){super();this.isAmbientLight=true;
   this.color=new Color(color);this.intensity=intensity}
@@ -914,15 +1013,19 @@ class PerspectiveCamera extends Object3D{
 let _gl=null;
 const VS=`
 attribute vec3 position;attribute vec3 normal;attribute vec2 uv;attribute vec3 color;
+attribute vec3 tangent;
 uniform mat4 uMVP;uniform mat4 uModel;uniform mat3 uNormalMat;
 uniform vec2 uUvRepeat;uniform float uPointSize;uniform float uUseVertexColor;
 uniform mat4 uView;uniform float uPointScale;uniform float uSizeAttenuation;
 varying vec3 vNormal;varying vec3 vWorldPos;varying vec2 vUv;varying vec3 vColor;
+varying vec3 vTangent;varying vec2 vUvRaw;
 void main(){
  vec4 wp=uModel*vec4(position,1.0);
  vWorldPos=wp.xyz;
  vNormal=uNormalMat*normal;
+ vTangent=uNormalMat*tangent;
  vUv=uv*uUvRepeat;
+ vUvRaw=uv;
  vColor=mix(vec3(1.0),color,uUseVertexColor);
  gl_Position=uMVP*vec4(position,1.0);
  if(uSizeAttenuation>0.5){vec4 mv=uView*wp;
@@ -932,8 +1035,11 @@ void main(){
 const FS=`
 precision mediump float;
 varying vec3 vNormal;varying vec3 vWorldPos;varying vec2 vUv;varying vec3 vColor;
+varying vec3 vTangent;varying vec2 vUvRaw;
 uniform vec3 uColor;uniform vec3 uEmissive;uniform float uOpacity;
 uniform sampler2D uMap;uniform float uUseMap;uniform float uLit;
+uniform sampler2D uNormalMap;uniform float uUseNormal;uniform float uNormalScale;
+uniform sampler2D uLightMap;uniform float uUseLightMap;uniform float uLightMapIntensity;
 uniform vec3 uAmbient;uniform vec3 uHemiSky;uniform vec3 uHemiGround;
 uniform vec3 uDirDir[2];uniform vec3 uDirColor[2];
 uniform vec3 uPointPos[2];uniform vec3 uPointColor[2];
@@ -952,6 +1058,14 @@ void main(){
  if(uLit>0.5){
    vec3 n=normalize(vNormal);
    if(!gl_FrontFacing)n=-n;
+   if(uUseNormal>0.5){ /* normal mapping tangent-space (TBN) */
+     vec3 t=vTangent-n*dot(n,vTangent);
+     float tl=length(t);
+     if(tl>0.001){t/=tl;vec3 b=cross(n,t);
+       vec3 nm=texture2D(uNormalMap,vUv).rgb*2.0-1.0;
+       nm.xy*=uNormalScale;
+       n=normalize(t*nm.x+b*nm.y+n*max(nm.z,0.05));}
+   }
    vec3 light=uAmbient;
    float hemiMix=n.y*0.5+0.5;
    light+=mix(uHemiGround,uHemiSky,hemiMix);
@@ -968,6 +1082,8 @@ void main(){
      float diff=max(dot(n,toL/max(dist,0.001)),0.0);
      light+=uPointColor[i]*(diff*att);
    }
+   if(uUseLightMap>0.5) /* light baking: cahaya statis terpanggang */
+     light+=texture2D(uLightMap,vUvRaw).rgb*uLightMapIntensity;
    col=base*light+uEmissive;
  }
  float fogF=clamp((length(uCamPos-vWorldPos)-uFogRange.x)/
@@ -1054,8 +1170,43 @@ class WebGLRenderer{
  getSize(){return{width:this._w,height:this._h}}
  compile(scene,camera){const gl=this._gl;if(!gl)return;
   scene.traverse(o=>{if(o.geometry)this._uploadGeometry(o.geometry);
-   if(o.material&&o.material.map)this._uploadTexture(o.material.map)})}
+   if(o.material){if(o.material.map)this._uploadTexture(o.material.map);
+    if(o.material.normalMap)this._uploadTexture(o.material.normalMap);
+    if(o.material.lightMap)this._uploadTexture(o.material.lightMap)}})}
+ _computeTangents(geo){ /* tangent dari segitiga+UV untuk normal map */
+  const pos=geo.attributes.position,uv=geo.attributes.uv,
+        nor=geo.attributes.normal;
+  if(!pos||!uv||!nor||geo.attributes.tangent)return;
+  const tan=new Float32Array(pos.count*3);
+  const p=pos.array,u=uv.array;
+  const tri=(a,b,c)=>{
+   const e1x=p[b*3]-p[a*3],e1y=p[b*3+1]-p[a*3+1],e1z=p[b*3+2]-p[a*3+2];
+   const e2x=p[c*3]-p[a*3],e2y=p[c*3+1]-p[a*3+1],e2z=p[c*3+2]-p[a*3+2];
+   const du1=u[b*2]-u[a*2],dv1=u[b*2+1]-u[a*2+1];
+   const du2=u[c*2]-u[a*2],dv2=u[c*2+1]-u[a*2+1];
+   const det=du1*dv2-du2*dv1;if(Math.abs(det)<1e-9)return;
+   const r=1/det;
+   const tx=(e1x*dv2-e2x*dv1)*r,ty=(e1y*dv2-e2y*dv1)*r,
+         tz=(e1z*dv2-e2z*dv1)*r;
+   [a,b,c].forEach(i=>{tan[i*3]+=tx;tan[i*3+1]+=ty;tan[i*3+2]+=tz})};
+  const idx=geo.index?geo.index.array:null;
+  if(idx)for(let i=0;i+2<idx.length;i+=3)tri(idx[i],idx[i+1],idx[i+2]);
+  else for(let i=0;i+2<pos.count;i+=3)tri(i,i+1,i+2);
+  const n=nor.array;
+  for(let i=0;i<pos.count;i++){
+   let tx=tan[i*3],ty=tan[i*3+1],tz=tan[i*3+2];
+   const nx=n[i*3],ny=n[i*3+1],nz=n[i*3+2];
+   const d=tx*nx+ty*ny+tz*nz;
+   tx-=d*nx;ty-=d*ny;tz-=d*nz;
+   let l=Math.hypot(tx,ty,tz);
+   if(l<1e-6){ /* fallback tegak lurus normal */
+    tx=Math.abs(ny)<.9?1:0;ty=Math.abs(ny)<.9?0:1;tz=0;
+    const d2=tx*nx+ty*ny+tz*nz;tx-=d2*nx;ty-=d2*ny;tz-=d2*nz;
+    l=Math.hypot(tx,ty,tz)||1}
+   tan[i*3]=tx/l;tan[i*3+1]=ty/l;tan[i*3+2]=tz/l}
+  geo.setAttribute("tangent",new BufferAttribute(tan,3))}
  _uploadGeometry(geo){const gl=this._gl;
+  this._computeTangents(geo);
   if(!geo._gl)geo._gl={buffers:{}};
   const bufs=geo._gl.buffers;
   for(const name in geo.attributes){const attr=geo.attributes[name];
@@ -1108,7 +1259,7 @@ class WebGLRenderer{
   scene.updateMatrixWorld(true);
   /* kumpulkan lampu + objek gambar */
   const amb=[0,0,0],hemiSky=[0,0,0],hemiGround=[0,0,0];
-  const dirs=[],points=[],draws=[];
+  const dirs=[],points=[],draws=[],skinned=[];
   const camPos=camera.position;
   const walk=o=>{
    if(o.visible===false)return;
@@ -1130,12 +1281,22 @@ class WebGLRenderer{
     points.push({pos:[e[12],e[13],e[14]],
      color:[o.color.r*o.intensity,o.color.g*o.intensity,o.color.b*o.intensity],
      distance:o.distance||0,decay:o.decay||1})}
+   if(o.isSkinnedMesh)skinned.push(o);
    if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.material){
     const e=o.matrixWorld.elements;
     const dx=e[12]-camPos.x,dy=e[13]-camPos.y,dz=e[14]-camPos.z;
     draws.push({o,dist:dx*dx+dy*dy+dz*dz})}
    o.children.forEach(walk)};
   walk(scene);
+  if(skinned.length){ /* skeletal animation: mixer -> tulang -> skinning */
+   const now=(typeof performance!=="undefined"?performance.now():Date.now());
+   const dt=Math.min(.05,Math.max(0,(now-(this._lastSkinT||now))/1000));
+   this._lastSkinT=now;
+   let moved=false;
+   skinned.forEach(o=>{if(o.userData.mixer){
+     o.userData.mixer.update(dt);moved=true}});
+   if(moved)scene.updateMatrixWorld(true);
+   skinned.forEach(o=>o.updateSkinning())}
   while(dirs.length<2)dirs.push({dir:[0,1,0],color:[0,0,0]});
   while(points.length<2)points.push({pos:[0,-999,0],color:[0,0,0],distance:0,decay:1});
   const opaque=draws.filter(d=>!d.o.material.transparent);
@@ -1182,6 +1343,7 @@ class WebGLRenderer{
   bindAttr("normal","normal",3);
   bindAttr("uv","uv",2);
   bindAttr("color","color",3);
+  bindAttr("tangent","tangent",3);
   gl.uniform3f(loc.uColor,mat.color.r,mat.color.g,mat.color.b);
   gl.uniform3f(loc.uEmissive,mat.emissive.r,mat.emissive.g,mat.emissive.b);
   gl.uniform1f(loc.uOpacity,mat.opacity);
@@ -1193,7 +1355,21 @@ class WebGLRenderer{
    gl.bindTexture(gl.TEXTURE_2D,this._uploadTexture(mat.map));
    gl.uniform1i(loc.uMap,0);gl.uniform1f(loc.uUseMap,1);
    gl.uniform2f(loc.uUvRepeat,mat.map.repeat.x,mat.map.repeat.y)}
-  else{gl.uniform1f(loc.uUseMap,0);gl.uniform2f(loc.uUvRepeat,1,1)}
+  else{gl.uniform1f(loc.uUseMap,0);
+   gl.uniform2f(loc.uUvRepeat,
+    mat.normalMap?mat.normalMap.repeat.x:1,
+    mat.normalMap?mat.normalMap.repeat.y:1)}
+  if(mat.normalMap&&mat.normalMap.image){gl.activeTexture(gl.TEXTURE1);
+   gl.bindTexture(gl.TEXTURE_2D,this._uploadTexture(mat.normalMap));
+   gl.uniform1i(loc.uNormalMap,1);gl.uniform1f(loc.uUseNormal,1);
+   gl.uniform1f(loc.uNormalScale,mat.normalScale)}
+  else gl.uniform1f(loc.uUseNormal,0);
+  if(mat.lightMap&&mat.lightMap.image){gl.activeTexture(gl.TEXTURE2);
+   gl.bindTexture(gl.TEXTURE_2D,this._uploadTexture(mat.lightMap));
+   gl.uniform1i(loc.uLightMap,2);gl.uniform1f(loc.uUseLightMap,1);
+   gl.uniform1f(loc.uLightMapIntensity,mat.lightMapIntensity)}
+  else gl.uniform1f(loc.uUseLightMap,0);
+  gl.activeTexture(gl.TEXTURE0);
   gl.uniform3fv(loc.uAmbient,lights.amb);
   gl.uniform3fv(loc.uHemiSky,lights.hemiSky);
   gl.uniform3fv(loc.uHemiGround,lights.hemiGround);
@@ -1277,6 +1453,7 @@ window.THREE={
  RingGeometry,TubeGeometry,CatmullRomCurve3,Texture,CanvasTexture,
  MeshLambertMaterial,MeshBasicMaterial,PointsMaterial,SpriteMaterial,
  LineBasicMaterial,Object3D,Group,Scene,Mesh,Points,Line,Sprite,
+ Bone,Skeleton,SkinnedMesh,AnimationClip,AnimationMixer,
  AmbientLight,HemisphereLight,DirectionalLight,PointLight,Fog,
  PerspectiveCamera,WebGLRenderer,
  RepeatWrapping,ClampToEdgeWrapping,LinearFilter,LinearMipmapLinearFilter,
@@ -1752,6 +1929,202 @@ function floorTex(){const c=document.createElement("canvas");c.width=c.height=10
  t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
  try{if(renderer)t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())}catch(e){}
  return t}
+/* ===== v12.1: texture mapping / normal mapping / light baking /
+   sky dome / skeletal flag — semua prosedural canvas, tanpa aset
+   tambahan (offline tetap ringan) ===== */
+const _gfxCache={};
+function _gfxTex(key,make){if(!_gfxCache[key])_gfxCache[key]=make();
+ return _gfxCache[key]}
+function _canvasTex(c,repeat){const t=new THREE.CanvasTexture(c);
+ t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;
+ t.magFilter=THREE.LinearFilter;
+ try{if(renderer)t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())}catch(e){}
+ if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1])}
+ return t}
+/* normal map dari heightfield prosedural (Sobel, wrap tileable) */
+function normalFromHeight(size,heightFn,strength){
+ const h=new Float32Array(size*size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++)h[y*size+x]=heightFn(x,y,size);
+ const c=document.createElement("canvas");c.width=c.height=size;
+ const g=c.getContext("2d"),img=g.createImageData(size,size);
+ const H=(x,y)=>h[((y+size)%size)*size+((x+size)%size)];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const dx=(H(x+1,y)-H(x-1,y))*strength;
+  const dy=(H(x,y+1)-H(x,y-1))*strength;
+  const l=Math.hypot(dx,dy,1),i=(y*size+x)*4;
+  img.data[i]=(-dx/l*.5+.5)*255;img.data[i+1]=(dy/l*.5+.5)*255;
+  img.data[i+2]=(1/l*.5+.5)*255;img.data[i+3]=255}
+ g.putImageData(img,0,0);return c}
+function panelNormalTex(){return _gfxTex("panelN",()=>_canvasTex(
+ normalFromHeight(256,(x,y)=>{ /* panel baja: seam + rivet + diamond */
+  const cx=x%64,cy=y%64;
+  let v=0;
+  if(cx<3||cy<3)v-=2.2; /* celah panel */
+  const riv=[[10,10],[54,10],[10,54],[54,54]];
+  for(const r of riv){const d=Math.hypot(cx-r[0],cy-r[1]);
+   if(d<5)v+=Math.cos(d/5*Math.PI/2)*1.6}
+  const dia=Math.abs(((x+y)%16)-8)+Math.abs(((x-y+256)%16)-8);
+  if(dia<3)v+=.5; /* diamond plate */
+  return v},1.4),[1,1]))}
+function brushedNormalTex(){return _gfxTex("brushN",()=>_canvasTex(
+ normalFromHeight(256,(x,y)=>{ /* brushed metal + goresan armor */
+  let seed=(y*2654435761)>>>0;
+  const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+  let v=Math.sin(y*2.1)*.14+rnd()*.1;
+  if((x+y*3)%97<2)v-=.8; /* gores diagonal jarang */
+  if(x%64<2||y%64<2)v-=1.1; /* seam panel body */
+  const d=Math.hypot((x%64)-32,(y%64)-32);
+  if(d>13&&d<16)v+=.45; /* ring baut tengah panel */
+  return v},1.1),[1,1]))}
+function floorNormalTex(){return _gfxTex("floorN",()=>_canvasTex(
+ normalFromHeight(512,(x,y)=>{ /* seam panel 8x8 sama seperti floorTex */
+  const cx=x%64,cy=y%64;let v=0;
+  if(cx<2||cy<2)v-=2.4;
+  const d=Math.hypot(cx-32,cy-32);
+  if(d>20&&d<23)v+=.35;
+  let seed=((x>>4)*374761393+(y>>4)*668265263)>>>0;
+  seed=(seed^(seed>>13))*1274126177>>>0;
+  v+=((seed%100)/100-.5)*.22; /* kasar beton/baja */
+  return v},1.5)))}
+/* LIGHT BAKING lantai: pool spotlight 4 lampu pojok + tengah,
+   AO gelap di tepi dinding, glow hazard killsaw — dipanggang sekali
+   ke lightmap, nol biaya lampu dinamis per frame. */
+function bakedFloorLightTex(){return _gfxTex("bakeFloor",()=>{
+ const S=512,c=document.createElement("canvas");c.width=c.height=S;
+ const g=c.getContext("2d");
+ g.fillStyle="rgb(30,34,44)";g.fillRect(0,0,S,S);
+ const pool=(x,y,r,rgb,a)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);
+  gr.addColorStop(0,`rgba(${rgb},${a})`);
+  gr.addColorStop(.55,`rgba(${rgb},${a*.42})`);
+  gr.addColorStop(1,`rgba(${rgb},0)`);
+  g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)};
+ /* lampu pojok arena (±17.7) -> dekat sudut UV lantai */
+ [[26,26],[S-26,26],[26,S-26],[S-26,S-26]].forEach(p=>
+  pool(p[0],p[1],300,"255,214,140",.85));
+ pool(S/2,S/2,270,"210,228,255",.75); /* key light tengah */
+ /* glow kuning slot killsaw (-8.5,-8.5),(8.5,0),(0,0) arena 35 */
+ const uv=v=>(v/35+.5)*S;
+ [[-8.5,-8.5],[8.5,0],[0,0]].forEach(p=>
+  pool(uv(p[0]),uv(p[1]),52,"242,194,48",.5));
+ /* AO tepi: gelap menempel dinding */
+ const ao=(x0,y0,x1,y1)=>{const gr=g.createLinearGradient(x0,y0,x1,y1);
+  gr.addColorStop(0,"rgba(0,0,0,.62)");gr.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=gr;g.fillRect(0,0,S,S)};
+ ao(0,0,64,0);ao(S,0,S-64,0);ao(0,0,0,64);ao(0,S,0,S-64);
+ return _canvasTex(c)})}
+/* LIGHT BAKING dinding: terang hangat di atas (lampu), AO di bawah */
+function bakedWallLightTex(){return _gfxTex("bakeWall",()=>{
+ const c=document.createElement("canvas");c.width=128;c.height=128;
+ const g=c.getContext("2d");
+ const gr=g.createLinearGradient(0,0,0,128);
+ gr.addColorStop(0,"rgb(150,128,92)");gr.addColorStop(.45,"rgb(84,80,78)");
+ gr.addColorStop(1,"rgb(16,16,20)");
+ g.fillStyle=gr;g.fillRect(0,0,128,128);
+ for(let i=0;i<7;i++){const x=8+i*18; /* pool lampu berkala */
+  const rg=g.createRadialGradient(x,10,0,x,10,42);
+  rg.addColorStop(0,"rgba(255,220,150,.55)");
+  rg.addColorStop(1,"rgba(255,220,150,0)");
+  g.fillStyle=rg;g.fillRect(x-42,0,84,64)}
+ return _canvasTex(c)})}
+function carbonTex(){return _gfxTex("carbon",()=>{
+ const c=document.createElement("canvas");c.width=c.height=128;
+ const g=c.getContext("2d");
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  const over=(x+y)%2===0;
+  const gr=g.createLinearGradient(x*8,y*8,over?x*8+8:x*8,over?y*8:y*8+8);
+  gr.addColorStop(0,"#8f97a3");gr.addColorStop(.5,"#e8edf4");
+  gr.addColorStop(1,"#79828f");g.fillStyle=gr;
+  g.fillRect(x*8,y*8,8,8)}
+ return _canvasTex(c,[3,3])})}
+/* SKY DOME: kubah langit stadion senja — gradasi, bintang, siluet
+   tribun + penonton, glow floodlight, strip LED. */
+function skyDomeTex(){return _gfxTex("sky",()=>{
+ const W=1024,H=512,c=document.createElement("canvas");
+ c.width=W;c.height=H;const g=c.getContext("2d");
+ const gr=g.createLinearGradient(0,0,0,H);
+ gr.addColorStop(0,"#060d24");gr.addColorStop(.26,"#12264d");
+ gr.addColorStop(.40,"#2c4a7c");gr.addColorStop(.475,"#7a5a78");
+ gr.addColorStop(.505,"#d97b4a");gr.addColorStop(.54,"#3a2c33");
+ gr.addColorStop(1,"#14161c");
+ g.fillStyle=gr;g.fillRect(0,0,W,H);
+ let seed=987654321;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;
+  return seed/2147483648};
+ for(let i=0;i<420;i++){const x=rnd()*W,y=Math.pow(rnd(),1.6)*H*.42;
+  g.fillStyle=`rgba(255,255,255,${.25+rnd()*.75})`;
+  const r=rnd()<.06?2:1;g.fillRect(x,y,r,r)} /* bintang */
+ /* glow floodlight 4 arah */
+ [.06,.31,.56,.81].forEach(fx=>{const x=fx*W,y=H*.435;
+  const rg=g.createRadialGradient(x,y,0,x,y,120);
+  rg.addColorStop(0,"rgba(255,236,190,.95)");
+  rg.addColorStop(.18,"rgba(255,214,140,.45)");
+  rg.addColorStop(1,"rgba(255,214,140,0)");
+  g.fillStyle=rg;g.fillRect(x-120,y-120,240,240);
+  g.fillStyle="#fff6da";g.fillRect(x-16,y-5,32,10)});
+ /* siluet tribun + penonton + strip LED di horizon */
+ g.fillStyle="#101623";g.fillRect(0,H*.515,W,H*.085);
+ for(let i=0;i<3400;i++){const x=rnd()*W,y=H*.52+rnd()*H*.075;
+  g.fillStyle=`rgba(${95+rnd()*80|0},${90+rnd()*70|0},${85+rnd()*60|0},.5)`;
+  g.fillRect(x,y,rnd()<.3?2:1,2)}
+ g.fillStyle="#0b0f18";g.fillRect(0,H*.598,W,10);
+ g.font="bold 11px monospace";g.textBaseline="middle";
+ /* teks digambar terbalik: kubah BackSide mencerminkannya jadi benar */
+ for(let x=4;x<W;x+=128){g.save();g.translate(x+124,0);g.scale(-1,1);
+  g.fillStyle="#ffd23f";g.fillText("BATTLEBOTS",8,H*.598+6);
+  g.fillStyle="#37d5e8";g.fillText("ARENA",82,H*.598+6);g.restore()}
+ const t=_canvasTex(c,[1,1]);return t})}
+/* SKELETAL FLAG: plane ber-segmen di-skin ke rantai 5 tulang,
+   AnimationClip keyframe melambai (mixer di-update renderer). */
+function makeSkeletalFlag(w,h,colorHex,phase,label){
+ const segX=12,segY=8,pos=[],nor=[],uvA=[],idx=[],si=[],sw=[];
+ for(let j=0;j<=segY;j++)for(let i=0;i<=segX;i++){
+  const fx=i/segX,fy=j/segY;
+  pos.push(fx*w,(.5-fy)*h,0);nor.push(0,0,1);uvA.push(fx,1-fy);
+  const bf=fx*4,bi=Math.min(3,Math.floor(bf)),fr=bf-bi;
+  si.push(bi,Math.min(4,bi+1),0,0);sw.push(1-fr,fr,0,0)}
+ for(let j=0;j<segY;j++)for(let i=0;i<segX;i++){
+  const a=j*(segX+1)+i,b=a+1,c2=a+segX+1,d=c2+1;
+  idx.push(a,c2,b,b,c2,d)}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(pos),3));
+ geo.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(nor),3));
+ geo.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(uvA),2));
+ geo.setAttribute("skinIndex",new THREE.BufferAttribute(new Float32Array(si),4));
+ geo.setAttribute("skinWeight",new THREE.BufferAttribute(new Float32Array(sw),4));
+ geo.setIndex(idx);
+ let map=null;
+ if(label){const c=document.createElement("canvas");
+  c.width=256;c.height=128;const g=c.getContext("2d");
+  g.fillStyle="#"+new THREE.Color(colorHex).getHexString();
+  g.fillRect(0,0,256,128);
+  g.fillStyle="rgba(255,255,255,.92)";g.fillRect(0,52,256,24);
+  g.fillStyle="#14161c";g.font="900 21px system-ui,sans-serif";
+  g.textAlign="center";g.textBaseline="middle";
+  g.fillText(label,128,65);
+  g.fillStyle="rgba(0,0,0,.25)";g.fillRect(0,0,10,128);
+  map=_canvasTex(c)}
+ const mat=new THREE.MeshLambertMaterial({color:map?0xffffff:colorHex,
+  map,side:THREE.DoubleSide,
+  emissive:new THREE.Color(colorHex).multiplyScalar(.28)});
+ const mesh=new THREE.SkinnedMesh(geo,mat);
+ mesh.frustumCulled=false;
+ const root=new THREE.Group();root.add(mesh);
+ const bones=[];let parent=root;
+ for(let i=0;i<5;i++){const b=new THREE.Bone();
+  b.position.set(i===0?0:w/4,0,0);parent.add(b);
+  bones.push(b);parent=b}
+ root.userData.bindFlag=()=>mesh.bind(new THREE.Skeleton(bones));
+ const tracks=[];
+ for(let i=1;i<5;i++){
+  const amp=.16+i*.075,times=[0,.5,1,1.5,2],vals=[];
+  for(const t of times){const ph=phase+t*Math.PI*2-i*.85;
+   vals.push([Math.sin(ph*1.7)*amp*.45,Math.sin(ph)*amp,
+    Math.cos(ph*1.3)*amp*.3])}
+  tracks.push({bone:bones[i],property:"rotation",times,values:vals})}
+ const mixer=new THREE.AnimationMixer(root);
+ mixer.clipAction(new THREE.AnimationClip("lambai",2,tracks)).play();
+ mixer.time=phase;mesh.userData.mixer=mixer;
+ return root}
+let _skyDome=null,_arenaFlags=[];
 function initThree(){
  renderer=new THREE.WebGLRenderer({antialias:!_hematFc, /* v11.13: MSAA mati di mode hemat, framebuffer jauh lebih ringan */alpha:false,stencil:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false});
  renderer.setPixelRatio(quality.pixelRatio);
@@ -1774,17 +2147,26 @@ function initThree(){
   try{const last=+sessionStorage.getItem("bbGlReload")||0;
    if(Date.now()-last>60000){sessionStorage.setItem("bbGlReload",Date.now());
     setTimeout(()=>location.reload(),700)}}catch(err){}});
- scene=new THREE.Scene();scene.background=new THREE.Color(0x808080);scene.fog=new THREE.Fog(0x808080,70,140); /* v11.2 abu-abu polos */
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x101c38);
+ scene.fog=new THREE.Fog(0x2c3a5c,80,170); /* v12.1 fog senja menyatu sky dome */
  camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,300);camera.position.set(0,20,32);
  /* lampu TERANG merata: tidak ada sudut hitam, tidak ada bayangan hitam */
  scene.add(new THREE.AmbientLight(0xffffff,.55));
  scene.add(new THREE.HemisphereLight(0xeaf2ff,0x8a7a66,.45));
  const key=new THREE.DirectionalLight(0xfff2d8,.55);key.position.set(14,30,16);scene.add(key);
  const fill=new THREE.DirectionalLight(0xbcd4ff,.25);fill.position.set(-18,24,-14);scene.add(fill);
-  // v11.2: panorama penonton DIHAPUS — latar abu-abu polos 16-bit (scene.background), tanpa tekstur stadion raksasa
- // lantai BattleBox (Basic: tekstur tampil apa adanya, ANTI-HITAM)
+ /* v12.1 SKY DOME stadion senja (pengganti latar abu-abu polos) */
+ _skyDome=new THREE.Mesh(new THREE.SphereGeometry(125,28,16),
+  new THREE.MeshBasicMaterial({map:skyDomeTex(),side:THREE.BackSide,
+   fog:false,depthWrite:false}));
+ _skyDome.renderOrder=-10;_skyDome.frustumCulled=false;scene.add(_skyDome);
+ /* lantai BattleBox: texture + NORMAL MAPPING + LIGHT BAKING
+    (lightmap pool spotlight/AO terpanggang, emissive menjaga anti-hitam) */
  const floor=new THREE.Mesh(new THREE.BoxGeometry(35,.5,35),
-  new THREE.MeshBasicMaterial({map:floorTex()})); /* v11.28 prosedural, anti lantai hilang/kuning */
+  new THREE.MeshLambertMaterial({map:floorTex(),
+   normalMap:floorNormalTex(),normalScale:.85,
+   lightMap:bakedFloorLightTex(),lightMapIntensity:.62,
+   emissive:0x1a1f28}));
  floor.position.y=-.25;scene.add(floor);
  const apron=new THREE.Mesh(new THREE.BoxGeometry(43,.3,43),
   new THREE.MeshBasicMaterial({map:pixTex(64,64,(g)=>{ /* hazard 16-bit */
@@ -1812,7 +2194,9 @@ function initThree(){
    g.fillStyle="#6a7889";for(let y=8;y<28;y+=8)for(let x=8;x<60;x+=8)if((x+y)%16===0)g.fillRect(x,y,4,4);
    g.fillStyle="#39434f";[[6,6],[54,6],[6,22],[54,22]].forEach(r=>g.fillRect(r[0],r[1],4,4));
    g.fillStyle="#c7d3e2";[[6,6],[54,6],[6,22],[54,22]].forEach(r=>g.fillRect(r[0],r[1],2,2));
-  },[8,1]),emissive:0x1a212b});
+  },[8,1]),emissive:0x1a212b,
+   normalMap:panelNormalTex(),normalScale:.8,
+   lightMap:bakedWallLightTex(),lightMapIntensity:.55});
  const led=new THREE.MeshBasicMaterial({map:pixTex(128,16,(g)=>{ /* papan LED 16-bit */
    g.fillStyle="#10131c";g.fillRect(0,0,128,16);
    g.font="bold 11px monospace";g.textBaseline="middle";
@@ -1858,11 +2242,22 @@ function initThree(){
  armMesh.position.x=2.3;arm.add(armMesh);
  const head=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.1,1.5),steel);head.position.set(4.5,-.5,0);arm.add(head);
  pulverizer.add(arm);pulverizer.userData.arm=arm;pulverizer.rotation.y=-Math.PI/4;scene.add(pulverizer);
+ /* v12.1 bendera SKELETAL di 4 tiang pojok, melambai ke arah arena */
+ _arenaFlags=[];
+ [[-17.7,-17.7,0xe63b2e],[17.7,-17.7,0x2563eb],
+  [-17.7,17.7,0xf2c230],[17.7,17.7,0x35c26e]].forEach((p,i)=>{
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.4,8),steel);
+  pole.position.set(p[0],6.5,p[1]);scene.add(pole);
+  const flag=makeSkeletalFlag(3.4,1.6,p[2],i*1.7,"BATTLEBOTS");
+  flag.position.set(p[0],7.35,p[1]);
+  flag.rotation.y=Math.atan2(-p[0],-p[1])+Math.PI/2;
+  scene.add(flag);flag.userData.bindFlag();_arenaFlags.push(flag)});
  initParticles();
  /* v11.23: dinding/trim/papan LED/tiang arena statis digabung per
     material; cakram+slot gerinda (naik/berkedip) & pulverizer dilewati. */
  mergeStatic(scene,new Set([...sawDiscs,
-  ...sawDiscs.map(d=>d.userData.slot),pulverizer]));
+  ...sawDiscs.map(d=>d.userData.slot),pulverizer,_skyDome,
+  ..._arenaFlags].filter(Boolean)));
  let _rzT=0,_rzW=innerWidth,_rzH=innerHeight;
  addEventListener("resize",()=>{ /* v11.22: rotasi/bilah Android menembak resize berkali-kali;
    dulu tiap event = realokasi framebuffer MSAA (lonjakan GPU). Gabung 180ms + abaikan ukuran sama. */
@@ -2111,10 +2506,12 @@ function mergeStatic(root,skip){
  const groups=new Map();
  const collect=o=>{
   if(o!==root&&skip&&skip.has(o))return;
-  if(o!==root&&o.isMesh&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material)){
+  if(o!==root&&o.isMesh&&!o.isSkinnedMesh&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material)){
    const m=o.material;
    const key=[m.type,m.color?m.color.getHexString():"",
     m.emissive?m.emissive.getHexString():"",m.map?m.map.uuid:"",
+    m.normalMap?m.normalMap.uuid:"",m.normalScale,
+    m.lightMap?m.lightMap.uuid:"",m.lightMapIntensity,
     m.transparent?1:0,m.opacity,m.side,m.depthWrite?1:0].join("|");
    if(!groups.has(key))groups.set(key,{mat:m,items:[]});
    groups.get(key).items.push(o);}
@@ -2157,10 +2554,15 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  const cu=normCustom(custom);
  const g=new THREE.Group();const body=new THREE.Group();g.add(body);
  const bodyTex=makeBodyTexture(colorHex,cu);
- const col=new THREE.MeshLambertMaterial({map:bodyTex.tex,emissive:new THREE.Color(colorHex).multiplyScalar(.36)}); /* v11.37 lantai terang body */
- const dark=new THREE.MeshLambertMaterial({color:0x454e61,emissive:0x161b25});
- const steel=new THREE.MeshLambertMaterial({map:texFrom("metal",256),color:0xe2eaf5,emissive:0x3d4655});
- const accMat=new THREE.MeshLambertMaterial({color:cu.accent,emissive:new THREE.Color(cu.accent).multiplyScalar(.22)});
+ const col=new THREE.MeshLambertMaterial({map:bodyTex.tex,
+  normalMap:brushedNormalTex(),normalScale:.55, /* v12.1 normal mapping body */
+  emissive:new THREE.Color(colorHex).multiplyScalar(.36)}); /* v11.37 lantai terang body */
+ const dark=new THREE.MeshLambertMaterial({color:0x59637a,map:carbonTex(),
+  emissive:0x161b25}); /* v12.1 texture mapping carbon */
+ const steel=new THREE.MeshLambertMaterial({map:texFrom("metal",256),color:0xe2eaf5,
+  normalMap:panelNormalTex(),normalScale:.6,emissive:0x3d4655});
+ const accMat=new THREE.MeshLambertMaterial({color:cu.accent,map:carbonTex(),
+  emissive:new THREE.Color(cu.accent).multiplyScalar(.22)});
  const DIM={wedge:[2.1,.55,1.7,.5],box:[2.0,.88,1.7,.64],low:[2.3,.42,1.95,.42],tank:[2.2,.78,1.9,.6]}[cu.body];
  const L=DIM[0],H=DIM[1],W=DIM[2],CY=DIM[3];
  /* v8 BODY BERPANEL + INTERIOR NYATA:
@@ -2704,6 +3106,13 @@ function buildRobot(colorHex,weaponKey,name,hasFlame,custom){
  mergeStatic(weaponPivot,new Set(weaponMesh?[weaponMesh]:[]));
  mergeStatic(body,new Set([interiorGroup,weaponPivot,eye,flameNozzle,
   ...plates,...wheels].filter(Boolean)));
+ /* v12.1 pennant SKELETAL di ujung antena (rig 5 tulang, skinning) */
+ if(cu.antenna){try{
+  const pennant=makeSkeletalFlag(.62,.3,cu.accent,
+   Math.random()*6.28,null);
+  pennant.position.set(-.96,CY+H/2+.88,-.5);
+  pennant.rotation.y=.6;body.add(pennant);
+  pennant.userData.bindFlag()}catch(e){}}
  interiorGroup.visible=!!cu.xray; /* v11.22 ANTI BERAT: interior ±70 mesh/robot TIDAK digambar
     selama panel armor utuh (tertutup bodi, murni buang draw call GPU tiap frame);
     tampil lagi saat X-ray atau panel pertama copot (lubang nyata ke interior). */
