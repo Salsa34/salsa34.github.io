@@ -122,7 +122,7 @@ window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  get detected(){return detected}};
 })();
 </script>
-<title>BattleBots Arena 3D v12.1 — Skeletal, Normal Map, Sky Dome, Light Baking</title>
+<title>BattleBots Arena 3D v12.2 — Grafik Tajam + Pengaturan Grafik Lengkap</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -234,6 +234,14 @@ label.fl{display:block;font-weight:800;margin-top:8px}
 .cond .cb .track>i{display:block;height:100%;border-radius:4px} /* v11.29 tanpa transisi lebar: animasi bar = repaint HUD terus-menerus */
 .btn,.chip,.card,.swatch{touch-action:manipulation}.act{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#hud{touch-action:none}
 select,input[type=text]{font-size:16px}
+/* v12.2 pengaturan grafik */
+.gfxrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #e2e8f0;text-align:left}
+.gfxrow b{font-size:15px}.gfxrow small{display:block;color:#64748b;font-weight:600;margin-top:2px;line-height:1.35}
+.gfxrow select{padding:9px;border-radius:10px;border:2px solid #d7dee9;font-weight:800;background:#fff;max-width:46%}
+.gfxrow input[type=range]{width:46%;accent-color:#2563eb;height:32px}
+.gfxval{font-weight:900;color:#2563eb;white-space:nowrap}
+#fpsOverlay{position:fixed;left:8px;bottom:8px;z-index:60;background:rgba(2,6,23,.72);color:#a5f3fc;
+ font:800 12px system-ui;padding:5px 9px;border-radius:9px;display:none;pointer-events:none}
 
 /* === v6: UI RINGAN + full custom === */
 .screen{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -259,7 +267,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v12.1</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v12.2</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
@@ -268,9 +276,43 @@ h2{margin:18px 0 8px}
  <div class="row"><button class="btn dark" onclick="show('shop')">🛒 Toko</button><button class="btn dark" onclick="show('pit')">🔧 Engineer</button></div>
  <div class="row"><button class="btn dark" onclick="show('gallery')">🖼️ Galeri Arena</button>
  <button class="btn blue" id="cineBtn">🎬 Sinematik Arena</button><button class="btn dark" onclick="show('help')">❓ Cara Main</button></div>
- <div class="row"><button class="btn dark" id="muteBtn" onclick="toggleMute()">🔊 Suara: NYALA</button><button class="btn dark" onclick="show('changelog')">📋 Log Update</button></div>
- <button class="btn dark" id="crashBtn" onclick="show('crashlog')">🧾 Log Crash</button>
+ <div class="row"><button class="btn dark" id="muteBtn" onclick="toggleMute()">🔊 Suara: NYALA</button><button class="btn blue" onclick="show('gfx')">🎨 Pengaturan Grafik</button></div>
+ <div class="row"><button class="btn dark" onclick="show('changelog')">📋 Log Update</button><button class="btn dark" id="crashBtn" onclick="show('crashlog')">🧾 Log Crash</button></div>
 </section>
+
+<section class="screen" id="scr-gfx"><h1>🎨 PENGATURAN GRAFIK</h1>
+ <p class="sub">Atur ketajaman &amp; kelancaran. Tersimpan otomatis di HP ini.<br><b id="gfxInfo">—</b></p>
+ <div class="panel">
+  <div class="gfxrow"><div><b>Preset</b><small>Hemat = paling ringan • Ultra = paling tajam &amp; mulus</small></div>
+   <select id="gfxPreset" onchange="gfxSetPreset(this.value)">
+    <option value="hemat">🔋 Hemat</option><option value="seimbang">⚖️ Seimbang</option>
+    <option value="tajam">✨ Tajam</option><option value="ultra">🚀 Ultra</option>
+    <option value="manual">🛠️ Manual</option></select></div>
+  <div class="gfxrow"><div><b>Resolusi render <span class="gfxval" id="gfxScaleVal"></span></b>
+   <small>100% = setajam layar asli. Naikkan bila masih burik, turunkan bila lag.</small></div>
+   <input type="range" id="gfxScale" min="50" max="125" step="5" oninput="document.getElementById('gfxScaleVal').textContent=this.value+'%'" onchange="gfxSet('scale',+this.value)"></div>
+  <div class="gfxrow"><div><b>Target FPS</b><small>Otomatis: 30 stabil, naik 60 bila HP sanggup</small></div>
+   <select id="gfxFps" onchange="gfxSet('fps',this.value)">
+    <option value="auto">Otomatis</option><option value="30">30 FPS</option><option value="60">60 FPS</option></select></div>
+  <div class="gfxrow"><div><b>Partikel <span class="gfxval" id="gfxPartVal"></span></b>
+   <small>Percikan, api &amp; asap. Turunkan bila lag saat hantaman.</small></div>
+   <input type="range" id="gfxPart" min="0" max="100" step="10" oninput="document.getElementById('gfxPartVal').textContent=this.value+'%'" onchange="gfxSet('particles',+this.value)"></div>
+  <div class="gfxrow"><div><b>Kualitas tekstur</b><small>Tinggi = lantai/dinding miring tetap tajam (anisotropy)</small></div>
+   <select id="gfxTex" onchange="gfxSet('texture',this.value)">
+    <option value="rendah">Rendah</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select></div>
+  <div class="gfxrow"><div><b>Anti-alias (haluskan tepi)</b><small>Berlaku sesudah game dimuat ulang</small></div>
+   <select id="gfxAa" onchange="gfxSet('aa',this.value==='1')">
+    <option value="1">Nyala</option><option value="0">Mati (lebih ringan)</option></select></div>
+  <div class="gfxrow"><div><b>Kunci resolusi</b><small>Nyala = resolusi tidak diturunkan otomatis walau lag</small></div>
+   <select id="gfxLock" onchange="gfxSet('lock',this.value==='1')">
+    <option value="0">Mati (otomatis jaga-jaga)</option><option value="1">Nyala (kunci)</option></select></div>
+  <div class="gfxrow"><div><b>Tampilkan FPS</b><small>Angka FPS + resolusi render di pojok layar</small></div>
+   <select id="gfxShowFps" onchange="gfxSet('showFps',this.value==='1')">
+    <option value="0">Mati</option><option value="1">Nyala</option></select></div>
+ </div>
+ <button class="btn dark" onclick="gfxReset()">↩️ Reset ke Tajam (disarankan)</button>
+ <button class="btn" onclick="show('menu')">⬅️ Kembali</button></section>
+<div id="fpsOverlay"></div>
 
 <section class="screen" id="scr-crashlog"><h1>🧾 LOG CRASH</h1>
  <p class="sub" style="text-align:left">Kotak hitam game, tersimpan di HP ini (maks 30 kejadian terakhir). Kondisi game dicatat tiap 1 detik, jadi kalau force close lagi, detik-detik terakhir sebelum mati tetap tercatat di sini. <b>Cara lapor:</b> ketuk <b>📋 Salin Log</b>, lalu tempel ke chat Terramus — dari situ penyebabnya bisa dibedah pakai bukti, bukan tebakan.</p>
@@ -281,6 +323,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v12.2</b> — GRAFIK TIDAK BURIK LAGI + MENU PENGATURAN GRAFIK LENGKAP (foto Nabilla 30/12 21:52): penyebab buriknya ketemu — resolusi render dihitung dari lebar CSS tanpa mengalikan kepadatan piksel layar (devicePixelRatio), jadi di HP 720px canvas 3D cuma ±317px lalu dibentangkan 2,3x. Sekarang skala render relatif ke piksel fisik layar: preset bawaan ✨ Tajam 80% (±576px di HP 720px, ±1,8x lebih tajam; audit Terra Watch: 90% terlalu agresif untuk HP lemah), menu 🎨 Pengaturan Grafik baru berisi preset Hemat/Seimbang/Tajam/Ultra, slider resolusi 50–125%, target FPS Otomatis/30/60, slider partikel, kualitas tekstur (anisotropy), anti-alias, kunci resolusi, dan tampilkan FPS — semua tersimpan otomatis. Penjaga anti-lag tetap hidup: bila HP keberatan, resolusi turun bertahap sendiri (kecuali dikunci) dan mode selamat tetap menjaga battle tidak terputus.<br><br>
 <b>v12.0</b> — WEBGL LANGSUNG, TANPA LIBRARY (pilihan Nabilla 30/12, kerja sama Farmterra + Terramus + Terra Watch): library Three.js 603KB dibuang, diganti renderer WebGL1 yang ditulis sendiri (shader, matriks, geometri, tekstur, lampu ambient/hemisphere/directional/point, fog, partikel titik, sprite nama/asap, garis kabel listrik) — tetap 3D asli, file game menyusut dari ±973KB jadi ±411KB sehingga lebih cepat dimuat dan lebih ringan di HP lama. Gameplay, mekanik, damage, dan kesulitan TIDAK berubah; perbaikan v11.40/v11.41 Terramus (bintik merah, gyro belok, grafik tajam 0,55, mode selamat) tetap utuh. Diuji headless: menu+battle tampil sama seperti versi Three.js, 9 lawan/senjata + api + damage 0 error, 86 draw call.<br><br>
 <b>v11.41</b> — GABUNGAN AUDIT TERRA WATCH atas foto yang sama: ratusan bintik di bawah arena itu hampir pasti tile WebView korup/duplikat sesudah resize canvas (percikan hidup tidak bisa sebanyak itu di luar arena; yang benar-benar bocor hanya semburan api, sudah dikurung di v11.40). Sekarang canvas WebGL ikut dipaksa gambar ulang bersih sesudah resize seperti HUD, sisa confetti kemenangan sebelumnya dibersihkan tiap battle, posisi percikan langsung di-upload saat burst (tidak ada titik basi 1 frame di mode selamat), lapis inti percikan kedua dimatikan di mode hemat/selamat dan partikel api dipangkas — hematnya untuk membayar resolusi 0,55 yang lebih tajam supaya tidak kembali terputus. Ingatan resolusi juga tidak lagi naik-turun antar-battle sesudah mode selamat, dan GYRO ON membuat robot tidak gampang flip mundur melawan arah jempol.<br><br>
 <b>v11.40</b> — FIX BINTIK MERAH + GYRO BELOK + GRAFIK BURIK (foto Nabilla 30/12 15:51, lifter vs PALU PETIR, GYRO ON): (1) Bintik-bintik yang ditandai merah di latar abu-abu bawah arena: percikan hanya dibunuh di |x|/|z|&gt;17,4 (di luar dinding), semburan api tidak punya batas sama sekali, dan percikan lama tidak dibersihkan antar-battle — titik-titiknya tampil melayang di luar arena. Sekarang percikan+api dikurung di dalam arena (spawn ditarik masuk, mati di dinding dalam, pantulan lantai diredam), percikan dibersihkan tiap battle mulai/selesai, dan celah anggaran percikan (minimum 3 walau anggaran habis) ditutup. (2) Gyro/belok pemain terasa tidak bisa sedangkan musuh bisa: joystick pemain kena deadzone+kurva DUA kali (dorong 30% = gas cuma ±3,5%, AI selalu gas penuh), lalu penalti kecepatan bertumpuk (baterai terlempar × roda 11% = tenaga ±8% vs musuh ±64%) membuat robot nyaris lumpuh sebelum KO. Sekarang kurva joystick cukup sekali, ada lantai tenaga manuver 18% selama roda+baterai masih hidup (berlaku pemain+AI sama), laju belok dasar naik, dan gyro ON pemain lebih kuat meluruskan oleng roda rusak. (3) Grafik burem/burik: mode hemat mengunci resolusi 0,45 (canvas ±324px di HP 720px, di-upscale 2,2x) dan ingatan resolusi aman 0,45 membuat battle selalu mulai seburik itu. Lantai hemat naik ke 0,55 dan ingatan lama di bawah itu diangkat — ketajaman naik ±22% linear; pengaman anti-terputusnya tetap mode selamat 15fps, bukan piksel burik. Damage dan kesulitan tidak berubah.<br><br>
@@ -787,8 +830,9 @@ function TubeGeometry(curve,tubSeg=10,radius=.1,radSeg=6){
 const RepeatWrapping=1000,ClampToEdgeWrapping=1001,
  LinearFilter=1006,LinearMipmapLinearFilter=1008,NearestFilter=1003,
  FrontSide=0,BackSide=1,DoubleSide=2,NormalBlending=1,AdditiveBlending=2;
+const _allTextures=[]; /* v12.2 registry utk ganti kualitas tekstur langsung */
 class Texture{
- constructor(image){this.image=image||null;this.uuid="tex"+(_uid++);
+ constructor(image){_allTextures.push(this);this.image=image||null;this.uuid="tex"+(_uid++);
   this.wrapS=this.wrapT=ClampToEdgeWrapping;
   this.magFilter=LinearFilter;this.minFilter=LinearMipmapLinearFilter;
   this.generateMipmaps=true;this.anisotropy=1;
@@ -1242,9 +1286,9 @@ class WebGLRenderer{
    canMip?(tex.minFilter===NearestFilter?gl.NEAREST_MIPMAP_LINEAR:gl.LINEAR_MIPMAP_LINEAR)
          :(tex.minFilter===NearestFilter?gl.NEAREST:gl.LINEAR));
   const ext=gl.getExtension("EXT_texture_filter_anisotropic");
-  if(ext&&tex.anisotropy>1)gl.texParameterf(gl.TEXTURE_2D,
-   ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(tex.anisotropy,
-    gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  if(ext)gl.texParameterf(gl.TEXTURE_2D, /* v12.2 selalu diset supaya bisa TURUN ke 1 juga */
+   ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.max(1,Math.min(tex.anisotropy,
+    gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT))));
   tex._uploaded=true;tex.needsUpdate=false;
   return tex._glTex}
  render(scene,camera){const gl=this._gl;if(!gl)return;
@@ -1761,7 +1805,62 @@ let renderer,scene,camera,clockT=0,camMode=0;
 /* v8 kualitas adaptif: HP lemah turun resolusi/partikel sendiri, HP kuat naik.
    Ini obat utama stuck-stuck lag: frame tidak lagi dipaksa resolusi penuh
    + partikel penuh saat GPU HP sudah kewalahan. */
-const quality={pixelRatio:Math.min(window.devicePixelRatio||1,1),particleScale:.6, /* v11.28: dulu maks .72 lalu battle shell .50 -> canvas ±180px di HP = burik parah (foto Nabilla) */ /* v11.5: mulai ringan, adaptQuality menaikkan hanya bila benar-benar enteng */
+/* ===== v12.2 PENGATURAN GRAFIK =====
+   Akar burik (foto Nabilla 30/12 21:52): pixelRatio lama absolut (0,55-1,05)
+   TANPA kali devicePixelRatio -> di HP 720px (CSS 360 @DPR2) canvas cuma
+   198-378px, dibentangkan 2-3,6x. Sekarang quality.pixelRatio = SKALA
+   relatif piksel fisik (0,90 = 90% resolusi layar asli) dan
+   applyRenderScale() yang mengalikan DPR. Governor/learned tetap bekerja
+   di satuan skala yang sama. */
+const GFX_PRESETS={hemat:{scale:55,fps:"30",particles:35,texture:"rendah",aa:false},
+ seimbang:{scale:65,fps:"auto",particles:60,texture:"sedang",aa:true},
+ tajam:{scale:80,fps:"auto",particles:70,texture:"tinggi",aa:true},
+ ultra:{scale:100,fps:"60",particles:100,texture:"tinggi",aa:true}};
+const GFX_DEFAULT={preset:"tajam",scale:80,fps:"auto",particles:70,texture:"tinggi",aa:true,lock:false,showFps:false};
+let GFX={...GFX_DEFAULT};
+try{const _g=JSON.parse(localStorage.getItem("bbGfx_v1")||"null");
+ if(_g&&typeof _g==="object")GFX={...GFX_DEFAULT,..._g}}catch(e){}
+GFX.scale=Math.max(50,Math.min(125,+GFX.scale||80));
+GFX.particles=Math.max(0,Math.min(100,+GFX.particles==null?70:+GFX.particles));
+function gfxAniso(){return GFX.texture==="tinggi"?8:GFX.texture==="sedang"?4:1}
+function _dpr(){return Math.min(window.devicePixelRatio||1,3)}
+function applyRenderScale(){if(!renderer)return;
+ const pr=Math.min(quality.pixelRatio*_dpr(),1280/Math.max(320,innerWidth) /* anggaran piksel absolut (audit Watch) */);
+ renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);
+ try{updateGfxInfo()}catch(e){}}
+function updateGfxInfo(){const el=document.getElementById("gfxInfo");if(!el)return;
+ const cv=renderer&&renderer.domElement;
+ el.textContent=cv?("Render sekarang: "+cv.width+"×"+cv.height+"px ("+
+  Math.round(quality.pixelRatio*100)+"% layar) • Layar: "+
+  Math.round(innerWidth*_dpr())+"×"+Math.round(innerHeight*_dpr())+"px"):"—";
+ const ov=document.getElementById("fpsOverlay");
+ if(ov){ov.style.display=GFX.showFps?"block":"none";
+  if(GFX.showFps)ov.textContent=Math.round(quality.fps||0)+" FPS • "+
+   (cv?cv.width+"×"+cv.height:"—")+" • "+Math.round(quality.pixelRatio*100)+"%"}}
+function _simpanGfx(){try{localStorage.setItem("bbGfx_v1",JSON.stringify(GFX))}catch(e){}}
+function refreshGfx(){const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
+ set("gfxPreset",GFX.preset);set("gfxScale",GFX.scale);set("gfxFps",GFX.fps);
+ set("gfxPart",GFX.particles);set("gfxTex",GFX.texture);
+ set("gfxAa",GFX.aa?"1":"0");set("gfxLock",GFX.lock?"1":"0");
+ set("gfxShowFps",GFX.showFps?"1":"0");
+ const sv=document.getElementById("gfxScaleVal");if(sv)sv.textContent=GFX.scale+"%";
+ const pv=document.getElementById("gfxPartVal");if(pv)pv.textContent=GFX.particles+"%";
+ updateGfxInfo()}
+function applyGfx(langsung){_simpanGfx();refreshGfx();
+ quality.particleScale=Math.min(quality.particleScale,GFX.particles/100);
+ if(langsung){quality.pixelRatio=GFX.scale/100;applyRenderScale();repaintHud()}}
+function gfxSet(k,v){GFX[k]=v;if(k!=="preset")GFX.preset="manual";
+ if(k==="texture"){const a=gfxAniso();
+  for(const t of _allTextures){t.anisotropy=a;if(t.image)t.needsUpdate=true}}
+ if(k==="fps"&&v!=="auto")quality.targetFps=+v;
+ applyGfx(k==="scale")}
+function gfxSetPreset(name){if(name==="manual"){GFX.preset="manual";applyGfx(false);return}
+ const pr=GFX_PRESETS[name];if(!pr)return;
+ const aaLama=GFX.aa;GFX={...GFX,...pr,preset:name};applyGfx(true);
+ if(GFX.aa!==aaLama)try{toast("🎨 Anti-alias berubah — berlaku sesudah game dimuat ulang")}catch(e){}}
+function gfxReset(){GFX={...GFX_DEFAULT};applyGfx(true);
+ try{toast("🎨 Grafik direset ke preset Tajam 80%")}catch(e){}}
+const quality={pixelRatio:GFX.scale/100,particleScale:Math.min(.6,GFX.particles/100), /* v11.28: dulu maks .72 lalu battle shell .50 -> canvas ±180px di HP = burik parah (foto Nabilla) */ /* v11.5: mulai ringan, adaptQuality menaikkan hanya bila benar-benar enteng */
  frameEma:33.3,costEma:8,checkT:0,fps:30,targetFps:30};
 /* v11.5 JARING PENGAMAN FORCE CLOSE: flag dipasang saat battle mulai dan
    dihapus saat battle selesai/keluar normal. Bila aplikasi dibuka dan flag
@@ -1775,13 +1874,17 @@ const quality={pixelRatio:Math.min(window.devicePixelRatio||1,1),particleScale:.
    aman hasil penurunan di battle diingat (persisten antar sesi) dan battle
    berikutnya mulai dari situ + sedikit ruang coba; battle yang mulus tanpa
    penurunan melonggarkan ingatan itu pelan-pelan (+0,06/battle). */
-try{const _lp=parseFloat(localStorage.getItem("bbLearnedPr")||"");
- if(_lp>=.45&&_lp<=1.05)quality._learnedPr=Math.max(.55,_lp) /* v11.40: ingatan .45 lama diangkat ke lantai tajam .55, mode selamat 15fps yang menjaga HP, bukan piksel burik */}catch(e){}
+try{const _ls=parseFloat(localStorage.getItem("bbLearnedScale")||"");
+ if(_ls>=.35&&_ls<=1.25)quality._learnedPr=_ls;
+ else{const _lp=parseFloat(localStorage.getItem("bbLearnedPr")||"");
+  /* v12.2 audit Watch: learned lama absolut TIDAK boleh ditafsir sbg skala
+     (resolusi aman jadi 2x lipat). Konversi: skala=absolut/DPR. */
+  if(_lp>=.45&&_lp<=1.05)quality._learnedPr=Math.max(.35,Math.min(.85,_lp/_dpr()))}}catch(e){}
 function _simpanLearned(){try{if(quality._learnedPr)
- localStorage.setItem("bbLearnedPr",quality._learnedPr.toFixed(2))}catch(e){}}
+ localStorage.setItem("bbLearnedScale",quality._learnedPr.toFixed(2))}catch(e){}}
 let _hematFc=false;
 try{if(localStorage.getItem("bbBattleFlag")||localStorage.getItem("bbGlHemat")){_hematFc=true;
- quality.pixelRatio=.75;quality.particleScale=.45;}}catch(e){} /* v11.22: +bbGlHemat; v11.28 hemat .62->.75 tetap tajam */
+ quality.pixelRatio=Math.min(GFX.scale/100,.75);quality.particleScale=Math.min(.45,GFX.particles/100);}}catch(e){} /* v12.2 hemat maks 75% fisik */ /* v11.22: +bbGlHemat; v11.28 hemat .62->.75 tetap tajam */
 let _resizeCd=0;
 function repaintHud(){ /* v11.29 paksa WebView menggambar ulang layer HUD sesudah
    canvas di-resize / battle mulai: tile lama yang korup (panel dobel, huruf
@@ -1808,14 +1911,15 @@ function adaptQuality(dt,costMs){
     GPU+memori sesaat yang membunuh renderer HP. Sekarang: di battle
     kualitas HANYA boleh turun; naik lagi hanya di menu/garasi (beban
     ringan, bukan saat hantaman), cap .85. */
- const maxPr=Math.min(window.devicePixelRatio||1,1.1,1100/Math.max(320,innerWidth)); /* v11.28: menu boleh tajam s.d. 1,1 (dibatasi lebar canvas 1100px) */
+ const maxPr=Math.min(GFX.scale/100,1100/Math.max(320,innerWidth*_dpr())); /* v12.2 menu maks skala pilihan pengguna, canvas maks 1100px */
+ try{updateGfxInfo()}catch(e){} /* v11.28: menu boleh tajam s.d. 1,1 (dibatasi lebar canvas 1100px) */
  /* v11.30 SMOOTH 60FPS ADAPTIF (permintaan Nabilla "harus smooth"):
     render naik 30->60 HANYA bila biaya frame terbukti ringan
     berkelanjutan (8 cek beruntun ~2,4 dtk, biaya <13ms) dan bukan
     mode hemat; begitu biaya naik (>19ms) atau interval frame melebar
     (>26ms = GPU kewalahan) langsung turun lagi ke 30 + jeda naik
     6 dtk. HP lemah tetap 30 stabil, HP kuat dapat 60 mulus. */
- if(screen==="battle"&&!_hematFc&&!(B&&B.over)){
+ if(screen==="battle"&&GFX.fps!=="30"&&!_hematFc&&!(B&&B.over)){ /* v12.2 target 30 pilihan pengguna dihormati */
   quality._smoothCd=Math.max(0,(quality._smoothCd||0)-quality.checkT);
   if(quality.targetFps>30&&(quality.costEma>16||quality.frameEma>24)){
    quality.targetFps=30;quality._smoothN=0;quality._smoothCd=6;_crumb("fps 60 terbukti berat -> turun 30 (frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
@@ -1835,7 +1939,7 @@ function adaptQuality(dt,costMs){
      force close. */
   const _parah=quality.frameEma>52||quality.costEma>30; /* v11.31 */ /* v11.28 */
   if(quality.particleScale>.2)quality.particleScale=Math.max(.2,quality.particleScale-.2);
-  const _prFloor=.55; /* v11.40 lantai hemat .45->.55: .45 = canvas ±324px di-upscale 2,2x di HP Nabilla (burem, mata merem); selamat 15fps memberi jeda napas pengganti piksel */ /* v11.31 lantai .68 terlalu tinggi untuk menolong HP lemah (audit gabungan); grafik tetap tajam karena battle mulai .88-1,05 dan turun hanya bila berat */ /* v11.28 lantai resolusi .40->.68: di bawah itu grafik tidak layak dilihat; beban dipangkas lewat partikel/FX, bukan piksel */
+  const _prFloor=.40; /* v12.2 lantai skala 40% fisik (audit Watch: .55 skala menghilangkan tuas penyelamat) */ /* v11.40 lantai hemat .45->.55: .45 = canvas ±324px di-upscale 2,2x di HP Nabilla (burem, mata merem); selamat 15fps memberi jeda napas pengganti piksel */ /* v11.31 lantai .68 terlalu tinggi untuk menolong HP lemah (audit gabungan); grafik tetap tajam karena battle mulai .88-1,05 dan turun hanya bila berat */ /* v11.28 lantai resolusi .40->.68: di bawah itu grafik tidak layak dilihat; beban dipangkas lewat partikel/FX, bukan piksel */
   /* v11.29 RESIZE DISIPLIN (inti fix glitch hitam): setSize canvas di tengah
      battle = realokasi framebuffer + tile WebView korup (bercak hitam/abu
      berpindah, panel HUD dobel, huruf hilang — foto Nabilla). Di tengah
@@ -1843,17 +1947,18 @@ function adaptQuality(dt,costMs){
      >=6 dtk, langkahnya langsung besar (.12) supaya tidak resize berkali-kali;
      beban biasa dipangkas lewat partikel/FX saja. Sesudah resize HUD
      dipaksa gambar ulang bersih. */
-  if(screen==="battle"&&!_parah){/* kunci resolusi selama battle normal */}
+  if(GFX.lock){/* v12.2 kunci resolusi pilihan pengguna: governor tidak menurunkan resolusi */}
+  else if(screen==="battle"&&!_parah){/* kunci resolusi selama battle normal */}
   else if(_resizeCd<=0&&(_parah||quality.particleScale<=.2)&&quality.pixelRatio>_prFloor){
    const _prLama=quality.pixelRatio;
    /* v11.34: frame >65ms = sangat parah, langkah turun .24 sekali jalan
       (dulu .12 tiap 4 dtk = 5x resize selama 12 dtk lag di log Nabilla);
       resize lebih sedikit = tile WebView lebih aman juga (v11.29). */
-   const _step=screen==="battle"?((quality.frameEma>65||quality.costEma>38)?.24:.18):.07; /* v11.35 langkah biasa .12->.18: sekali turun langsung terasa, resize tidak berulang (log 29/12: 3x resize dalam satu battle, sesi lain mati 1,8 dtk sesudah resize) */
+   const _step=screen==="battle"?((quality.frameEma>65||quality.costEma>38)?.14:.10):.05; /* v12.2 langkah satuan skala */ /* v11.35 langkah biasa .12->.18: sekali turun langsung terasa, resize tidak berulang (log 29/12: 3x resize dalam satu battle, sesi lain mati 1,8 dtk sesudah resize) */
    quality.pixelRatio=Math.max(_prFloor,quality.pixelRatio-_step);
    if(screen==="battle"){quality._learnedPr=quality.pixelRatio;quality._droppedBattle=true;_simpanLearned()} /* v11.34 */
    _crumb("resolusi turun "+_prLama.toFixed(2)+" -> "+quality.pixelRatio.toFixed(2)+" (frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
-   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
+   applyRenderScale();
    _resizeCd=screen==="battle"?8:2;repaintHud();}
   /* v11.38 MODE SELAMAT (log Nabilla 30/12/2026 07.02, Redmi Note 5A Android
      7.1.2, lifter vs PALU PETIR Legenda): battle SUDAH mulai di lantai hemat
@@ -1867,17 +1972,17 @@ function adaptQuality(dt,costMs){
      jeda napas tiap frame, panas turun), fisika tetap 60Hz realtime,
      HUD/audio/heartbeat direnggangkan. Sekali masuk tidak keluar di battle
      yang sama (anti-osilasi seperti fps 60 v11.31). */
-  if(screen==="battle"&&_parah&&quality.particleScale<=.2&&quality.pixelRatio<=_prFloor+.001){
+  if(screen==="battle"&&_parah&&quality.particleScale<=.2&&(quality.pixelRatio<=_prFloor+.001||GFX.lock)){ /* v12.2 selamat tetap bisa masuk walau resolusi dikunci */
    if(++quality._selamatN>=6&&!quality._selamat){quality._selamat=true;quality.particleScale=.2;quality._droppedBattle=true; /* v11.41 battle selamat jangan menaikkan learned (osilasi naik-turun antar-battle, audit Watch) */
     try{window.__BBSELAMAT=true}catch(e){}
     _crumb("MODE SELAMAT 15fps (sudah di lantai kualitas tapi frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
     try{toast("🛡️ Mode selamat 15fps — HP diringankan supaya battle tidak terputus")}catch(e){}}}
   else if(!_parah)quality._selamatN=0;}
  else if(screen!=="battle"&&quality.costEma<10&&quality.frameEma<36&&
-         quality.pixelRatio<(_hematFc?Math.min(.75,quality._learnedPr?quality._learnedPr+.15:.75):(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr))) /* v11.38: menu hemat dulu naik ke .75 mengabaikan learned .45 (log 30/12: menu turun .75->.68->.61 sebelum battle, 2x resize + panas sebelum mulai) — sekarang menu hemat maks learned+.15 */{ /* v11.31 menu hormati mode hemat; v11.34 menu juga tidak naik jauh di atas resolusi aman hasil belajar governor */
-  quality.particleScale=Math.min(_hematFc?.45:1,quality.particleScale+.15);
-  if(_resizeCd<=0){quality.pixelRatio=Math.min(_hematFc?Math.min(.75,quality._learnedPr?quality._learnedPr+.15:.75):(quality._learnedPr?Math.min(maxPr,quality._learnedPr+.2):maxPr),quality.pixelRatio+.08); /* v11.38 */ /* v11.34 */
-   renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(innerWidth,innerHeight);
+         quality.pixelRatio<(_hematFc?Math.min(.75,quality._learnedPr?quality._learnedPr+.15:.75):(quality._learnedPr?Math.min(maxPr,Math.max(quality._learnedPr+.2,GFX.scale/100)):maxPr))) /* v12.2 menu boleh naik ke skala pilihan */ /* v11.38: menu hemat dulu naik ke .75 mengabaikan learned .45 (log 30/12: menu turun .75->.68->.61 sebelum battle, 2x resize + panas sebelum mulai) — sekarang menu hemat maks learned+.15 */{ /* v11.31 menu hormati mode hemat; v11.34 menu juga tidak naik jauh di atas resolusi aman hasil belajar governor */
+  quality.particleScale=Math.min(GFX.particles/100,_hematFc?.45:1,quality.particleScale+.15); /* v12.2 menu tidak melewati pilihan pengguna */
+  if(_resizeCd<=0){quality.pixelRatio=Math.min(_hematFc?Math.min(.75,quality._learnedPr?quality._learnedPr+.15:.75):(quality._learnedPr?Math.min(maxPr,Math.max(quality._learnedPr+.2,GFX.scale/100)):maxPr),quality.pixelRatio+.08); /* v11.38 */ /* v11.34 */
+   applyRenderScale();
    _resizeCd=2;repaintHud();}}}const CAMNAMES=["Arena","Chase","Atas","Sinematik"];
 let sawDiscs=[],screws=[],pulverizer,ledMat;
 const _texCache={};
@@ -1885,7 +1990,7 @@ function texFrom(name,maxSize,repeat){const key=name+"|"+(maxSize||1024)+"|"+(re
  if(_texCache[key])return _texCache[key];
  const img=new Image();const t=new THREE.Texture();t.userData=t.userData||{};t.userData.cached=true;
  t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter; /* v11.28 mipmaps: lantai/dinding di sudut landai tidak lagi berbintik kasar */
-  try{if(renderer)t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())}catch(e){}
+  try{if(renderer)t.anisotropy=Math.min(gfxAniso(),renderer.capabilities.getMaxAnisotropy())}catch(e){}
  img.onload=()=>{const c=document.createElement("canvas");
   const pot=v=>{let p=64;while(p<v)p*=2;return p};
   if(repeat){c.width=c.height=maxSize||512}
@@ -1902,7 +2007,7 @@ function texFrom(name,maxSize,repeat){const key=name+"|"+(maxSize||1024)+"|"+(re
 function pixTex(w,h,draw,repeat){const c=document.createElement("canvas");c.width=w;c.height=h;
  draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);
  t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter; /* v11.28: NearestFilter = kotak piksel kasar (burik); sekarang halus + mipmaps */
- try{if(renderer)t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())}catch(e){}
+ try{if(renderer)t.anisotropy=Math.min(gfxAniso(),renderer.capabilities.getMaxAnisotropy())}catch(e){}
  if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1])}return t}
 /* v11.28 LANTAI PROSEDURAL: dulu lantai memakai file tekstur eksternal
    (floor-512.jpg); di bundel offline HP Nabilla file itu bisa kosong/gagal
@@ -1927,7 +2032,7 @@ function floorTex(){const c=document.createElement("canvas");c.width=c.height=10
  g.fillText("BATTLE",512,500);g.fillText("BOX",512,622);
  const t=new THREE.CanvasTexture(c);t.generateMipmaps=true;
  t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
- try{if(renderer)t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())}catch(e){}
+ try{if(renderer)t.anisotropy=Math.min(gfxAniso(),renderer.capabilities.getMaxAnisotropy())}catch(e){}
  return t}
 /* ===== v12.1: texture mapping / normal mapping / light baking /
    sky dome / skeletal flag — semua prosedural canvas, tanpa aset
@@ -1938,7 +2043,7 @@ function _gfxTex(key,make){if(!_gfxCache[key])_gfxCache[key]=make();
 function _canvasTex(c,repeat){const t=new THREE.CanvasTexture(c);
  t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;
  t.magFilter=THREE.LinearFilter;
- try{if(renderer)t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())}catch(e){}
+ try{if(renderer)t.anisotropy=Math.min(gfxAniso(),renderer.capabilities.getMaxAnisotropy())}catch(e){}
  if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1])}
  return t}
 /* normal map dari heightfield prosedural (Sobel, wrap tileable) */
@@ -2126,9 +2231,8 @@ function makeSkeletalFlag(w,h,colorHex,phase,label){
  return root}
 let _skyDome=null,_arenaFlags=[];
 function initThree(){
- renderer=new THREE.WebGLRenderer({antialias:!_hematFc, /* v11.13: MSAA mati di mode hemat, framebuffer jauh lebih ringan */alpha:false,stencil:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false});
- renderer.setPixelRatio(quality.pixelRatio);
- renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;
+ renderer=new THREE.WebGLRenderer({antialias:GFX.aa&&!_hematFc, /* v12.2 AA pilihan pengguna */ /* v11.13: MSAA mati di mode hemat, framebuffer jauh lebih ringan */alpha:false,stencil:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false});
+ applyRenderScale();renderer.shadowMap.enabled=false;
  renderer.setClearColor(0x808080,1); /* v11.2 latar abu-abu polos 16-bit */$("gl").appendChild(renderer.domElement);
  renderer.domElement.addEventListener("webglcontextrestored",()=>{ /* v11.22: konteks kembali = muat ulang bersih sekali */
   try{const last=+sessionStorage.getItem("bbGlReload")||0;
@@ -2265,8 +2369,7 @@ function initThree(){
    if(innerWidth===_rzW&&innerHeight===_rzH)return;_rzW=innerWidth;_rzH=innerHeight;
    camera.aspect=innerWidth/innerHeight;
    camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
-   renderer.setPixelRatio(quality.pixelRatio);
-   renderer.setSize(innerWidth,innerHeight);repaintHud()},180)}); /* v11.29 */
+   applyRenderScale();repaintHud()},180)}); /* v11.29 */
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
 }
 /* partikel: percikan, api, asap */
@@ -3465,26 +3568,30 @@ function startBattle(oppIdx,opts){
  const _shell=save.weapon==="shell"||weapon==="shell";
  /* v11.34: battle lalu mulus tanpa penurunan -> ingatan dilonggarkan
     +0,06 (coba naik pelan-pelan, bukan langsung 1,05 lagi). */
- if(quality._hadBattle&&!quality._droppedBattle&&quality._learnedPr&&quality._learnedPr<1.05){
-  quality._learnedPr=Math.min(1.05,quality._learnedPr+.06);_simpanLearned()}
+ if(quality._hadBattle&&!quality._droppedBattle&&quality._learnedPr&&quality._learnedPr<GFX.scale/100){
+  quality._learnedPr=Math.min(GFX.scale/100,quality._learnedPr+.03);_simpanLearned()}
  quality._hadBattle=true;quality._droppedBattle=false;
- const _capPr=Math.min(window.devicePixelRatio||1,980/Math.max(320,innerWidth),_hematFc?.72:_shell?.88:(_berat.includes(save.weapon)||_berat.includes(weapon))?.95:1.05,
-  quality._learnedPr?quality._learnedPr:1.05); /* v11.28 cap per senjata; v11.35 cap learned TANPA +0,10 (log Nabilla 29/12 14.52: mulai learned+0,10=0,70 frame tetap 56ms dan resize 3x/battle — ruang coba itu masih ketinggian, mulai tepat di resolusi aman) */
+ /* v12.2 battle mulai di skala pilihan pengguna (bawaan Tajam 90% fisik);
+    hemat tetap dibatasi 72%, learned governor membatasi hanya bila resolusi
+    tidak dikunci — dan learned lama tidak boleh menarik di bawah 75% supaya
+    tidak burik lagi (penjaga lag tetap governor+mode selamat). */
+ const _capPr=Math.min(960/Math.max(320,innerWidth*_dpr()),GFX.scale/100,
+  _hematFc?.60:_shell?.72:(_berat.includes(save.weapon)||_berat.includes(weapon))?.80:1.25,
+  (!GFX.lock&&quality._learnedPr)?Math.max(.65,quality._learnedPr):1.25); /* v11.28 cap per senjata; v11.35 cap learned TANPA +0,10 (log Nabilla 29/12 14.52: mulai learned+0,10=0,70 frame tetap 56ms dan resize 3x/battle — ruang coba itu masih ketinggian, mulai tepat di resolusi aman) */
  quality.pixelRatio=_capPr; /* v11.31 CAP SELALU DITERAPKAN (audit Farmterra): dulu beda <=.12 membuat canvas tetap 1,0-1,1 padahal governor mengira .88 — battle shell mulai 29% lebih berat dari rencana. Resize sekali saat countdown + repaintHud aman. */
- if(renderer){renderer.setPixelRatio(quality.pixelRatio);
-  renderer.setSize(innerWidth,innerHeight);_resizeCd=4}
+ if(renderer){applyRenderScale();_resizeCd=4}
  quality._beratBattle=_shell||_berat.includes(save.weapon)||_berat.includes(weapon);
  quality._smoothDead=false;quality._phys60=false;quality._selamatN=0;
  /* v11.38: HP yang battle sebelumnya terputus DAN resolusi amannya sudah di
     lantai hemat (.45) terbukti tidak sanggup target 30fps — langsung mode
     selamat 20fps sejak hitungan mundur, jangan tunggu governor membuktikan
     lagi sambil HP kepanasan (log 30/12: frame 59,7ms sejak awal battle). */
- quality._selamat=!!(_hematFc&&quality._learnedPr&&quality._learnedPr<=.56); /* v11.40 ambang ikut lantai baru .55 */
+ quality._selamat=!!(_hematFc&&quality._learnedPr&&quality._learnedPr<=.40); /* v12.2 ambang skala; selamat menang atas kunci */ /* v11.40 ambang ikut lantai baru .55 */
  if(quality._selamat)quality._droppedBattle=true; /* v11.41 */
  try{window.__BBSELAMAT=quality._selamat}catch(e){}
- quality.particleScale=Math.min(quality.particleScale,_hematFc?.35:_shell?.45:(_berat.includes(save.weapon)||_berat.includes(weapon))?.5:.6); /* v11.26 partikel awal shell .5->.45 */
+ quality.particleScale=Math.min(GFX.particles/100,_hematFc?.35:_shell?.55:(_berat.includes(save.weapon)||_berat.includes(weapon))?.6:.75); /* v12.2 partikel ikut pengaturan */ /* v11.26 partikel awal shell .5->.45 */
  if(quality._selamat)quality.particleScale=.2; /* v11.39: selamat sejak awal = partikel langsung lantai, tidak menunggu governor */
- quality.targetFps=30;quality._smoothN=0;quality._smoothCd=0; /* v11.30 battle selalu mulai 30fps, naik hanya terbukti ringan */
+ quality.targetFps=30; /* v12.2 FPS60 = boleh naik bila terbukti ringan, bukan dipaksa */quality._smoothN=0;quality._smoothCd=0; /* v12.2 FPS pilihan; otomatis mulai 30 */ /* v11.30 battle selalu mulai 30fps, naik hanya terbukti ringan */
  quality.frameEma=33.3;quality.costEma=8;quality.checkT=.7; /* v11.25 penjaga kualitas mulai menilai lebih awal */
  P=makeBot({name:save.name||"ROBOT NABILLA",color:save.color,weapon:save.weapon,flame:save.flameMod,custom:save.custom},true);
  E=makeBot({name:opp.name,color:opp.color,weapon:opp.weapon,flame:opp.flame,dur:opp.dur,speed:opp.speed,skill:opp.skill,dmgMul:opp.dmgMul,style:opp.style,custom:oppCustom(oppIdx,weapon)},false);
@@ -5225,7 +5332,8 @@ function show(name){
   if(im.dataset.full&&!im.dataset.vbound){im.dataset.vbound=1;
    im.onclick=()=>openViewer(im.dataset.full,"Ketuk untuk tutup")}});
  if(name==="menu"){showPreview();refreshMenu();refreshCrashBadge()} /* v11.32 */
- if(name==="crashlog")renderCrashLog(); /* v11.32 */
+ if(name==="crashlog")renderCrashLog();
+ if(name==="gfx")refreshGfx(); /* v12.2 */ /* v11.32 */
  if(name==="garage"){showPreview();refreshGarage()}
  if(name==="opponents"){renderDiffChips("diffRowOpp");refreshOpponents()}
  if(name==="free"){renderDiffChips("diffRowFree");refreshFree()}
@@ -5624,10 +5732,9 @@ function loop(ts,gen){
    _crumb("ERROR LOOP #"+_loopErr+": "+(err&&err.message||err));
    if(_loopErr===1||_loopErr%20===0)_crashLog("error-loop",String(err&&err.message||err),{stack:err&&err.stack?String(err.stack).slice(0,1200):"",ke:_loopErr}); /* v11.32 */
   if(_loopErr===1){try{toast("⚠️ Gangguan sesaat dipulihkan otomatis — game lanjut")}catch(e){}}
-  if(_loopErr%5===0&&quality.pixelRatio>.55){quality.pixelRatio=Math.max(.55,quality.pixelRatio-.07); /* v11.31 */ /* v11.28 lantai sama dgn governor */
+  if(_loopErr%5===0&&quality.pixelRatio>.40&&!GFX.lock){quality.pixelRatio=Math.max(.40,quality.pixelRatio-.05); /* v11.31 */ /* v11.28 lantai sama dgn governor */
    quality.particleScale=Math.max(.2,quality.particleScale-.2);
-   try{renderer.setPixelRatio(quality.pixelRatio);
-    renderer.setSize(innerWidth,innerHeight);repaintHud()}catch(e){}} /* v11.29 */
+   try{applyRenderScale();repaintHud()}catch(e){}} /* v11.29 */
   lastTs=0;_physAcc=0;
   requestAnimationFrame(t=>loop(t,gen));}}
 function loopBody(ts,gen){
