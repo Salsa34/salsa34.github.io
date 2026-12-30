@@ -16,7 +16,7 @@
    localStorage tetap jadi cermin cadangan bila IndexedDB tidak tersedia. */
 (function(){
 "use strict";
-var VER="v11.40",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
+var VER="v11.41",LOGK="bbCrashLogV1",LIVEK="bbCrashLiveV1";
 var sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 var started=Date.now(),crumbs=[],provider=null,detected=null,lastErr={};
 var logMem=[],dbP=null,readyDone=false,resolveReady=null,leaving=false;
@@ -122,7 +122,7 @@ window.__BBCRASH={ver:VER,crumb:crumb,add:add,heartbeat:heartbeat,ready:ready,
  get detected(){return detected}};
 })();
 </script>
-<title>BattleBots Arena 3D v11.40 — Partikel di Arena, Belok Gyro, Grafik Tajam</title>
+<title>BattleBots Arena 3D v11.41 — Tile Bersih, Gyro Nurut, Grafik Tajam</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#070a18;color:#eef2fb;font-family:system-ui,Arial,sans-serif}
 #gl{position:fixed;inset:0}canvas{display:block}
@@ -259,7 +259,7 @@ h2{margin:18px 0 8px}
 <div id="loading"><div class="spin"></div><h1>🔥 BATTLEBOTS ARENA 3D</h1><p>Memuat Three.js, stadion, robot &amp; senjata api…</p></div>
 
 <section class="screen" id="scr-menu">
- <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.40</h1>
+ <img class="hero" data-asset="menu" data-full="menu"><h1>🔥 BATTLEBOTS ARENA 3D v11.41</h1>
  <p class="sub"><span id="menuStats"></span></p>
  <div id="crashAlert" class="panel" style="display:none;border-color:#dc2626;background:#fef2f2"><b>⚠️ Crash sebelumnya tercatat di Log Crash</b><div id="crashAlertTxt" style="margin:6px 0"></div><button class="btn fire" onclick="show('crashlog')">🧾 Lihat &amp; Salin Log Crash</button></div>
  <button class="btn fire" onclick="show('free')">🆓 FREE BATTLE — PILIH LAWAN &amp; KESULITAN</button>
@@ -281,6 +281,7 @@ h2{margin:18px 0 8px}
 
 <section class="screen" id="scr-changelog"><h1>📋 LOG UPDATE</h1>
 <div class="panel" style="line-height:1.75;text-align:left">
+<b>v11.41</b> — GABUNGAN AUDIT TERRA WATCH atas foto yang sama: ratusan bintik di bawah arena itu hampir pasti tile WebView korup/duplikat sesudah resize canvas (percikan hidup tidak bisa sebanyak itu di luar arena; yang benar-benar bocor hanya semburan api, sudah dikurung di v11.40). Sekarang canvas WebGL ikut dipaksa gambar ulang bersih sesudah resize seperti HUD, sisa confetti kemenangan sebelumnya dibersihkan tiap battle, posisi percikan langsung di-upload saat burst (tidak ada titik basi 1 frame di mode selamat), lapis inti percikan kedua dimatikan di mode hemat/selamat dan partikel api dipangkas — hematnya untuk membayar resolusi 0,55 yang lebih tajam supaya tidak kembali terputus. Ingatan resolusi juga tidak lagi naik-turun antar-battle sesudah mode selamat, dan GYRO ON membuat robot tidak gampang flip mundur melawan arah jempol.<br><br>
 <b>v11.40</b> — FIX BINTIK MERAH + GYRO BELOK + GRAFIK BURIK (foto Nabilla 30/12 15:51, lifter vs PALU PETIR, GYRO ON): (1) Bintik-bintik yang ditandai merah di latar abu-abu bawah arena: percikan hanya dibunuh di |x|/|z|&gt;17,4 (di luar dinding), semburan api tidak punya batas sama sekali, dan percikan lama tidak dibersihkan antar-battle — titik-titiknya tampil melayang di luar arena. Sekarang percikan+api dikurung di dalam arena (spawn ditarik masuk, mati di dinding dalam, pantulan lantai diredam), percikan dibersihkan tiap battle mulai/selesai, dan celah anggaran percikan (minimum 3 walau anggaran habis) ditutup. (2) Gyro/belok pemain terasa tidak bisa sedangkan musuh bisa: joystick pemain kena deadzone+kurva DUA kali (dorong 30% = gas cuma ±3,5%, AI selalu gas penuh), lalu penalti kecepatan bertumpuk (baterai terlempar × roda 11% = tenaga ±8% vs musuh ±64%) membuat robot nyaris lumpuh sebelum KO. Sekarang kurva joystick cukup sekali, ada lantai tenaga manuver 18% selama roda+baterai masih hidup (berlaku pemain+AI sama), laju belok dasar naik, dan gyro ON pemain lebih kuat meluruskan oleng roda rusak. (3) Grafik burem/burik: mode hemat mengunci resolusi 0,45 (canvas ±324px di HP 720px, di-upscale 2,2x) dan ingatan resolusi aman 0,45 membuat battle selalu mulai seburik itu. Lantai hemat naik ke 0,55 dan ingatan lama di bawah itu diangkat — ketajaman naik ±22% linear; pengaman anti-terputusnya tetap mode selamat 15fps, bukan piksel burik. Damage dan kesulitan tidak berubah.<br><br>
 <b>v11.39</b> — MODE SELAMAT BENAR-BENAR RINGAN (audit lanjutan Terra Watch atas v11.38, sebelum kamu sempat mencobanya): ternyata cap 20fps kemarin tidak akan menolong HP kamu — frame HP kamu sudah 59,7ms, lebih lambat dari 20fps, jadi cap-nya tidak pernah bekerja dan tidak ada jeda napas yang tercipta. Sekarang mode selamat benar-benar memotong beban per detik: render dipaksa 15fps (anggaran 66ms, benar-benar di atas frame terukur HP kamu, jadi CPU/GPU dapat jeda nyata tiap frame), partikel langsung ke lantai terendah, bunyi clank sintesis dan gema arena dimatikan (bunyi hantaman sampel tetap ada), update partikel separuh laju, dan sinkronisasi mesh dobel saat hitungan mundur dibuang. Konsekuensi jujurnya: di mode selamat gerakan terasa slow-mo ringan sekitar 0,75x — lebih baik battle selesai pelan-pelan daripada terputus di tengah. HP yang sanggup 30fps tidak masuk mode ini sama sekali.<br><br>
 <b>v11.38</b> — MODE SELAMAT ANTI TERPUTUS (log crash Nabilla 30/12/2026 07.02, terima kasih log-nya — sangat membantu). Bedah log-nya: battle lifter vs PALU PETIR Legenda terputus di tengah jalan, TAPI bukan error game — errorLoop 0, memori cuma 10MB, segitiga cuma 4.644, drawCall 92. Yang terjadi: HP kamu sudah di mode hemat paling ringan (resolusi 0,45, partikel 0,2 — lantai terendah governor) tapi frame tetap 59,7ms, jadi governor kehabisan tuas: tidak ada lagi yang bisa diturunkan, dan game terus memaksa target 30fps tanpa jeda napas sampai Android membunuh prosesnya. Sekarang ada MODE SELAMAT: kalau beban parah bertahan padahal kualitas sudah di lantai — atau HP terbukti di lantai sejak battle sebelumnya terputus, seperti HP kamu — game langsung turun ke render 20fps sejak hitungan mundur supaya CPU/GPU dapat jeda napas tiap frame dan tidak kepanasan, fisika tetap 60Hz realtime (gerakan tidak slow-mo), HUD/suara/log crash direnggangkan. Menu mode hemat juga tidak lagi naik resolusi mengabaikan resolusi aman (di log kamu menu sempat turun dua kali sebelum battle mulai). Damage, mekanik, dan kesulitan tidak berubah — battle-nya saja yang dibuat sanggup diselesaikan HP kamu sampai akhir.<br><br>
@@ -765,8 +766,13 @@ let _resizeCd=0;
 function repaintHud(){ /* v11.29 paksa WebView menggambar ulang layer HUD sesudah
    canvas di-resize / battle mulai: tile lama yang korup (panel dobel, huruf
    hilang, bercak hitam berpindah) dibersihkan, bukan ditinggal. */
- try{const h=$("hud");if(!h)return;h.style.transform="translateZ(0)";
-  requestAnimationFrame(()=>{h.style.transform="";void h.offsetHeight})}catch(e){}}
+ try{const h=$("hud");if(h)h.style.transform="translateZ(0)";
+  /* v11.41 tile canvas WebGL juga dipaksa gambar ulang (audit Watch:
+     ratusan bintik di bawah arena = tile korup/duplikat sesudah resize,
+     repaintHud lama hanya membersihkan layer HUD, bukan tile canvas) */
+  const cv=renderer&&renderer.domElement;if(cv)cv.style.transform="translateZ(0)";
+  requestAnimationFrame(()=>{if(h){h.style.transform="";void h.offsetHeight}
+   if(cv)cv.style.transform=""})}catch(e){}}
 function adaptQuality(dt,costMs){
  /* target 30fps stabil: frameEma = interval render (~33,3ms saat terkunci),
     costEma = biaya update+render sesungguhnya. Turun kualitas bila interval
@@ -842,7 +848,7 @@ function adaptQuality(dt,costMs){
      HUD/audio/heartbeat direnggangkan. Sekali masuk tidak keluar di battle
      yang sama (anti-osilasi seperti fps 60 v11.31). */
   if(screen==="battle"&&_parah&&quality.particleScale<=.2&&quality.pixelRatio<=_prFloor+.001){
-   if(++quality._selamatN>=6&&!quality._selamat){quality._selamat=true;quality.particleScale=.2; /* v11.39 */
+   if(++quality._selamatN>=6&&!quality._selamat){quality._selamat=true;quality.particleScale=.2;quality._droppedBattle=true; /* v11.41 battle selamat jangan menaikkan learned (osilasi naik-turun antar-battle, audit Watch) */
     try{window.__BBSELAMAT=true}catch(e){}
     _crumb("MODE SELAMAT 15fps (sudah di lantai kualitas tapi frame "+quality.frameEma.toFixed(1)+"ms biaya "+quality.costEma.toFixed(1)+"ms)");
     try{toast("🛡️ Mode selamat 15fps — HP diringankan supaya battle tidak terputus")}catch(e){}}}
@@ -1026,7 +1032,7 @@ function initThree(){
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.75?62:52;camera.updateProjectionMatrix();
 }
 /* partikel: percikan, api, asap */
-let sparkPts,sparkData,smokePool=[],confettiPts,confettiData,debris=[],flashLight;
+let sparkPts,sparkCorePts,sparkData,smokePool=[],confettiPts,confettiData,debris=[],flashLight; /* v11.41 sparkCorePts global */
 function radialTex(inner,outer){const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");
  const gr=g.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,inner);gr.addColorStop(1,outer);
  g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
@@ -1041,7 +1047,8 @@ function initParticles(){
     flashLight dibuat SEKARANG: dulu dibuat saat percikan besar pertama
     di tengah battle -> shader recompile -> stutter palu. */
  const corePts=new THREE.Points(geo,new THREE.PointsMaterial({size:.11,color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,map:radialTex("rgba(255,255,255,1)","rgba(255,255,255,0)")}));
- corePts.frustumCulled=false;scene.add(corePts);
+ corePts.frustumCulled=false;scene.add(corePts);sparkCorePts=corePts;
+ corePts.visible=!_hematFc; /* v11.41 lapis inti 900 titik kedua mati di hemat: hematnya membayar resolusi .55 yang lebih tajam */
  flashLight=new THREE.PointLight(0xffc94d,0,16,1.8);scene.add(flashLight);
  const smokeTex=radialTex("rgba(200,205,215,.55)","rgba(120,125,140,0)");
  for(let i=0;i<64;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,opacity:0,depthWrite:false}));
@@ -1080,7 +1087,8 @@ function burstSparks(x,y,z,n,power,palette){power=power||1;
   const hot=Math.random(); /* putih panas -> kuning -> oranye -> merah */
   sparkData.col.set(palette==="electric"?(hot>.6?[.75,.97,1]:hot>.3?[.25,.75,1]:[1,1,.75]):
    hot>.82?[1,1,.92]:hot>.5?[1,.85,.35]:hot>.22?[1,.52,.1]:[.92,.22,.04],k*3);}
- if(sparkPts)sparkPts.geometry.attributes.color.needsUpdate=true;
+ if(sparkPts){sparkPts.geometry.attributes.color.needsUpdate=true;
+  sparkPts.geometry.attributes.position.needsUpdate=true} /* v11.41 posisi langsung upload: di mode selamat updateParticles selang-seling, burst tidak digambar di posisi basi 1 frame */
  if(n>=18&&flashLight){flashLight.position.set(x,y+.6,z);
   flashLight.intensity=Math.min(2.6,.8+n*.035);}} /* v11.26 kilat lebih ramping */
 let _smokeIdx=0;
@@ -1928,7 +1936,7 @@ function updateFlameFX(bot,dt){
  else if(!on&&(bot.isPlayer||!(typeof E!=="undefined"&&E&&E.flaming)))fx.light.intensity=0;
  if(!on)return;
  fx.acc=(fx.acc||0)+dt;if(fx.acc<1/15)return;fx.acc=0; /* v11.19 api 15Hz, cukup halus jauh lebih hemat */
- const drawN=Math.min(_hematFc?30:fx.N,Math.max(24,Math.round(fx.N*quality.particleScale)));
+ const drawN=Math.min(_hematFc?30:fx.N,Math.max(quality._selamat?14:24,Math.round(fx.N*quality.particleScale))); /* v11.41 lantai api selamat 24->14, beli piksel */
  fx.pts.geometry.setDrawRange(0,drawN); /* HP lemah: partikel api ikut dikurangi */
  const dirx=Math.cos(bot.ang),dirz=-Math.sin(bot.ang);
  const ox=bot.x+dirx*1.6,oz=bot.z+dirz*1.6,oy=.95+bot.y;
@@ -2174,7 +2182,10 @@ function startBattle(oppIdx,opts){
  /* v11.40 percikan battle/menu sebelumnya dibersihkan: titik basi tidak
     ikut tampil di battle baru */
  try{if(sparkData){sparkData.life.fill(0);for(let i=0;i<sparkData.N;i++)sparkData.pos[i*3+1]=-50;
-  if(sparkPts)sparkPts.geometry.attributes.position.needsUpdate=true}}catch(e){}
+  if(sparkPts)sparkPts.geometry.attributes.position.needsUpdate=true}
+  if(confettiData){confettiData.life=0;for(let i=0;i<320;i++)confettiData.pos[i*3+1]=-50;
+   if(confettiPts){confettiPts.material.opacity=0;
+    confettiPts.geometry.attributes.position.needsUpdate=true}}}catch(e){} /* v11.41 sisa confetti kemenangan lama tidak ikut battle baru */
  const base=OPPONENTS[oppIdx];
  const diff=DIFFS[clamp(opts.diff==null?save.diff:opts.diff,0,DIFFS.length-1)];
  const weapon=opts.weapon&&WEAPONS[opts.weapon]?opts.weapon:base.weapon;
@@ -2217,6 +2228,7 @@ function startBattle(oppIdx,opts){
     selamat 20fps sejak hitungan mundur, jangan tunggu governor membuktikan
     lagi sambil HP kepanasan (log 30/12: frame 59,7ms sejak awal battle). */
  quality._selamat=!!(_hematFc&&quality._learnedPr&&quality._learnedPr<=.56); /* v11.40 ambang ikut lantai baru .55 */
+ if(quality._selamat)quality._droppedBattle=true; /* v11.41 */
  try{window.__BBSELAMAT=quality._selamat}catch(e){}
  quality.particleScale=Math.min(quality.particleScale,_hematFc?.35:_shell?.45:(_berat.includes(save.weapon)||_berat.includes(weapon))?.5:.6); /* v11.26 partikel awal shell .5->.45 */
  if(quality._selamat)quality.particleScale=.2; /* v11.39: selamat sejak awal = partikel langsung lantai, tidak menunggu governor */
@@ -3238,7 +3250,10 @@ function updateBot(bot,foe,ctrl,dt){
    /* v11.30 AI noReverse: paksa maju+berputar menghadap target, jangan
       mundur pantat-duluan (pemain tetap boleh mundur searah jempol) */
    if(ctrl.noReverse)bot.driveSign=1;
-   else if(bot.driveSign>0&&Math.abs(turn)>2.05)bot.driveSign=-1;
+   /* v11.41 GYRO ON pemain: flip mundur hanya bila dorongan jelas ke
+      belakang (>2,4 rad) — heading-hold terasa membantu belok, bukan
+      melawan jempol (audit Watch: asimetri noReverse AI) */
+   else if(bot.driveSign>0&&Math.abs(turn)>((bot.isPlayer&&input.gyro)?2.4:2.05))bot.driveSign=-1;
    else if(bot.driveSign<0&&Math.abs(turn)<1.30)bot.driveSign=1;
    const driveSign=bot.driveSign;
    if(driveSign<0)turn=angDiff(want+Math.PI,bot.ang);
@@ -4402,6 +4417,7 @@ function loopBody(ts,gen){
    /* v11.39 mode selamat: updateParticles memindai 900 slot percikan + 64
       sprite asap tiap render walau yang aktif sedikit — separuh laju saja
       (dt diakumulasi, gerakan partikel tetap sama) */
+   if(sparkCorePts)sparkCorePts.visible=!_hematFc&&!quality._selamat; /* v11.41 */
    if(quality._selamat){_partAcc+=dt;if(_frame%2===0){updateParticles(_partAcc);_partAcc=0}}
    else updateParticles(dt);
    updateCamera(dt)}
